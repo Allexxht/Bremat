@@ -7,7 +7,7 @@ Mi ez
 - A fájlok a gépen maradnak, a netre nem kerülnek fel. Csak ez a gép éri el
   (http://localhost:47801/), a hálózat többi gépe és a tablet sem.
 - A napló, a heti lap és a projektek továbbra is a webes Központban vannak
-  (https://bremat-stuff.netlify.app). Onnan a "Valk fájlok" menüpont ide hoz.
+  (https://brematkozpont.alexbremat.workers.dev). Onnan a "Valk fájlok" menüpont ide hoz.
 
 Telepítés
 1. Csomagold ki a BrematKozpont mappát a Teendoim mappa MELLÉ, pl.:

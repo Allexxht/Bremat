@@ -21,7 +21,7 @@ param([switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $port = 47801
 $base = "http://localhost:$port/"
-$kozpont = 'https://bremat-stuff.netlify.app/?helyi=1'
+$kozpont = 'https://brematkozpont.alexbremat.workers.dev/?helyi=1'
 $dir = Join-Path $env:APPDATA 'BrematKozpont'
 $setFile = Join-Path $dir 'beallitas.json'
 $dataFile = Join-Path $dir 'adatok.json'

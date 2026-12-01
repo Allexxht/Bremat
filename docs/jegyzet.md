@@ -617,3 +617,7 @@ Ok: a Netlify Free keret (egy éles deploy 15 kredit) kevés. Cél: Cloudflare W
   2. PR: Teendőim / helyi Központ URL → Cloudflare (önfrissítéssel megy ki a Netlifyről),
   utolsó másolás. Pár nap után Netlify le (bremat-stuff, brematkarbantartas), export/koltozes törölhető.
 - Teszt: `tests/d1-store.test.mjs` (a D1 helyett Node SQLite).
+- 2026-12-01: 1. PR (#24) merge-elve, első másolás kész (km-checks 12, naplo 86, kozpont 14).
+  2. PR: a Teendőim, a helyi Központ és az OLVASS fájlok a Cloudflare címre mutatnak
+  (`frissites` újragenerálva). A váltás a Netlify `frissites/`-én át ér el a gépre, ezért
+  ennek a PR-nek a merge-e még egy Netlify deploy. Utána azonnal újra másolás a `/koltozes/`-en.

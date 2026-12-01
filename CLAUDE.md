@@ -5,16 +5,17 @@ amelyik részhez nyúlsz (Fájlok, Feladatok, Adatmodell, Munkanapló, Központ,
 Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissítés).
 
 ## Mi ez
-- A BREMAT belső eszközei egy Netlify oldalon (`https://bremat-stuff.netlify.app`, saját
-  Netlify fiók, Free keret: 300 kredit/hó, egy éles deploy 15 kredit):
+- A BREMAT belső eszközei egy Cloudflare Workeren (`https://brematkozpont.alexbremat.workers.dev`,
+  ingyenes, D1 adatbázis; 2026. december óta, előtte Netlify `bremat-stuff` – lásd
+  `docs/jegyzet.md` → Cloudflare költözés):
   - `/` – **Központ** (`public/index.html`, `/api/kozpont`): kezdőlap, menü, Munkanapló és Valk sziget.
   - `/valk/` – heti karbantartási lap a Valk Welding / Panasonic TAWERS TM-2000WGH4 robothoz.
   - `/arceye/` – ARC-EYE edző (szenzorbeállítás-gyakorló, önálló oldal, adat csak a böngészőben).
   - `/naplo/` – Alex munkanaplója (Teendőim állapot, napi idősáv). Szándékosan külön a Valk laptól.
 - **Semmi köze az AndonWork-höz** (`Allexxht/astro-platform-starter`): nem osztunk meg vele
   kódot, táblát, Supabase-t, Netlify oldalt, és nem hivatkozunk rá.
-- **Nincs Supabase, nincs új külső szolgáltatás kérés nélkül.** Az adatok a Netlify Blobs-ban:
-  `km-checks` (heti lap), `naplo` (napló).
+- **Nincs Supabase, nincs új külső szolgáltatás kérés nélkül.** Az adatok a Cloudflare D1-ben
+  (`bremat`, tábla `blobs`, ns: `km-checks`, `naplo`, `kozpont`).
 - A Teendőim (PowerShell asztali program) forrása: `teendoim/` (2026. november 11. óta a repóban).
 - **Önfrissítés**: a Teendőim a `public/frissites/`-ből frissíti magát és a helyi Központot.
   `teendoim/` vagy `helyi/` módosítása után: `node scripts/frissites.mjs` (az `npm test` jelzi,
