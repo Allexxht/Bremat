@@ -2371,7 +2371,7 @@ function RtLoad {
   try {
     if (-not (Test-Path -LiteralPath $rtFile)) { return }
     $o = ConvertFrom-Json ([IO.File]::ReadAllText($rtFile, $utf8))
-    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
+    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; program = [string]$o.run.program; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
     $qs = @($o.q)
     $script:rt.q = @(foreach ($x in $qs) { if ($x -and $x.rid) { @{ op = [string]$x.op; folder = [string]$x.folder; rid = [string]$x.rid; at = [string]$x.at; prep = [int]$x.prep; text = [string]$x.text; program = [string]$x.program } } })
     $script:rt.folder = [string]$o.folder; $script:rt.program = [string]$o.program
@@ -2380,13 +2380,18 @@ function RtLoad {
 RtLoad
 function RtIso($ms) { [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$ms).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [Globalization.CultureInfo]::InvariantCulture) }
 function RtShort($folder) { $f = [string]$folder; $i = $f.IndexOf(' - '); if ($i -gt 0) { $f.Substring(0, $i) } else { $f } }
+# A program neve röviden: R001_3100120 Eleje-1.rp4 → 3100120 Eleje-1
+function RtProg($p) { ([string]$p) -replace '^R\d{1,3}_', '' -replace '\.rp4$', '' }
+# Felirat: program (ha van) · termék
+function RtLabel($folder, $prog) { $p = RtProg $prog; if ($p) { $p + ' · ' + (RtShort $folder) } else { RtShort $folder } }
 function RtStart($folder, $fromMs) {
   if ($script:rt.run -or -not $folder) { return }
   $rid = [guid]::NewGuid().ToString('N')
-  $script:rt.run = @{ folder = [string]$folder; from = [int64]$fromMs; rid = $rid; n = $null }
-  $script:rt.q = @($script:rt.q) + @(@{ op = 'start'; folder = [string]$folder; rid = $rid; at = (RtIso $fromMs); prep = 0; text = ''; program = '' })
+  $prog = $(if ($script:rt.folder -eq [string]$folder) { [string]$script:rt.program } else { '' })
+  $script:rt.run = @{ folder = [string]$folder; program = $prog; from = [int64]$fromMs; rid = $rid; n = $null }
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'start'; folder = [string]$folder; rid = $rid; at = (RtIso $fromMs); prep = 0; text = ''; program = $prog })
   $script:rtNext = 0; RtSave; RtPaint
-  ShowNote ('Teszt indul: ' + (RtShort $folder) + '  ·  az idő megy')
+  ShowNote ('Teszt indul: ' + (RtLabel $folder $prog) + '  ·  az idő megy')
 }
 function RtEndDialog($head) {
   $d = New-Object Windows.Window
@@ -2427,10 +2432,10 @@ function RtEnd {
   $r = $script:rt.run; if (-not $r) { return }
   $at = NowMs
   $min = [math]::Floor(($at - $r.from) / 60000)
-  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtShort $r.folder) + ' · ' + (FmtDur ($at - $r.from))
+  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtLabel $r.folder $r.program) + ' · ' + (FmtDur ($at - $r.from))
   $res = RtEndDialog $head
   if (-not $res) { return }
-  $prog = $(if ($script:rt.folder -eq $r.folder) { $script:rt.program } else { '' })
+  $prog = $(if ($script:rt.folder -eq $r.folder -and $script:rt.program) { $script:rt.program } else { [string]$r.program })
   $script:rt.q = @($script:rt.q) + @(@{ op = 'end'; folder = $r.folder; rid = $r.rid; at = (RtIso $at); prep = [int]$res.prep; text = [string]$res.text; program = [string]$prog })
   $script:rt.run = $null
   $script:rtNext = 0; RtSave; RtPaint
@@ -2444,12 +2449,12 @@ function RtPaint {
   if ($r) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush '#5B3FD6'
     $U.RtTitle.Text = '■  ' + $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
-    $U.RtSub.Text = (RtShort $r.folder) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
+    $U.RtSub.Text = (RtLabel $r.folder $r.program) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
     $U.RtTime.Text = FmtLive ((NowMs) - $r.from); $U.RtTime.Foreground = Brush '#FFFFFF'
   } elseif ($script:rt.folder) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush $C.surface
     $U.RtTitle.Text = '▶  Teszt indul'; $U.RtTitle.Foreground = Brush $C.fg
-    $U.RtSub.Text = (RtShort $script:rt.folder) + ' · az utolsó DTPS-program terméke (jobb klikk: másik)'; $U.RtSub.Foreground = Brush $C.muted
+    $U.RtSub.Text = (RtLabel $script:rt.folder $script:rt.program) + ' · utoljára nyitva a DTPS-ben (jobb klikk: másik)'; $U.RtSub.Foreground = Brush $C.muted
     $U.RtTime.Text = ''
   } else { $U.RtBar.Visibility = 'Collapsed' }
   $U.RtBar.ToolTip = $(if ($script:rtStatus) { "Robot teszt: $script:rtStatus" } else { $null })
@@ -2484,7 +2489,7 @@ function RtPump {
       if ($cur -and $cur.last -le $from + 10000 -and $from - $cur.last -lt 600000) {
         $hm = [DateTimeOffset]::FromUnixTimeMilliseconds($from).LocalDateTime.ToString('HH:mm')
         $script:modal = $true
-        try { $ans = [System.Windows.MessageBox]::Show($win, ("Teszteltél a robotnál?`n`nHa igen, a teszt $hm-tól indul ($(RtShort $cur.folder)), és most megy tovább. A végén nyomd meg: Teszt vége."), 'Teendőim – Robot teszt', 'YesNo') } finally { $script:modal = $false }
+        try { $ans = [System.Windows.MessageBox]::Show($win, ("Teszteltél a robotnál?`n`nHa igen, a teszt $hm-tól indul ($(RtLabel $cur.folder $cur.program)), és most megy tovább. A végén nyomd meg: Teszt vége."), 'Teendőim – Robot teszt', 'YesNo') } finally { $script:modal = $false }
         if ($ans -eq 'Yes') { RtStart $cur.folder $from }
       }
     }
