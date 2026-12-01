@@ -206,6 +206,13 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - Kinézet: világos üveg, **kékeszöld** kiemelés (a heti lap piros), hogy ne lehessen
   összetéveszteni. Lásd „Kinézet: üveg réteg”.
 
+
+### Szakaszok a feladat alatt (2026. december 1., Alex kérése)
+- A heti nézet egy napon belül egy kártyára teszi a Teendőim szakasz-bejegyzéseit
+  („Feladat · Szakasz – kész (9 p)”) és a feladat „Kész: Feladat (összesen …)” bejegyzését:
+  felül a feladat (kész / folyamatban), alatta kicsiben a szakaszok idővel, mindegyik szerkeszthető.
+  Csak megjelenítés (`dayEntriesHtml`), az adat nem változik; a régi bejegyzésekre is működik.
+- Teendőim: új szakasz hozzáadása NEM indítja az órát; a szakaszra kattintva indul.
 ## Központ (2026. november 4., 2. változat)
 - A felhasználó kérése: egy hely, ahol minden megvan. **Üveghatású, letisztult, animált**
   dizájn (a felhasználónak az 1. változat – fülek, egyszerű kártyák – „büdös szar” volt).

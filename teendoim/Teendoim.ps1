@@ -806,7 +806,8 @@ function StageNew($id, $name) {
     $it.stages = @(@($it.stages) + $sg)
   }
   TplAdd $it $name
-  StageGo $id $sg.id
+  # Csak hozzáadja, NEM indítja (Alex, 2026. dec. 1.): az óra akkor megy, ha a szakaszra kattintasz.
+  Commit
 }
 function StageAsk($id) {
   $a = AskText 'Új szakasz neve (pl. Előkészület, Hegesztés, Takarítás):'
