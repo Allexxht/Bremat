@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
-import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, PtError } from '../public/programteszt.js';
+import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, phaseNow, PtError } from '../public/programteszt.js';
 
 const CODE = 'ABCDE-12345-FGHIJ-67890';
 const NAPLO = 'NAPLO-12345-FGHIJ-00000';
@@ -314,6 +314,44 @@ test('tesztek (Teszt N indul / vége): számozás, kint idő, DTPS közben, pont
   assert.equal(p.runs.length, 1);
 });
 
+test('teszt szakaszok: felrakás / előkészítés / robot / javítás / levétel, DTPS közben, becslés', () => {
+  let t = Date.parse('2026-12-01T08:00:00Z');
+  const ctx = () => ({ now: new Date(t), newId: (() => { let i = 0; return () => `q${++i}-${t}`; })() });
+  const iso = (ms) => new Date(ms).toISOString(), M = 60000;
+  let p = syncProduct(null, { folder: F7510, programs: progs('R001_2950_7510_V-FAL.rp4', 'R001_V2_2950_7510_OLDAL_L.rp4') }, ctx());
+  const start = t;
+  p = applyOp(p, { type: 'run_start', rid: 'b1', k: 'up' }, ctx());
+  assert.throws(() => applyOp(p, { type: 'run_phase', k: 'xx' }, ctx()), PtError);
+  t += 12 * M; p = applyOp(p, { type: 'run_phase', rid: 'b1', k: 'prep' }, ctx());
+  assert.equal(applyOp(p, { type: 'run_phase', rid: 'b1', k: 'prep' }, ctx()), p, 'ugyanaz a szakasz: nem változik');
+  t += 18 * M; p = applyOp(p, { type: 'run_phase', rid: 'b1', k: 'rob' }, ctx());
+  t += 19 * M; p = applyOp(p, { type: 'run_phase', rid: 'b1', k: 'pend' }, ctx());
+  t += 31 * M; p = applyOp(p, { type: 'run_phase', rid: 'b1', k: 'rob' }, ctx());
+  // a telefon késve küldi: a levétel 10 perccel ezelőtt kezdődött – a helyére kerül
+  t += 30 * M; p = applyOp(p, { type: 'run_phase', rid: 'b1', k: 'down', at: iso(t - 8 * M) }, ctx());
+  assert.equal(phaseNow(testRun(p)).k, 'down');
+  p = applyOp(p, { type: 'run_end', rid: 'b1', est: { up: 99 } }, ctx());
+  assert.equal(p.runs[0].est, undefined, 'szakaszok mellett nincs becslés');
+  assert.equal(applyOp(p, { type: 'run_phase', rid: 'b1', k: 'rob' }, ctx()), p, 'a vége után jött szakasz: eldobja');
+  // a pendanton töltött 31 percből 22 a DTPS-ben ment (bent javított)
+  const pc = [{ cid: 'c1', folder: F7510, program: 'R001_V2_2950_7510_OLDAL_L.rp4', from: iso(start + 55 * M), ms: 22 * M }];
+  const [r] = runStats(p, pc, t);
+  assert.equal(r.mode, 'phases');
+  assert.deepEqual(['up', 'prep', 'rob', 'pend', 'down', 'dtps'].map((k) => r.ph[k] / M), [12, 18, 41, 9, 8, 22]);
+  assert.deepEqual([r.dur, r.prep, r.rob, r.pend].map((x) => x / M), [110, 38, 41, 9]);
+  assert.equal(r.segs.reduce((a, x) => a + x.e - x.s, 0), r.dur, 'a sáv kiadja a teszt idejét');
+  const s = timeSum(timeOf(p, pc, t), t);
+  assert.deepEqual([s.fix, s.rob].map((x) => x / M), [31, 79], 'a pendant-javítás a javításhoz számít');
+  // becslés (kint nem nyomott semmit): a maradék a robot
+  p = applyOp(p, { type: 'run_start', rid: 'b2' }, ctx());
+  t += 60 * M;
+  p = applyOp(p, { type: 'run_end', rid: 'b2', est: { up: 10, prep: 15, pend: 0, down: 5, x: 3 } }, ctx());
+  assert.deepEqual(p.runs[1].est, { up: 10, prep: 15, pend: 0, down: 5 });
+  const r2 = runStats(p, [], t)[1];
+  assert.deepEqual([r2.mode, r2.ph.up, r2.ph.prep, r2.ph.down, r2.rob].map((x) => (typeof x === 'number' ? x / M : x)), ['est', 10, 15, 5, 30]);
+  assert.equal(r2.segs.reduce((a, x) => a + x.e - x.s, 0), r2.dur);
+});
+
 test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {
   const { c } = harness();
   await c({ action: 'pt_sync', products: [{ folder: F7510, programs: progs('R001_2950_7510_A.rp4') }] }, NAPLO);
@@ -323,4 +361,11 @@ test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {
   const r2 = await c({ action: 'pt_test', op: 'end', folder: F7510, rid: 'x1', prep: 10, text: 'Valami', program: 'R001_2950_7510_A.rp4' }, NAPLO);
   assert.deepEqual([r2.n, r2.running, r2.points], [1, false, 1]);
   await assert.rejects(c({ action: 'pt_test', op: 'start', folder: F7510 }, 'rossz'), { status: 401 });
+  // szakaszok + a futó tesztek lekérése (a telefonról indított is látszik a Teendőimben)
+  await c({ action: 'pt_test', op: 'start', folder: F7510, rid: 'x2', k: 'up' }, NAPLO);
+  await c({ action: 'pt_test', op: 'phase', folder: F7510, rid: 'x2', k: 'rob' }, NAPLO);
+  const st = await c({ action: 'pt_test', op: 'state' }, NAPLO);
+  assert.deepEqual(st.runs.map((x) => [x.rid, x.n, x.k]), [['x2', 2, 'rob']]);
+  await c({ action: 'pt_test', op: 'end', folder: F7510, rid: 'x2', est: { up: 5 } }, NAPLO);
+  assert.deepEqual((await c({ action: 'pt_test', op: 'state' }, NAPLO)).runs, []);
 });
