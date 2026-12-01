@@ -279,7 +279,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     r.from = new Date(from).toISOString(); if (to != null) r.to = new Date(to).toISOString();
     if (Array.isArray(op.phases)) {
       const end = to ?? now.getTime();
-      r.phases = op.phases.slice(0, 300).filter((x) => x && PHASES[x.k]).map((x) => ({ k: x.k, at: new Date(Math.max(from, Math.min(end, t(x.at)))).toISOString() }))
+      r.phases = op.phases.slice(0, 300).filter((x) => x && (PHASES[x.k] || x.k === 'go')).map((x) => ({ k: x.k, at: new Date(Math.max(from, Math.min(end, t(x.at)))).toISOString() }))
         .sort((a, b) => a.at.localeCompare(b.at)).filter((x, i, a) => !i || a[i - 1].k !== x.k);
     }
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
@@ -297,7 +297,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
   }
   if (op.type === 'run_phase') {
     // szakasz váltás a futó tesztben (Felrakás / Előkészítés / Robot megy / Javítás / Levétel)
-    if (!PHASES[op.k]) fail('Érvénytelen szakasz');
+    if (!PHASES[op.k] && op.k !== 'go') fail('Érvénytelen szakasz');   // 'go' = Folytat (a szünet előtti szakasz megy tovább)
     const r = (p.runs || []).find((x) => !x.to);
     if (!r || (op.rid && r.rid && r.rid !== op.rid)) {
       if (op.rid && (src.runs || []).some((x) => x.rid === op.rid && x.to)) return src;   // késve jött: a teszt már véget ért
@@ -323,7 +323,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     const prep = Math.round(Number(op.prep) || 0);
     r.prep = Math.max(0, Math.min(480, prep));
     // ha kint nem nyomott szakaszt: a végén becsülte (perc)
-    if (op.est && typeof op.est === 'object' && !(r.phases || []).length) {
+    if (op.est && typeof op.est === 'object' && !phaseList(r).some((x) => x.k && x.k !== 'pause')) {   // csak Megállít / Folytat: kell a becslés
       const est = {}; let any = false;
       for (const k of EST_KEYS) { const m = Math.max(0, Math.min(480, Math.round(Number(op.est[k]) || 0))); est[k] = m; if (m) any = true; }
       r.est = any ? est : null;
@@ -537,7 +537,19 @@ export function runStats(p, pc, now = Date.now()) {
       if (e > t) { segs.push({ k, s: t, e }); ph[k] += e - t; }
     };
     let mode = 'none';
-    const pl = (r.phases || []).filter((x) => PHASES[x.k]).map((x) => ({ k: x.k, at: Date.parse(x.at) })).sort((x, y) => x.at - y.at);
+    const raw = phaseList(r), work = raw.filter((x) => x.k && x.k !== 'pause');
+    // a Folytat előtt nem volt szakasz → az első később nyomott (vagy Robot megy)
+    const guess = work[0]?.k || 'rob', pl = work.length ? raw.map((x) => (x.k ? x : { ...x, k: guess })) : [];
+    if (pl.length && pl[0].k === 'pause' && pl[0].at > a) pl.unshift({ k: guess, at: a });
+    if (!pl.length) {
+      // csak Megállít / Folytat volt: a szünet (ami nem a DTPS-ben telt) kimarad az időből
+      for (let i = 0; i < raw.length; i++) {
+        if (raw[i].k !== 'pause') continue;
+        const s = Math.min(b, Math.max(a, raw[i].at)), e = i + 1 < raw.length ? Math.min(b, Math.max(a, raw[i + 1].at)) : b;
+        if (e > s) ph.pause += (e - s) - iv.reduce((acc, [x, y]) => acc + ovl(s, e, x, y), 0);
+      }
+      dur -= ph.pause;
+    }
     if (pl.length) {
       mode = 'phases';
       for (let i = 0; i < pl.length; i++) {
@@ -566,7 +578,21 @@ export function runStats(p, pc, now = Date.now()) {
   });
 }
 /** A futó teszt mostani szakasza (vagy null). */
-export const phaseNow = (r) => { const ph = r?.phases || []; return ph.length ? ph.reduce((x, y) => (Date.parse(y.at) >= Date.parse(x.at) ? y : x)) : null; };
+/** A szakaszok időrendben (at: ms); a 'go' (Folytat) helyén a szünet előtti szakasz (vagy null, ha nem volt). */
+export function phaseList(r) {
+  let last = null;
+  return (r?.phases || []).filter((x) => PHASES[x.k] || x.k === 'go').map((x) => ({ k: x.k, at: Date.parse(x.at) })).sort((x, y) => x.at - y.at)
+    .map((x) => { if (x.k === 'go') return { k: last, at: x.at, go: true }; if (x.k !== 'pause') last = x.k; return x; });
+}
+/** A teszt órája: eltelt idő a szünetek nélkül, és hogy most áll-e. */
+export function runClock(r, now = Date.now()) {
+  const a = Date.parse(r.from), b = r.to ? Date.parse(r.to) : now, pl = phaseList(r);
+  let pause = 0;
+  pl.forEach((x, i) => { if (x.k === 'pause') { const s = Math.max(a, x.at), e = i + 1 < pl.length ? pl[i + 1].at : b; if (e > s) pause += e - s; } });
+  return { ms: Math.max(0, b - a - pause), paused: !r.to && pl[pl.length - 1]?.k === 'pause' };
+}
+/** Most melyik szakasz megy: { k, at } (k null: Folytat után, szakasz nélkül). paused: áll az óra. */
+export const phaseNow = (r) => { const pl = phaseList(r); const x = pl[pl.length - 1]; return x ? { k: x.k, at: new Date(x.at).toISOString(), go: !!x.go } : null; };
 export const runningOf = (p) => (p.time || []).find((e) => e.ms === null) || null;
 /** A teszt-óra megáll, ha a részre teszteredmény jön. */
 function stopTest(p, part, now) {

@@ -1,11 +1,11 @@
 {
-  "version": "205cc530ff78",
+  "version": "8a740f095cb5",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
-      "sha256": "75f222e0e54476529fad1c53f16f28514e68c916e972bbc5a0e35f36abe714a3",
-      "size": 177774,
-      "u": "f/75f222e0e54476529fad1c53f16f28514e68c916e972bbc5a0e35f36abe714a3"
+      "sha256": "556f2df3575d7e4dd9deea53303b823286b31319c2d86f163b37caf264c738bd",
+      "size": 180337,
+      "u": "f/556f2df3575d7e4dd9deea53303b823286b31319c2d86f163b37caf264c738bd"
     },
     {
       "p": "Teendoim/Teendoim.bat",

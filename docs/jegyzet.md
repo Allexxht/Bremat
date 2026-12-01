@@ -587,6 +587,7 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   - Az oldal 20 mp-enként frissül, ha teszt megy (nem, ha gépelsz / szerkesztesz / a Teszt vége nyitva). A Teendőim teszt közben 20 mp-enként küldi a DTPS-időt (különben 60).
   - Teendőim sáv: Szünet gomb, perc a gombokon, „most: … m:ss”, „＋ Jegyzet” gomb (`r.pl` helyi szakaszlista, `r.draft`; a Központ állapotából frissül).
   - Teszt tábla: ≤820 px-en kártyás (3 oszlop), nincs vízszintes görgetés.
+- **Megállít / Folytat** (Alex, dec. 1. 11:03): a teszt órája mellett gomb (oldal + Teendőim). Megállít = `pause` szakasz, Folytat = `go` (a szünet előtti szakasz megy tovább; ha nem volt, csak „megy”). `phaseList` oldja fel a `go`-t, `runClock` = idő szünet nélkül (szünetben áll). Ha csak Megállít / Folytat volt, a végén kell a becslés (`run_end est`).
 
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).

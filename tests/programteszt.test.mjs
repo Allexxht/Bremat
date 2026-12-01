@@ -398,6 +398,34 @@ test('szünet, idő javítása, jegyzet teszt közben', () => {
   assert.throws(() => applyOp(p, { type: 'run_edit', run: id, to: iso(start - M) }, ctx()), PtError);
 });
 
+test('Megállít / Folytat: az óra áll, a szakasz megy tovább', () => {
+  let t = Date.parse('2026-12-01T08:00:00Z');
+  const ctx = () => ({ now: new Date(t), newId: (() => { let i = 0; return () => `g${++i}-${t}`; })() });
+  const M = 60000;
+  let p = syncProduct(null, { folder: F7510, programs: progs('R001_2950_7510_V-FAL.rp4') }, ctx());
+  // szakasz nélkül: 10 perc munka, 15 perc áll, 5 perc munka → 15 perc
+  p = applyOp(p, { type: 'run_start', rid: 'g1' }, ctx());
+  t += 10 * M; p = applyOp(p, { type: 'run_phase', rid: 'g1', k: 'pause' }, ctx());
+  assert.deepEqual([phaseNow(testRun(p)).k], ['pause']);
+  t += 15 * M; p = applyOp(p, { type: 'run_phase', rid: 'g1', k: 'go' }, ctx());
+  assert.deepEqual([phaseNow(testRun(p)).k, phaseNow(testRun(p)).go], [null, true]);
+  t += 5 * M;
+  let [r] = runStats(p, [], t);
+  assert.deepEqual([r.mode, r.dur, r.ph.pause, r.ph.rob].map((x) => (typeof x === 'number' ? x / M : x)), ['none', 15, 15, 15]);
+  p = applyOp(p, { type: 'run_end', rid: 'g1', est: { up: 5 } }, ctx());
+  [r] = runStats(p, [], t);
+  assert.deepEqual([r.mode, r.dur, r.ph.up, r.ph.rob].map((x) => (typeof x === 'number' ? x / M : x)), ['est', 15, 5, 10]);
+  // szakasszal: Előkészítés → Megállít → Folytat = az Előkészítés megy tovább
+  p = applyOp(p, { type: 'run_start', rid: 'g2', k: 'prep' }, ctx());
+  t += 10 * M; p = applyOp(p, { type: 'run_phase', rid: 'g2', k: 'pause' }, ctx());
+  t += 20 * M; p = applyOp(p, { type: 'run_phase', rid: 'g2', k: 'go' }, ctx());
+  assert.equal(phaseNow(testRun(p)).k, 'prep');
+  t += 5 * M;
+  [, r] = runStats(p, [], t);
+  assert.deepEqual([r.dur, r.ph.prep, r.ph.pause].map((x) => x / M), [15, 15, 20]);
+  assert.throws(() => applyOp(p, { type: 'run_phase', rid: 'g2', k: 'xx' }, ctx()), PtError);
+});
+
 test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {
   const { c } = harness();
   await c({ action: 'pt_sync', products: [{ folder: F7510, programs: progs('R001_2950_7510_A.rp4') }] }, NAPLO);

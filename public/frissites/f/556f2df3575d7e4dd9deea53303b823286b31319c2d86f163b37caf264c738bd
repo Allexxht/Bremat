@@ -2398,9 +2398,32 @@ $RT_PH = [ordered]@{
   down = @{ t = 'Levétel'; c = '#3F4754'; est = @(0, 5, 10, 15) }
   pause = @{ t = 'Szünet'; c = '#B9BEC7'; est = @() }
 }
-$script:rtPhB = @{}; $script:rtNoteTx = $null
+$script:rtPhB = @{}; $script:rtNoteTx = $null; $script:rtStop = $null
+# A helyi szakaszlista időrendben; a 'go' (Folytat) helyén a szünet előtti szakasz (vagy '')
+function RtPlRes($r) {
+  $last = ''
+  @(foreach ($x in @($r.pl | Where-Object { $_ } | Sort-Object { [int64]$_.at })) {
+    $k = [string]$x.k
+    if ($k -eq 'go') { @{ k = $last; at = [int64]$x.at; go = $true } } else { if ($k -ne 'pause') { $last = $k }; @{ k = $k; at = [int64]$x.at; go = $false } }
+  })
+}
+function RtPaused($r) { if (-not $r) { return $false }; $pl = @(RtPlRes $r); $pl.Count -and $pl[$pl.Count - 1].k -eq 'pause' }
+# Az óra: eltelt idő a szünetek nélkül
+function RtWorkMs($r, $now) {
+  $pl = @(RtPlRes $r); $pause = [int64]0
+  for ($i = 0; $i -lt $pl.Count; $i++) { if ($pl[$i].k -eq 'pause') { $a = [math]::Max([int64]$r.from, $pl[$i].at); $b = $(if ($i + 1 -lt $pl.Count) { $pl[$i + 1].at } else { $now }); if ($b -gt $a) { $pause += $b - $a } } }
+  [math]::Max([int64]0, $now - [int64]$r.from - $pause)
+}
+function RtTimeTxt($r, $now) { $(if (RtPaused $r) { 'áll · ' } else { '' }) + (FmtLive (RtWorkMs $r $now)) }
 function RtPhBuild {
   if (-not $U.RtPh -or $script:rtPhB.Count) { return }
+  # ❚❚ Megállít / ▶ Folytat: az óra áll (Szünet), majd a szünet előtti szakasz megy tovább
+  $b = New-Object Windows.Controls.Border; $b.CornerRadius = 8; $b.Padding = '12,6'; $b.Margin = '0,0,10,6'; $b.Cursor = 'Hand'; $b.Background = Brush '#FFFFFF'
+  $tx = New-Object Windows.Controls.TextBlock; $tx.FontWeight = 'Bold'; $tx.FontSize = 13; $tx.Foreground = Brush '#1C2230'; $b.Child = $tx
+  $b.add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; if (RtPaused $script:rt.run) { RtPhase 'go' } else { RtPhase 'pause' } })
+  $b.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true })
+  $script:rtStop = @{ b = $b; tx = $tx }
+  [void]$U.RtPh.Children.Add($b)
   foreach ($k in $RT_PH.Keys) {
     $b = New-Object Windows.Controls.Border; $b.CornerRadius = 8; $b.Padding = '10,6'; $b.Margin = '0,0,6,6'; $b.Cursor = 'Hand'; $b.Tag = $k
     $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
@@ -2426,7 +2449,7 @@ function RtPhBuild {
 # A szakaszok ideje eddig (perc), a helyi lista alapján: k → ms
 function RtPhDur($r, $now) {
   $d = @{}; foreach ($k in $RT_PH.Keys) { $d[$k] = [int64]0 }
-  $pl = @($r.pl | Where-Object { $_ } | Sort-Object { [int64]$_.at })
+  $pl = @(RtPlRes $r)
   for ($i = 0; $i -lt $pl.Count; $i++) {
     $a = [int64]$pl[$i].at; $b = $(if ($i + 1 -lt $pl.Count) { [int64]$pl[$i + 1].at } else { $now })
     if ($d.ContainsKey([string]$pl[$i].k) -and $b -gt $a) { $d[[string]$pl[$i].k] += $b - $a }
@@ -2443,14 +2466,17 @@ function RtDtpsNow($r, $now) {
 function RtSubTxt($r, $now) {
   $base = RtLabel $r.folder $r.program
   if (RtDtpsNow $r $now) { return 'most: Javítás (DTPS) · ' + $base }
-  $last = @($r.pl | Where-Object { $_ } | Sort-Object { [int64]$_.at } | Select-Object -Last 1)
-  if ($r.k -and $RT_PH.Contains($r.k) -and $last.Count) { return 'most: ' + $RT_PH[$r.k].t + ' ' + (FmtLive ($now - [int64]$last[0].at)) + ' · ' + $base }
+  $last = @(RtPlRes $r | Select-Object -Last 1)
+  if ($last.Count -and $last[0].k -eq 'pause') { return 'áll (szünet) ' + (FmtLive ($now - [int64]$last[0].at)) + ' · ' + $base }
+  if ($last.Count -and $last[0].k -and $RT_PH.Contains([string]$last[0].k)) { return 'most: ' + $RT_PH[[string]$last[0].k].t + ' ' + (FmtLive ($now - [int64]$last[0].at)) + ' · ' + $base }
+  if ($last.Count) { return 'most: megy ' + (FmtLive ($now - [int64]$last[0].at)) + ' · ' + $base }
   $base + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm')
 }
 function RtPhMin {
   $r = $script:rt.run; if (-not $r -or -not $script:rtPhB.Count) { return }
   $d = RtPhDur $r (NowMs)
   foreach ($k in $RT_PH.Keys) { $x = $script:rtPhB[$k]; if ($x) { $m = [math]::Floor($d[$k] / 60000); $x.mn.Text = $(if ($d[$k] -gt 0) { "$m p" } else { '' }) } }
+  if ($script:rtStop) { $p = RtPaused $r; $script:rtStop.tx.Text = $(if ($p) { '▶  Folytat' } else { '❚❚  Megállít' }); $script:rtStop.b.Background = Brush $(if ($p) { '#FFD24A' } else { '#FFFFFF' }) }
   if ($script:rtNoteTx) { $n = @(([string]$r.draft) -split "`r?`n" | Where-Object { $_.Trim() }).Count; $script:rtNoteTx.Text = $(if ($n) { "＋ Jegyzet ($n)" } else { '＋ Jegyzet' }) }
 }
 function RtPhPaint {
@@ -2500,8 +2526,11 @@ function RtAdopt($runs) {
 }
 function RtPhase($k) {
   $r = $script:rt.run
-  if (-not $r -or -not $RT_PH.Contains($k) -or $r.k -eq $k) { return }
-  $r.k = $k; $r.phn = [int]$r.phn + 1; $r.pl = @($r.pl | Where-Object { $_ }) + @(@{ k = $k; at = [int64](NowMs) })
+  if (-not $r -or -not ($RT_PH.Contains($k) -or $k -eq 'go')) { return }
+  if ($k -eq 'go') { if (-not (RtPaused $r)) { return } } elseif ($r.k -eq $k) { return }
+  $r.pl = @($r.pl | Where-Object { $_ }) + @(@{ k = $k; at = [int64](NowMs) })
+  $r.k = $(if ($k -eq 'go') { [string](@(RtPlRes $r)[-1].k) } else { $k })
+  if ($k -ne 'pause' -and $k -ne 'go') { $r.phn = [int]$r.phn + 1 }
   RtPhPaint; $U.RtSub.Text = RtSubTxt $r (NowMs)   # azonnal átvált; a küldés a háttérben (RtPump)
   $script:rt.q = @($script:rt.q) + @(@{ op = 'phase'; folder = $r.folder; rid = $r.rid; at = (RtIso (NowMs)); prep = 0; text = ''; program = ''; k = $k; est = $null })
   $script:rtNext = 0; RtSave
@@ -2592,7 +2621,9 @@ function RtEnd {
   $at = NowMs
   $min = [math]::Floor(($at - $r.from) / 60000)
   $head = $(if ($r.name) { "$($r.name) vége" } elseif ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtLabel $r.folder $r.program) + ' · ' + (FmtDur ($at - $r.from))
-  $res = RtEndDialog $head ([int]$r.phn -gt 0) ([string]$r.draft)
+  # a Megállít / Folytat nem szakasz: ha csak az volt, a végén kell a becslés
+  $work = @(RtPlRes $r | Where-Object { $_.k -and $_.k -ne 'pause' -and -not $_.go }).Count
+  $res = RtEndDialog $head ($work -gt 0 -or ([int]$r.phn -gt 0 -and -not @($r.pl | Where-Object { $_ }).Count)) ([string]$r.draft)
   if (-not $res) { return }
   $prog = $(if ($script:rt.folder -eq $r.folder -and $script:rt.program) { $script:rt.program } else { [string]$r.program })
   $script:rt.q = @($script:rt.q) + @(@{ op = 'end'; folder = $r.folder; rid = $r.rid; at = (RtIso $at); prep = [int]$res.prep; text = [string]$res.text; program = [string]$prog; k = ''; est = $res.est })
@@ -2609,7 +2640,7 @@ function RtPaint {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush '#5B3FD6'
     $U.RtTitle.Text = '■  ' + $(if ($r.name) { "$($r.name) vége" } elseif ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
     $U.RtSub.Text = RtSubTxt $r (NowMs); $U.RtSub.Foreground = Brush '#E6E0FF'
-    $U.RtTime.Text = FmtLive ((NowMs) - $r.from); $U.RtTime.Foreground = Brush '#FFFFFF'
+    $U.RtTime.Text = RtTimeTxt $r (NowMs); $U.RtTime.Foreground = Brush '#FFFFFF'
     RtPhPaint
   } elseif ($script:rt.folder) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush $C.surface
@@ -2639,7 +2670,7 @@ function RtPump {
   # a legutóbbi DTPS-program: erre indul a következő teszt
   $cur = $script:tmCur
   if ($cur -and ($cur.folder -ne $script:rt.folder -or $cur.program -ne $script:rt.program)) { $script:rt.folder = $cur.folder; $script:rt.program = $cur.program; RtSave; RtPaint }
-  if ($script:rt.run) { $U.RtTime.Text = FmtLive ($now - $script:rt.run.from); $U.RtSub.Text = RtSubTxt $script:rt.run $now; RtPhMin }
+  if ($script:rt.run) { $U.RtTime.Text = RtTimeTxt $script:rt.run $now; $U.RtSub.Text = RtSubTxt $script:rt.run $now; RtPhMin }
   # elfelejtett indítás: hosszú távollét a DTPS után → visszakérdez
   if ($script:idleOk -and -not $script:rt.run -and -not $script:modal) {
     $idle = [TeendoimIdle]::IdleMs()
