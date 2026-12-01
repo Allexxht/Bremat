@@ -76,6 +76,7 @@ export const PHASES = {
   rob: { t: 'Robot megy', s: 'program fut, figyelem', c: '#5b3fd6' },
   pend: { t: 'Javítás', s: 'pendanton', c: '#a8400b' },
   down: { t: 'Levétel', s: 'a termék le', c: '#3f4754' },
+  pause: { t: 'Szünet', s: 'nem számít', c: '#b9bec7' },
 };
 export const PHASE_DTPS = { t: 'Javítás (DTPS)', s: 'bent, magától', c: '#e8631c' };
 export const EST_KEYS = ['up', 'prep', 'pend', 'down'];
@@ -267,6 +268,33 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
+  if (op.type === 'run_edit') {
+    // idő javítása (véletlen ott maradt): kezdés, vége, a szakaszváltások ideje (a teljes lista)
+    const r = pick(p.runs || [], op.run, 'teszt');
+    const t = (v) => { const x = Date.parse(v); if (!Number.isFinite(x) || x > now.getTime() + 60000) fail('Érvénytelen időpont'); return Math.min(x, now.getTime()); };
+    const from = op.from != null ? t(op.from) : Date.parse(r.from);
+    const to = r.to ? (op.to != null ? t(op.to) : Date.parse(r.to)) : null;
+    if (to != null && to <= from) fail('A vége a kezdés után legyen');
+    if (to != null && to - from > RUN_MAX) fail('Egy teszt legfeljebb 12 óra');
+    r.from = new Date(from).toISOString(); if (to != null) r.to = new Date(to).toISOString();
+    if (Array.isArray(op.phases)) {
+      const end = to ?? now.getTime();
+      r.phases = op.phases.slice(0, 300).filter((x) => x && PHASES[x.k]).map((x) => ({ k: x.k, at: new Date(Math.max(from, Math.min(end, t(x.at)))).toISOString() }))
+        .sort((a, b) => a.at.localeCompare(b.at)).filter((x, i, a) => !i || a[i - 1].k !== x.k);
+    }
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'run_draft' || op.type === 'run_note') {
+    // jegyzet teszt közben (mit kell majd javítani): az oldal a teljes szöveget küldi, a Teendőim egy sort tesz hozzá
+    const r = (p.runs || []).find((x) => !x.to && (!op.rid || !x.rid || x.rid === op.rid));
+    if (!r) { if (op.rid && (src.runs || []).some((x) => x.rid === op.rid && x.to)) return src; fail('Nincs futó teszt'); }
+    const text = op.type === 'run_draft' ? (str(op.text, 6000) || '') : [r.draft || '', str(op.add, 500) || ''].filter(Boolean).join('\n');
+    if ((r.draft || '') === text) return src;
+    r.draft = text || null;
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
   if (op.type === 'run_phase') {
     // szakasz váltás a futó tesztben (Felrakás / Előkészítés / Robot megy / Javítás / Levétel)
     if (!PHASES[op.k]) fail('Érvénytelen szakasz');
@@ -328,7 +356,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
       if (part.tests.length > MAX.tests) part.tests.splice(0, part.tests.length - MAX.tests);
       part.updated_at = ts;
     }
-    r.notes = lines; r.ok = !lines.length;
+    r.notes = lines; r.ok = !lines.length; r.draft = null;
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
@@ -496,7 +524,8 @@ export function runStats(p, pc, now = Date.now()) {
       if (e.k === 'fix') { fixIn += o; if (!vers.includes(e.v)) vers.push(e.v); }
     }
     iv.sort((x, y) => x[0] - y[0]);
-    const dur = Math.max(0, b - a), ph = { up: 0, prep: 0, rob: 0, pend: 0, down: 0, dtps }, segs = [];
+    const ph = { up: 0, prep: 0, rob: 0, pend: 0, down: 0, pause: 0, dtps }, segs = [];
+    let dur = Math.max(0, b - a);
     // egy [s,e) szakasz feldarabolva: ami DTPS-ben telt, az 'dtps'
     const cut = (k, s, e) => {
       let t = s;
@@ -515,6 +544,8 @@ export function runStats(p, pc, now = Date.now()) {
         const s = i ? Math.min(b, Math.max(a, pl[i].at)) : a, e = i + 1 < pl.length ? Math.min(b, Math.max(a, pl[i + 1].at)) : b;
         if (e > s) cut(pl[i].k, s, e);
       }
+      // a szünet alatt a DTPS-ben töltött idő munka; a többi szünet nem számít a teszt idejébe
+      dur -= ph.pause;
     } else {
       let left = Math.max(0, dur - dtps);
       if (r.est) {
@@ -531,7 +562,7 @@ export function runStats(p, pc, now = Date.now()) {
       if (ph.down) segs.push({ k: 'down', s: b - ph.down, e: b });
       ph.dtps = dtps;
     }
-    return { ...r, start: a, end: b, dur, dtps, fixIn, prep: ph.up + ph.prep + ph.down, rob: ph.rob, pend: ph.pend, ph, segs, mode, vers };
+    return { ...r, start: a, end: b, dur, dtps, fixIn, prep: ph.up + ph.prep + ph.down, rob: ph.rob, pend: ph.pend, pause: ph.pause, ph, segs, mode, vers };
   });
 }
 /** A futó teszt mostani szakasza (vagy null). */

@@ -579,6 +579,14 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
 - A gép általában Alexszel van kint (Teendőim sáv), ha nincs: telefonon a termék oldala, ott indítani is lehet. `pt_test op:'state'` → a futó tesztek; a Teendőim percenként (teszt nélkül 2 percenként, 10 perc tétlenség után nem) lekéri: a telefonon indított tesztet átveszi, a telefonon váltott szakaszt mutatja, a telefonon lezártat lezárja.
 - Makett: https://claude.ai/artifact/QA7kTysLxUxLN346jTtpdT
 - **Részenként** (Alex, dec. 1.: a 3100.611-610 R mappában a 0611 L és a 0610 R külön darab): `run.part` (rész id vagy null = egész termék), számozás részenként (`runName` → „3100_0611 L · Teszt 1”). Teszt indul: ha több tesztelhető rész van (`testParts`, kihúzott nélkül), rákérdez; a Teendőim a DTPS-programból (`pt_test start program`). Futó tesztnél `run_part` átállít. A Teszt vége hibái alapból a teszt részéhez.
+- **Szünet, idő javítása, jegyzet, élő DTPS** (Alex, dec. 1.):
+  - `pause` szakasz („Szünet”, nem számít): `runStats` kivágja, a `dur` nélküle; a táblában „szünet N p”.
+  - `run_edit {run, from?, to?, phases?}`: ceruza a táblában → kezdés / vége / szakaszváltások javítása (vége > kezdés, max. 12 óra).
+  - Jegyzet teszt közben: `run.draft` (`run_draft` az oldalról 1 mp-es mentéssel, `pt_test note` → `run_note` a Teendőimből, hozzáfűz). A Teszt vége ablakban előre beírva; `run_end` törli.
+  - „Most” doboz: a DTPS akkor nyer, ha a Teendőim DTPS-munkamenete az utolsó gombnyomás után kezdődött és 150 mp-en belül frissült; különben a megnyomott szakasz. A szakasz-gombokon az eddigi perc.
+  - Az oldal 20 mp-enként frissül, ha teszt megy (nem, ha gépelsz / szerkesztesz / a Teszt vége nyitva). A Teendőim teszt közben 20 mp-enként küldi a DTPS-időt (különben 60).
+  - Teendőim sáv: Szünet gomb, perc a gombokon, „most: … m:ss”, „＋ Jegyzet” gomb (`r.pl` helyi szakaszlista, `r.draft`; a Központ állapotából frissül).
+  - Teszt tábla: ≤820 px-en kártyás (3 oszlop), nincs vízszintes görgetés.
 
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).

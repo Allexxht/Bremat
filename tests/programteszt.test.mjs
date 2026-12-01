@@ -370,6 +370,34 @@ test('teszt részenként: 0611 L és 0610 R külön számozva, átállítható, 
   assert.deepEqual([testRun(p).part, testRun(p).n, runName(p, testRun(p))], [null, 1, 'Teszt 1'], 'egész termék');
 });
 
+test('szünet, idő javítása, jegyzet teszt közben', () => {
+  let t = Date.parse('2026-12-01T08:00:00Z');
+  const ctx = () => ({ now: new Date(t), newId: (() => { let i = 0; return () => `w${++i}-${t}`; })() });
+  const iso = (ms) => new Date(ms).toISOString(), M = 60000, start = t;
+  let p = syncProduct(null, { folder: F7510, programs: progs('R001_2950_7510_V-FAL.rp4') }, ctx());
+  p = applyOp(p, { type: 'run_start', rid: 'p1', k: 'rob' }, ctx());
+  t += 20 * M; p = applyOp(p, { type: 'run_phase', rid: 'p1', k: 'pause' }, ctx());
+  t += 30 * M; p = applyOp(p, { type: 'run_phase', rid: 'p1', k: 'rob' }, ctx());
+  p = applyOp(p, { type: 'run_note', rid: 'p1', add: 'kezdőpont csúszik' }, ctx());
+  p = applyOp(p, { type: 'run_note', rid: 'p1', add: 'varrat beég' }, ctx());
+  assert.equal(testRun(p).draft, 'kezdőpont csúszik\nvarrat beég');
+  p = applyOp(p, { type: 'run_draft', text: 'csak ez' }, ctx());
+  assert.equal(testRun(p).draft, 'csak ez');
+  t += 10 * M;
+  // a szünetben 5 percet a DTPS-ben javított: az munka
+  const pc = [{ cid: 'c', folder: F7510, program: 'R001_2950_7510_V-FAL.rp4', from: iso(start + 25 * M), ms: 5 * M }];
+  let [r] = runStats(p, pc, t);
+  assert.deepEqual([r.dur, r.ph.rob, r.ph.pause, r.ph.dtps].map((x) => x / M), [35, 30, 25, 5]);
+  p = applyOp(p, { type: 'run_end', rid: 'p1', text: 'csak ez' }, ctx());
+  assert.equal(p.runs[0].draft, null);
+  // véletlen ott maradt: a vége 3 órával később → javítás
+  t += 3 * 60 * M; const id = p.runs[0].id;
+  p = applyOp(p, { type: 'run_edit', run: id, to: iso(start + 45 * M), phases: [{ k: 'rob', at: iso(start) }, { k: 'down', at: iso(start + 40 * M) }, { k: 'down', at: iso(start + 41 * M) }, { k: 'xx', at: iso(start) }] }, ctx());
+  [r] = runStats(p, [], t);
+  assert.deepEqual([r.dur, r.ph.rob, r.ph.down].map((x) => x / M), [45, 40, 5]);
+  assert.throws(() => applyOp(p, { type: 'run_edit', run: id, to: iso(start - M) }, ctx()), PtError);
+});
+
 test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {
   const { c } = harness();
   await c({ action: 'pt_sync', products: [{ folder: F7510, programs: progs('R001_2950_7510_A.rp4') }] }, NAPLO);
