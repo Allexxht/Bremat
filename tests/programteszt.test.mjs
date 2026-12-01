@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
-import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, phaseNow, PtError } from '../public/programteszt.js';
+import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, phaseNow, runName, PtError } from '../public/programteszt.js';
 
 const CODE = 'ABCDE-12345-FGHIJ-67890';
 const NAPLO = 'NAPLO-12345-FGHIJ-00000';
@@ -350,6 +350,24 @@ test('teszt szakaszok: felrakás / előkészítés / robot / javítás / levéte
   const r2 = runStats(p, [], t)[1];
   assert.deepEqual([r2.mode, r2.ph.up, r2.ph.prep, r2.ph.down, r2.rob].map((x) => (typeof x === 'number' ? x / M : x)), ['est', 10, 15, 5, 30]);
   assert.equal(r2.segs.reduce((a, x) => a + x.e - x.s, 0), r2.dur);
+});
+
+test('teszt részenként: 0611 L és 0610 R külön számozva, átállítható, a hibák a részhez', () => {
+  let t = Date.parse('2026-12-01T08:00:00Z');
+  const ctx = () => ({ now: new Date(t), newId: (() => { let i = 0; return () => `z${++i}-${t}`; })() });
+  let p = syncProduct(null, { folder: '3100.611-610 R - Konténer cső', programs: progs('R001_V1_3100_0611 L.rp4', 'R001_V13_3100_0610 R.rp4') }, ctx());
+  const L = p.parts.find((x) => x.name.includes('0611')), R = p.parts.find((x) => x.name.includes('0610'));
+  p = applyOp(p, { type: 'run_start', program: 'R001_V1_3100_0611 L.rp4' }, ctx());
+  assert.equal(testRun(p).part, L.id, 'a DTPS-programból');
+  assert.equal(runName(p, testRun(p)), `${L.name} · Teszt 1`);
+  t += 600000; p = applyOp(p, { type: 'run_end', text: 'csúszik' }, ctx());
+  assert.deepEqual(p.parts.find((x) => x.id === L.id).points.map((x) => x.text), ['csúszik'], 'a hiba a teszt részéhez');
+  p = applyOp(p, { type: 'run_start', part: R.id }, ctx());
+  assert.equal(testRun(p).n, 1, 'a 0610 R saját számozása');
+  p = applyOp(p, { type: 'run_part', part: L.id }, ctx());
+  assert.deepEqual([testRun(p).part, testRun(p).n], [L.id, 2], 'átállítva: a 0611 L második tesztje');
+  p = applyOp(p, { type: 'run_part', part: '' }, ctx());
+  assert.deepEqual([testRun(p).part, testRun(p).n, runName(p, testRun(p))], [null, 1, 'Teszt 1'], 'egész termék');
 });
 
 test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {

@@ -578,6 +578,7 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
 - **Gyorsaság** (Alex: „ne laggoljon”): a gomb lenyomásra (pointerdown / PreviewMouseLeftButtonDown) helyben átvált (`applyOp` a böngészőben, ~10 ms), a küldés a háttérben, sorban (`ptQ`, hálózati hibánál 5 mp múlva újra). A Teendőimben a sor a `dtps-teszt.json`-ban.
 - A gép általában Alexszel van kint (Teendőim sáv), ha nincs: telefonon a termék oldala, ott indítani is lehet. `pt_test op:'state'` → a futó tesztek; a Teendőim percenként (teszt nélkül 2 percenként, 10 perc tétlenség után nem) lekéri: a telefonon indított tesztet átveszi, a telefonon váltott szakaszt mutatja, a telefonon lezártat lezárja.
 - Makett: https://claude.ai/artifact/QA7kTysLxUxLN346jTtpdT
+- **Részenként** (Alex, dec. 1.: a 3100.611-610 R mappában a 0611 L és a 0610 R külön darab): `run.part` (rész id vagy null = egész termék), számozás részenként (`runName` → „3100_0611 L · Teszt 1”). Teszt indul: ha több tesztelhető rész van (`testParts`, kihúzott nélkül), rákérdez; a Teendőim a DTPS-programból (`pt_test start program`). Futó tesztnél `run_part` átállít. A Teszt vége hibái alapból a teszt részéhez.
 
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).

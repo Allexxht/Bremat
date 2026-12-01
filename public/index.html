@@ -691,6 +691,18 @@ main {
 .pte textarea, .pte select, .pte input[type="time"] { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg, #fff); font: inherit; font-size: 16px; color: inherit; }
 .pte textarea { min-height: 96px; resize: vertical; }
 .pte-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 10px; }
+.pt-pick { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--tm-test) 8%, transparent); margin-top: 4px; }
+.pt-pick > b { font-size: 15px; }
+.pt-pickb { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-pickb button { touch-action: manipulation; min-height: 52px; padding: 8px 16px; border-radius: 14px; border: 0; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); font: inherit; font-weight: 700; font-size: 15px; color: var(--text); text-align: left; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+.pt-pickb button small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pt-pickb button.def { box-shadow: inset 0 0 0 2px var(--tm-test); }
+.pt-pickb button:active { transform: scale(.97); }
+.pt-pick-s { grid-template-columns: auto 1fr; align-items: center; padding: 8px 10px; }
+.pt-pick-s > span { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.pt-pick-s .pt-pickb button { min-height: 36px; padding: 4px 12px; font-size: 13.5px; border-radius: 99px; }
+.pt-pick-s .pt-pickb button[aria-pressed="true"] { background: var(--tm-test); color: #fff; box-shadow: none; }
+@media (max-width: 600px) { .pt-pick-s { grid-template-columns: 1fr; } }
 .pt-ph { display: grid; gap: 10px; margin-top: 4px; }
 .pt-ph-now { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--tm-test) 10%, transparent); font-size: 15px; }
 .pt-ph-now .t { font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -835,7 +847,7 @@ main {
 <div id="toast" role="status"></div>
 
 <script type="module">
-import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow } from '/programteszt.js';
+import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, runName, testParts } from '/programteszt.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1729,7 +1741,7 @@ function testBanner(p, link = true) {
   const r = testRun(p); if (!r) return '';
   const from = Date.parse(r.from), ph = phaseNow(r);
   return `<div class="tm-run no-print" style="--c:var(--tm-test)"><span class="dot"></span>
-    <span class="w"><b>Teszt ${r.n} megy</b> · ${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)}<small>indult ${hhmm(r.from)}${ph ? ` · most: ${esc(PHASES[ph.k].t)}` : ''}${r.src === 'teendoim' ? ' · Teendőim' : ''}</small></span>
+    <span class="w"><b>${esc(runName(p, r))} megy</b> · ${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)}<small>indult ${hhmm(r.from)}${ph ? ` · most: ${esc(PHASES[ph.k].t)}` : ''}${r.src === 'teendoim' ? ' · Teendőim' : ''}</small></span>
     <b class="t" data-since="${from}">${clockTxt(Date.now() - from)}</b>
     <button type="button" class="solid" data-tm="runend" data-pid="${esc(p.id)}">Teszt vége</button></div>`;
 }
@@ -2098,7 +2110,7 @@ async function renderPtProduct(id) {
     if (endOpen) { const t = $('#pteText'); if (t && document.activeElement !== t && endFocus) { endFocus = false; t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }
   };
   // --- Idő és tesztek (Alex, 2026. dec. 1.): Teszt N indul / vége (a Teendőimben is), a termék idősávja ---
-  let endOpen = store.get('pt-endform') === p.id, endFocus = endOpen, endPrep = 0, endEst = {};
+  let endOpen = store.get('pt-endform') === p.id, endFocus = endOpen, endPrep = 0, endEst = {}, startPick = false;
   if (endOpen) store.del('pt-endform');
   /** A termék ideje sorban: programozás (az 1. teszt előtt), Teszt N (benne: előmunka, kint, DTPS közben), javítás (tesztek között). */
   const stripOf = (now) => {
@@ -2114,7 +2126,7 @@ async function renderPtProduct(id) {
       if (it.r) {
         const r = it.r, segs = [];
         for (const x of r.segs) { const k = 'ph:' + x.k, last = segs[segs.length - 1]; if (last && last.k === k) last.ms += x.e - x.s; else segs.push({ k, ms: x.e - x.s }); }
-        groups.push({ t: `Teszt ${r.n}`, segs: segs.length ? segs : [{ k: 'ph:rob', ms: 1 }], live: !r.to });
+        groups.push({ t: runName(p, r), segs: segs.length ? segs : [{ k: 'ph:rob', ms: 1 }], live: !r.to });
       } else {
         let g = groups[groups.length - 1];
         if (!g || g.run !== false) { g = { t: groups.length ? 'Javítás' : 'Programozás', segs: [], run: false }; groups.push(g); }
@@ -2139,16 +2151,19 @@ async function renderPtProduct(id) {
   const testsHtml = () => {
     const now = Date.now(), { groups, rs } = stripOf(now), t = timeSum(timeOf(p, pctime, now), now), live = testRun(p);
     const fixIn = rs.reduce((a, r) => a + r.fixIn, 0), nextN = Math.max(0, ...(p.runs || []).map((r) => r.n || 0)) + 1;
-    const parts = visibleParts(p), defPart = (() => { const pcs = timeOf(p, pctime, now).filter((e) => e.src === 'pc').sort((a, b) => b.from.localeCompare(a.from)); return pcs[0]?.part || parts[0]?.id || ''; })();
+    const tps = testParts(p), nextRunNo = (id) => Math.max(0, ...(p.runs || []).filter((r) => (r.part || null) === id).map((r) => r.n || 0)) + 1;
+    const parts = visibleParts(p), defPart = live?.part || (() => { const pcs = timeOf(p, pctime, now).filter((e) => e.src === 'pc').sort((a, b) => b.from.localeCompare(a.from)); return pcs[0]?.part || parts[0]?.id || ''; })();
     const nowHM = new Date().toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' });
     const lr = live && rs.find((r) => r.id === live.id);
     return `<section class="pt-time glass" id="ptTime">
       <div class="pt-th"><h2>Idő és tesztek</h2>
-        ${live ? `<div class="pt-live"><span class="dot"></span><b>Teszt ${live.n} megy</b><span class="t" data-since="${Date.parse(live.from)}">${clockTxt(now - Date.parse(live.from))}</span>${endOpen ? '' : '<button class="btn rp-fix" type="button" data-pt="endopen"><i data-lucide="flag"></i>Teszt vége</button>'}</div>`
-          : `<button class="btn rp-tst" type="button" data-pt="start"><i data-lucide="play"></i>Teszt ${nextN} indul</button>`}</div>
+        ${live ? `<div class="pt-live"><span class="dot"></span><b>${esc(runName(p, live))} megy</b><span class="t" data-since="${Date.parse(live.from)}">${clockTxt(now - Date.parse(live.from))}</span>${endOpen ? '' : '<button class="btn rp-fix" type="button" data-pt="endopen"><i data-lucide="flag"></i>Teszt vége</button>'}</div>`
+          : `<button class="btn rp-tst" type="button" data-pt="start"><i data-lucide="play"></i>${tps.length > 1 ? 'Teszt indul' : `Teszt ${nextN} indul`}</button>`}</div>
+      ${!live && startPick ? `<div class="pt-pick"><b>Mit tesztelsz?</b><div class="pt-pickb">${tps.map((x) => `<button type="button" data-pt="startp" data-part="${esc(x.id)}" class="${x.id === defPart ? 'def' : ''}">${esc(x.name)}<small>Teszt ${nextRunNo(x.id)}</small></button>`).join('')}<button type="button" data-pt="startp" data-part="">Egész termék<small>Teszt ${nextRunNo(null)}</small></button></div><button type="button" class="rp-link" data-pt="startcancel">Mégse</button></div>` : ''}
+      ${live && !endOpen && tps.length > 1 ? `<div class="pt-pick pt-pick-s"><span>Mit tesztelsz:</span><div class="pt-pickb">${tps.map((x) => `<button type="button" data-pt="rpart" data-part="${esc(x.id)}" aria-pressed="${live.part === x.id}">${esc(x.name)}</button>`).join('')}<button type="button" data-pt="rpart" data-part="" aria-pressed="${!live.part}">Egész termék</button></div></div>` : ''}
       ${live && !endOpen ? phaseHtml(live, lr, now) : ''}
       ${live && endOpen ? `<div class="pte">
-        <b>Teszt ${live.n} vége · ${esc(p.sku)} · ${durTxt(lr ? lr.dur : now - Date.parse(live.from))}</b>
+        <b>${esc(runName(p, live))} vége · ${esc(p.sku)} · ${durTxt(lr ? lr.dur : now - Date.parse(live.from))}</b>
         <label class="field"><span>Mi kell javítani? Soronként egy. „RÉSZ: szöveg” a megnevezett részhez kerül.</span>
           <textarea id="pteText" maxlength="6000" placeholder="pl. V-FAL: kezdőpont 2 mm-t csúszik"></textarea></label>
         <div class="pte-row"><label class="field"><span>A többi pont ide</span><select id="ptePart">${parts.map((x) => `<option value="${esc(x.id)}"${x.id === defPart ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -2171,7 +2186,7 @@ async function renderPtProduct(id) {
           return `<div class="pt-avg">${['up', 'prep', 'rob', 'down'].map((k) => `<div style="--c:${PHASES[k].c}"><b>${durTxt(avg(k))}</b><span>átlag ${PHASES[k].t.toLowerCase()}</span></div>`).join('')}<small>${done.length} teszt alapján</small></div>`; })()}`
         : '<p class="muted" style="margin:0">Még nincs mért idő. A DTPS-ben töltött időt a Teendőim méri magától; a tesztet a Teendőimben (vagy itt) a Teszt indul gombbal kezded.</p>'}
       ${rs.length ? `<div class="st-tw"><table class="st-tbl pt-runs"><thead><tr><th>Teszt</th><th>Mikor</th><th class="r">Összesen</th><th class="r">Előmunka</th><th class="r">Robot megy</th><th class="r">Javítás közben</th><th>Eredmény</th><th></th></tr></thead>
-        <tbody>${rs.slice().reverse().map((r) => `<tr><td class="nw"><b>Teszt ${r.n}</b></td><td class="nw">${esc(whenText(r.from))}</td><td class="r"><b>${durTxt(r.dur)}</b></td><td class="r">${r.prep ? durTxt(r.prep) : '–'}${r.mode !== 'none' && r.prep ? `<small>${['up', 'prep', 'down'].filter((k) => r.ph[k] >= 60000).map((k) => `${PHASES[k].t.toLowerCase().slice(0, 5)}. ${durTxt(r.ph[k])}`).join(' · ')}${r.mode === 'est' ? ' (becsült)' : ''}</small>` : ''}</td><td class="r">${durTxt(r.rob)}</td><td class="r">${r.fixIn + r.pend >= 60000 ? durTxt(r.fixIn + r.pend) : '–'}${r.fixIn + r.pend >= 60000 ? `<small>${[r.fixIn >= 60000 ? `DTPS ${durTxt(r.fixIn)}${r.vers.length ? ` (${esc(r.vers.join(', '))})` : ''}` : '', r.pend >= 60000 ? `pendant ${durTxt(r.pend)}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</td>
+        <tbody>${rs.slice().reverse().map((r) => `<tr><td class="nw"><b>${esc(runName(p, r))}</b></td><td class="nw">${esc(whenText(r.from))}</td><td class="r"><b>${durTxt(r.dur)}</b></td><td class="r">${r.prep ? durTxt(r.prep) : '–'}${r.mode !== 'none' && r.prep ? `<small>${['up', 'prep', 'down'].filter((k) => r.ph[k] >= 60000).map((k) => `${PHASES[k].t.toLowerCase().slice(0, 5)}. ${durTxt(r.ph[k])}`).join(' · ')}${r.mode === 'est' ? ' (becsült)' : ''}</small>` : ''}</td><td class="r">${durTxt(r.rob)}</td><td class="r">${r.fixIn + r.pend >= 60000 ? durTxt(r.fixIn + r.pend) : '–'}${r.fixIn + r.pend >= 60000 ? `<small>${[r.fixIn >= 60000 ? `DTPS ${durTxt(r.fixIn)}${r.vers.length ? ` (${esc(r.vers.join(', '))})` : ''}` : '', r.pend >= 60000 ? `pendant ${durTxt(r.pend)}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</td>
           <td>${!r.to ? '<span class="n-tm">megy</span>' : r.ok ? '<span class="n-ok">Minden tökéletes</span>' : `<span class="n-fix" title="${esc((r.notes || []).join('\n'))}">${(r.notes || []).length} javítani való</span>`}</td>
           <td class="r">${r.to ? `<button type="button" class="pt-del" data-pt="rdel" data-id="${esc(r.id)}" aria-label="Teszt ${r.n} törlése" title="Törlés"><i data-lucide="trash-2"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </section>`;
@@ -2269,12 +2284,16 @@ async function renderPtProduct(id) {
     if (pb) {
       const a = pb.dataset.pt, live = testRun(p);
       const go = async (op, msg) => { if (busy) return; busy = true; try { p = await guarded(() => api.ptOp(p.id, op)); products = products.map((q) => (q.id === p.id ? p : q)); endOpen = false; drawTable(); if (cur) drawPanel(); toast(msg); } catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; } };
-      if (a === 'start') { if (live) return; const op = { type: 'run_start', rid: `web-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), src: 'web' }; if (ptLocal(op)) toast(`Teszt ${testRun(p).n} indul: nyomd a szakaszt.`); return; }
+      const startRun = (part) => { startPick = false; const op = { type: 'run_start', rid: `web-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), src: 'web', part }; if (ptLocal(op)) toast(`${runName(p, testRun(p))} indul: nyomd a szakaszt.`); };
+      if (a === 'start') { if (live) return; if (testParts(p).length > 1) { startPick = true; return drawTable(); } return startRun(undefined); }
+      if (a === 'startp') { if (live) return; return startRun(pb.dataset.part); }
+      if (a === 'startcancel') { startPick = false; return drawTable(); }
+      if (a === 'rpart') { if (!live) return; ptLocal({ type: 'run_part', part: pb.dataset.part }); return; }
       if (a === 'endopen') { endOpen = true; endFocus = true; endPrep = 0; endEst = {}; return drawTable(); }
       if (a === 'endcancel') { endOpen = false; return drawTable(); }
       if (a === 'prep') { endPrep = Number(pb.dataset.v); $$('[data-pt="prep"]', app).forEach((x) => x.setAttribute('aria-pressed', String(x === pb))); return; }
       if (a === 'est') { endEst[pb.dataset.k] = Number(pb.dataset.v); $$(`[data-pt="est"][data-k="${pb.dataset.k}"]`, app).forEach((x) => x.setAttribute('aria-pressed', String(x === pb))); return; }
-      if (a === 'rdel') { const r = (p.runs || []).find((x) => x.id === pb.dataset.id); if (!r || !confirm(`Törlöd a Teszt ${r.n}-t? (A pontjai a részeknél maradnak.)`)) return; return go({ type: 'run_delete', run: r.id }, `Teszt ${r.n} törölve.`); }
+      if (a === 'rdel') { const r = (p.runs || []).find((x) => x.id === pb.dataset.id); if (!r || !confirm(`Törlöd: ${runName(p, r)}? (A pontjai a részeknél maradnak.)`)) return; return go({ type: 'run_delete', run: r.id }, `${runName(p, r)} törölve.`); }
       if (a === 'endsave' && live) {
         const inp = $('#pteAt'), [h, m] = (inp.value || '').split(':').map(Number), from = Date.parse(live.from);
         let at;
@@ -2287,7 +2306,7 @@ async function renderPtProduct(id) {
         const text = $('#pteText').value, n = text.split('\n').filter((x) => x.trim()).length;
         const op = { type: 'run_end', rid: live.rid || undefined, at: at || new Date().toISOString(), prep: 0, est: (live.phases || []).length ? undefined : endEst, text, part: $('#ptePart')?.value || null };
         endOpen = false;
-        if (ptLocal(op)) toast(`Teszt ${live.n} vége${n ? ` · ${n} pont` : ' · minden tökéletes'}`);
+        if (ptLocal(op)) toast(`${runName(p, live)} vége${n ? ` · ${n} pont` : ' · minden tökéletes'}`);
         return;
       }
       return;

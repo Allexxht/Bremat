@@ -248,10 +248,22 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     const at = op.at != null ? atOf(op.at, now) : ts;
     p.runs ||= [];
     if (p.runs.length >= MAX.runs) p.runs.shift();
-    const n = Math.max(0, ...p.runs.map((r) => r.n || 0)) + 1;
-    p.runs.push({ id: newId(), n, rid: str(op.rid, 64) || null, from: at, to: null, prep: 0, notes: [], ok: null, src: op.src === 'teendoim' ? 'teendoim' : 'web',
+    // mit tesztel: egy rész (pl. a 0611 L és a 0610 R külön darab) vagy az egész termék; a Teendőim a DTPS-programból tudja
+    const part = op.part === '' ? null : runPart(p, op);
+    p.runs.push({ id: newId(), n: nextRunN(p, part?.id || null), part: part?.id || null, rid: str(op.rid, 64) || null, from: at, to: null, prep: 0, notes: [], ok: null, src: op.src === 'teendoim' ? 'teendoim' : 'web',
       phases: PHASES[op.k] ? [{ k: op.k, at }] : [] });
     if (pstateOf(src) === 'idle') { p.pstate = 'test'; p.pstate_at = ts; }
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'run_part') {
+    // a futó teszt átállítása másik részre (rosszat választott); '' / null = az egész termék
+    const r = (p.runs || []).find((x) => !x.to);
+    if (!r) fail('Nincs futó teszt');
+    const part = op.part ? pick(p.parts, op.part, 'rész') : null;
+    if ((r.part || null) === (part?.id || null)) return src;
+    r.part = part?.id || null;
+    r.n = nextRunN({ runs: p.runs.filter((x) => x !== r) }, r.part);
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
@@ -291,6 +303,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     // „Mi kell javítani?” – soronként egy pont; „RÉSZ: szöveg” a megnevezett részhez, a többi az alapértelmezetthez
     const lines = String(op.text ?? '').split(/\r?\n/).map((x) => str(x, 500)).filter(Boolean).slice(0, 60);
     let def = op.part ? p.parts.find((x) => x.id === op.part) : null;
+    if (!def && r.part) def = p.parts.find((x) => x.id === r.part);
     if (!def && op.program) { const pr = parseProgram(op.program, p.sku); def = pr && p.parts.find((x) => x.key === pr.key); }
     const byPart = new Map();
     for (const line of lines) {
@@ -444,6 +457,21 @@ function atOf(v, now) {
   if (!Number.isFinite(t) || t > now.getTime() + 60000 || t < now.getTime() - 2 * 86400000) fail('Érvénytelen időpont');
   return new Date(Math.min(t, now.getTime())).toISOString();
 }
+/** A teszt része: op.part (id) vagy op.program (DTPS-programnév) alapján. */
+function runPart(p, op) {
+  if (op.part) return p.parts.find((x) => x.id === op.part && !x.gone) || null;
+  if (op.program) { const pr = parseProgram(op.program, p.sku); if (pr) return p.parts.find((x) => x.key === pr.key && !x.gone) || null; }
+  return null;
+}
+/** A következő teszt száma: részenként külön (0611 L · Teszt 1, 0610 R · Teszt 1), az egész termékre külön. */
+const nextRunN = (p, part) => Math.max(0, ...(p.runs || []).filter((r) => (r.part || null) === part).map((r) => r.n || 0)) + 1;
+/** A teszt neve: „3100_0611 L · Teszt 1” vagy „Teszt 1”. */
+export function runName(p, r) {
+  const x = r?.part && p.parts.find((y) => y.id === r.part);
+  return x ? `${x.name} · Teszt ${r.n}` : `Teszt ${r?.n ?? ''}`;
+}
+/** A tesztelhető részek (ha több van, a Teszt indul rákérdez). */
+export const testParts = (p) => p.parts.filter((x) => !x.gone && x.versions.length && x.mark !== 'strike');
 /** A most futó teszt (Teszt N indul – még nincs vége). */
 export const testRun = (p) => (p.runs || []).find((r) => !r.to) || null;
 const runEnd = (r, now) => (r.to ? Date.parse(r.to) : Math.min(now, Date.parse(r.from) + RUN_MAX));
