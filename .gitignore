@@ -2,3 +2,5 @@
 node_modules/
 .netlify/
 helyi/dist/
+.dev.vars
+.wrangler/

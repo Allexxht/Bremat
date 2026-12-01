@@ -1,0 +1,28 @@
+# Cloudflare Worker (a Netlify utódja). A public/ változtatás nélkül megy ki,
+# az /api/* a worker/index.mjs-be fut. Adat: D1 "bremat".
+# Telepítés: Cloudflare → Workers & Pages → a "brematkozpont" Worker GitHub-ról épül
+# (Deploy command: npx wrangler deploy). Titkok a Cloudflare felületen.
+name = "brematkozpont"
+main = "worker/index.mjs"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+keep_vars = true
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bremat"
+database_id = "a4de373c-36ac-4309-afc5-a1a44fae5c36"
+
+[observability]
+enabled = true
+
+# Próba-buildek (nem main ágak, "wrangler preview"): ugyanaz a D1, mert a
+# költözéskor az ágról is ugyanabba az adatbázisba másolunk.
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "bremat"
+database_id = "a4de373c-36ac-4309-afc5-a1a44fae5c36"
