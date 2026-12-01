@@ -555,6 +555,19 @@ $xaml = @'
           <TextBlock x:Name="ActsHead" Text="MIVEL FOGLALKOZOM" Foreground="{{muted}}" FontSize="11" FontWeight="Bold" Margin="2,14,0,6"/>
           <WrapPanel x:Name="Acts"/>
 
+          <!-- Robot teszt: Teszt indul / Teszt vége (a legutóbbi DTPS-termékre) -->
+          <Border x:Name="RtBar" CornerRadius="12" Margin="0,10,0,0" Padding="12,8" Background="{{surface}}" Cursor="Hand" Visibility="Collapsed"
+                  ToolTipService.InitialShowDelay="600">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock x:Name="RtTitle" FontWeight="Bold" FontSize="14" Foreground="{{fg}}"/>
+                <TextBlock x:Name="RtSub" FontSize="12" Foreground="{{muted}}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <TextBlock x:Name="RtTime" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{{mono}}" FontSize="15" FontWeight="Bold" Foreground="{{fg}}"/>
+            </Grid>
+          </Border>
+
           <!-- Új teendő -->
           <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -613,7 +626,7 @@ try { $win = [Windows.Markup.XamlReader]::Parse($xaml) } catch { Fail "A felüle
 $U = @{}
 foreach ($n in 'Tab', 'TabStop', 'TabRing', 'TabDot', 'Badge', 'BadgeText', 'TabTimer', 'TabTimerText', 'Chevron', 'Panel', 'Head', 'DateText',
                'PinBtn', 'PinIcon', 'MenuBtn', 'Focus', 'FocusDot', 'FocusLabel', 'RunList', 'Away', 'AwayTitle', 'AwaySub', 'AwayGo', 'AwayCount', 'AwayKeep', 'Count', 'TodayText', 'Body', 'FocusBody', 'Track', 'Fill', 'Cheer', 'InputBox', 'Input', 'Ph', 'AddBtn', 'Scroll', 'List',
-               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
+               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
 $script:renderedDay = ''
 $U.DayTrack.add_SizeChanged({ DayPaint })
 
@@ -806,7 +819,8 @@ function StageNew($id, $name) {
     $it.stages = @(@($it.stages) + $sg)
   }
   TplAdd $it $name
-  StageGo $id $sg.id
+  # Csak hozzáadja, NEM indítja (Alex, 2026. dec. 1.): az óra akkor megy, ha a szakaszra kattintasz.
+  Commit
 }
 function StageAsk($id) {
   $a = AskText 'Új szakasz neve (pl. Előkészület, Hegesztés, Takarítás):'
@@ -1439,13 +1453,16 @@ function Tick {
     $idle = [TeendoimIdle]::IdleMs()
     # szünet közben nem kérdez – akkor épp az a cél, hogy ne nyúlj a géphez
     $work = @($runs | Where-Object { $_.kind -ne 'brk' })
-    if ($work.Count -and $idle -ge [int]$script:set.idleMin * 60000) { AutoPause ($now - $idle) }
+    # robot teszt közben sem: akkor kint vagy a robotnál, az is munka
+    if ($work.Count -and $idle -ge [int]$script:set.idleMin * 60000 -and -not $script:rt.run) { AutoPause ($now - $idle) }
     elseif ($script:away.Count -and -not $script:awayShown -and $idle -lt 3000) { ShowAway }
   }
   if ($now - $script:lastSeenSave -gt 30000) { $script:set.lastSeen = $now; SaveSet; $script:lastSeenSave = $now }
   try { NaploPump } catch { NaploLog "$_" }
   try { UpdPump } catch { UpdLog "$_" }
   try { DtpsPump } catch { NaploLog "DTPS: $_" }
+  try { DtpsTimePump } catch { NaploLog "DTPS idő: $_" }
+  try { RtPump } catch { NaploLog "Robot teszt: $_" }
 }
 
 # ---------- Automatikus szünet tétlenségnél ----------
@@ -2144,7 +2161,7 @@ function KozpontStart($browser) {
 }
 
 # ---------- Robot programok: a DTPS mappa figyelése ----------
-# Induláskor (30 mp múlva) és utána 5 percenként beolvassa a DTPS mappát:
+# Induláskor (30 mp múlva) és utána percenként beolvassa a DTPS mappát (Alex, 2026. nov. 27.):
 #   <DTPS mappa>\<termékmappa>\Teaching\R001_….rp4\program.rp4
 # és ha változott (vagy 1 órája nem küldött), a programok NEVÉT és DÁTUMÁT elküldi a
 # Központnak (pt_sync) – a Központ „Robot programok” oldala ebből tudja a legfrissebb verziót.
@@ -2174,7 +2191,7 @@ function DtpsPump {
   if ($script:dReq) {
     if (-not $script:dReq.task.IsCompleted) { return }
     $r = $script:dReq; $script:dReq = $null; $t = $r.task
-    if ($t.IsFaulted -or $t.IsCanceled) { $script:dStatus = 'Nincs kapcsolat a Központtal – 5 perc múlva újra.'; return }
+    if ($t.IsFaulted -or $t.IsCanceled) { $script:dStatus = 'Nincs kapcsolat a Központtal – 1 perc múlva újra.'; return }
     $st = [int]$t.Result.StatusCode
     if ($st -eq 200) { $script:dSent = $r.sig; $script:dSentAt = NowMs; $script:dStatus = "Elküldve: $(Get-Date -Format 'HH:mm')"; return }
     $err = ''; try { $err = [string](ConvertFrom-Json ($t.Result.Content.ReadAsStringAsync().Result)).error } catch {}
@@ -2183,8 +2200,9 @@ function DtpsPump {
   }
   $now = NowMs
   if (-not $script:nHttp -or $now -lt $script:dNext) { return }
-  $script:dNext = $now + 300000
+  $script:dNext = $now + 60000
   $list = DtpsScan
+  $script:dLast = $list   # a programozás mérése ebből ismeri fel a programot az ablak címében
   if ($null -eq $list) { $script:dStatus = "Nincs meg a DTPS mappa: $(DtpsDir)"; return }
   $sig = ConvertTo-Json -InputObject ([ordered]@{ products = $list }) -Depth 6 -Compress
   if ($sig -eq $script:dSent -and $now - $script:dSentAt -lt 3600000) { return }
@@ -2196,6 +2214,318 @@ function DtpsPump {
     $script:dReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); sig = $sig }
   } catch { $script:dStatus = "Nem sikerült elküldeni: $($_.Exception.Message)" }
 }
+
+# ---------- Robot programok: a programozás ideje (DTPS ablak) ----------
+# 5 mp-enként megnézi, melyik ablak van elöl. Ha a DTPS (DTPS3.exe), és 2 percen belül nyúltál a géphez,
+# az ablak címéből kiolvassa a programot (a DTPS mappa programnevei közül a leghosszabb egyezés), és annak
+# a résznek méri az időt, az utolsó egér/billentyű mozdulatig. 3 perc szünet (vagy másik program) = új munkamenet.
+# Percenként elküldi a Központnak (pt_time: termékmappa, programnév, kezdés, hossz); ha nincs kapcsolat,
+# megőrzi (dtps-ido.json) és később küldi. A programfájl a gépen marad.
+$script:fgOk = $true
+try {
+  Add-Type -TypeDefinition @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class TeendoimFg {
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  public static string Title() { IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return ""; StringBuilder sb = new StringBuilder(1024); GetWindowText(h, sb, 1024); return sb.ToString(); }
+  public static int Pid() { IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return 0; uint p; GetWindowThreadProcessId(h, out p); return (int)p; }
+}
+"@
+} catch { $script:fgOk = $false }
+$tmFile = Join-Path $dir 'dtps-ido.json'
+$script:tmQ = @{}; $script:tmCur = $null; $script:tmNext = [int64]0; $script:tmSendAt = [int64]((NowMs) + 20000)
+$script:tmReq = $null; $script:tmDirty = $false; $script:tmProc = @{}; $script:tmStatus = ''; $script:dLast = $null; $script:dLastAt = [int64]0
+function TmSave {
+  try { [IO.File]::WriteAllText($tmFile, (ConvertTo-Json -InputObject @($script:tmQ.Values | ForEach-Object { [ordered]@{ cid = $_.cid; folder = $_.folder; program = $_.program; from = $_.from; last = $_.last; sent = $_.sent } }) -Depth 4 -Compress), $utf8) } catch { NaploLog "DTPS idő mentés: $_" }
+}
+function TmLoad {
+  try {
+    if (-not (Test-Path -LiteralPath $tmFile)) { return }
+    $arr = ConvertFrom-Json ([IO.File]::ReadAllText($tmFile, $utf8))   # PS 5.1: a tömböt változóba, különben egyben jön
+    foreach ($o in $arr) {
+      if ($o -and $o.cid) { $script:tmQ[[string]$o.cid] = @{ cid = [string]$o.cid; folder = [string]$o.folder; program = [string]$o.program; from = [int64]$o.from; last = [int64]$o.last; sent = [int64]$o.sent } }
+    }
+  } catch { NaploLog "DTPS idő betöltés: $_" }
+}
+TmLoad
+# A címben szereplő program: R001_V8_2950_7510_X.rp4 / R001_V8_2950_7510_X / V8_2950_7510_X.rp4 / V8_2950_7510_X
+function DtpsMatch($title) {
+  if (-not $script:dLast) { $script:dLast = DtpsScan }
+  if (-not $script:dLast -or -not $title) { return $null }
+  $u = ([string]$title).ToUpperInvariant(); $best = $null; $bl = 0
+  foreach ($pr in @($script:dLast)) {
+    foreach ($g in @($pr.programs)) {
+      $n = ([string]$g.n).ToUpperInvariant(); $n2 = $n -replace '\.RP4$', ''
+      foreach ($k in @($n, $n2, ($n -replace '^R\d{1,3}_', ''), ($n2 -replace '^R\d{1,3}_', ''))) {
+        if ($k.Length -gt $bl -and $k.Length -ge 6 -and $u.Contains($k)) { $best = @{ folder = [string]$pr.folder; program = [string]$g.n }; $bl = $k.Length }
+      }
+    }
+  }
+  $best
+}
+function DtpsTimePump {
+  if (-not $script:fgOk -or -not $script:idleOk) { return }
+  $now = NowMs
+  if ($now -ge $script:tmNext) {
+    $script:tmNext = $now + 5000
+    $idle = [TeendoimIdle]::IdleMs()
+    $fp = $(if ($idle -lt 120000) { [TeendoimFg]::Pid() } else { 0 })
+    if ($fp -gt 0) {
+      if (-not $script:tmProc.ContainsKey($fp)) {
+        $nm = ''; try { $nm = [Diagnostics.Process]::GetProcessById($fp).ProcessName } catch {}
+        if ($script:tmProc.Count -gt 200) { $script:tmProc.Clear() }
+        $script:tmProc[$fp] = $nm
+      }
+      if ([string]$script:tmProc[$fp] -like 'DTPS*') {
+        $tt = [int64]($now - $idle)
+        $sess = $script:tmCur
+        $title = [TeendoimFg]::Title()
+        $hit = DtpsMatch $title
+        # új program (még nincs a legutóbbi beolvasásban): legfeljebb percenként újra beolvassa a mappát
+        if (-not $hit -and $now - $script:dLastAt -gt 60000) { $script:dLastAt = $now; $script:dLast = DtpsScan; $hit = DtpsMatch $title }
+        # a címben épp nincs program (pl. egy párbeszédablak): az előző programé marad
+        if (-not $hit -and $sess -and $tt - $sess.last -lt 180000) { $hit = @{ folder = $sess.folder; program = $sess.program } }
+        if ($hit) {
+          if ($sess -and $sess.folder -eq $hit.folder -and $sess.program -eq $hit.program -and $tt - $sess.last -lt 180000) {
+            if ($tt -gt $sess.last) { $sess.last = $tt; $script:tmDirty = $true }
+          } else {
+            $sess = @{ cid = [guid]::NewGuid().ToString('N'); folder = $hit.folder; program = $hit.program; from = $tt; last = $tt; sent = [int64]-1 }
+            $script:tmQ[$sess.cid] = $sess; $script:tmCur = $sess; $script:tmDirty = $true
+          }
+        }
+      }
+    }
+  }
+  DtpsTimeSend $now
+}
+function DtpsTimeSend($now) {
+  if ($script:tmReq) {
+    if (-not $script:tmReq.task.IsCompleted) { return }
+    $r = $script:tmReq; $script:tmReq = $null; $tk = $r.task
+    if ($tk.IsFaulted -or $tk.IsCanceled) { $script:tmStatus = 'nincs kapcsolat, később küldöm'; return }
+    $st = [int]$tk.Result.StatusCode
+    if ($st -ne 200) {
+      $err = ''; try { $err = [string](ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result)).error } catch {}
+      $script:tmStatus = "a Központ nem fogadta el ($st)"; NaploLog "DTPS idő: $st $err"; return
+    }
+    $ok = @(); try { $ok = @((ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result)).ok) } catch {}
+    foreach ($cid in $ok) { $q = $script:tmQ[[string]$cid]; if ($q -and $r.ms.ContainsKey([string]$cid)) { $q.sent = [int64]$r.ms[[string]$cid] } }
+    foreach ($k in @($script:tmQ.Keys)) { $q = $script:tmQ[$k]; if ($q -ne $script:tmCur -and $q.sent -ge ($q.last - $q.from)) { $script:tmQ.Remove($k) } }
+    $script:tmStatus = "elküldve $(Get-Date -Format 'HH:mm')"; $script:tmDirty = $true
+    return
+  }
+  if ($now -lt $script:tmSendAt) { return }
+  $script:tmSendAt = $now + 60000
+  # a lezárt, 10 mp-nél rövidebb vagy 14 napnál régebbi munkamenet kimarad
+  foreach ($k in @($script:tmQ.Keys)) {
+    $q = $script:tmQ[$k]
+    if ($q -ne $script:tmCur -and ($q.last - $q.from -lt 10000 -or $now - $q.last -gt 14 * 86400000)) { $script:tmQ.Remove($k); $script:tmDirty = $true }
+  }
+  if ($script:tmDirty) { TmSave; $script:tmDirty = $false }
+  if (-not $script:nHttp) { return }
+  $items = New-Object System.Collections.ArrayList; $ms = @{}
+  foreach ($q in @($script:tmQ.Values | Sort-Object { $_.from })) {
+    $d = [int64]($q.last - $q.from)
+    if ($d -ge 10000 -and $d -gt $q.sent -and $items.Count -lt 400) {
+      $iso = ([DateTimeOffset]::FromUnixTimeMilliseconds($q.from)).UtcDateTime.ToString('s', [Globalization.CultureInfo]::InvariantCulture) + 'Z'
+      [void]$items.Add([ordered]@{ cid = $q.cid; folder = $q.folder; program = $q.program; from = $iso; ms = $d }); $ms[$q.cid] = $d
+    }
+  }
+  if (-not $items.Count) { return }
+  $code = NaploCode
+  if (-not $code) { return }
+  $body = ConvertTo-Json -InputObject ([ordered]@{ action = 'pt_time'; code = $code; items = @($items) }) -Depth 5 -Compress
+  try {
+    $content = New-Object System.Net.Http.StringContent($body, [Text.Encoding]::UTF8, 'application/json')
+    $script:tmReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); ms = $ms }
+  } catch { $script:tmStatus = "nem sikerült elküldeni: $($_.Exception.Message)" }
+}
+function DtpsTimeInfo {
+  $cur = $script:tmCur
+  if ($cur -and (NowMs) - $cur.last -lt 180000) { return "Programozás mérése: $($cur.program -replace '^R\d{1,3}_', '' -replace '\.rp4$', '') – $([math]::Floor(($cur.last - $cur.from) / 60000)) perc" }
+  $n = @($script:tmQ.Values | Where-Object { $_.last - $_.from -gt $_.sent }).Count
+  $(if ($n) { "Programozás mérése: $n munkamenet vár küldésre" } else { 'Programozás mérése: a DTPS-t figyeli' }) + $(if ($script:tmStatus) { " ($script:tmStatus)" } else { '' })
+}
+
+# ---------- Robot teszt: Teszt indul / Teszt vége (Alex, 2026. dec. 1.) ----------
+# A „Mivel foglalkozom” alatt egy sáv: a legutóbb a DTPS-ben nyitott termékre „Teszt indul”,
+# futás közben „Teszt N vége” (az óra megy). A vége ablakban: mi kell javítani (soronként,
+# „RÉSZ: szöveg” a megnevezett részhez) és az előmunka. A Központ számozza (Teszt 1, 2, …).
+# A közben a DTPS-ben töltött idő magától „javítás teszt közben” lesz (a Központ számolja).
+# Ha elfelejted elindítani: 15 percnél hosszabb távollét után (ha előtte a DTPS-ben voltál)
+# visszakérdez, és visszamenőleg indítja. Ha nincs net, a gombnyomás sorban vár (dtps-teszt.json).
+$rtFile = Join-Path $dir 'dtps-teszt.json'
+$script:rt = @{ run = $null; q = @(); folder = ''; program = '' }
+$script:rtReq = $null; $script:rtNext = [int64]0; $script:rtAwayFrom = $null; $script:rtStatus = ''
+function RtSave {
+  try {
+    $o = [ordered]@{ run = $script:rt.run; q = @($script:rt.q); folder = $script:rt.folder; program = $script:rt.program }
+    [IO.File]::WriteAllText($rtFile, (ConvertTo-Json -InputObject $o -Depth 5 -Compress), $utf8)
+  } catch { NaploLog "Robot teszt mentés: $_" }
+}
+function RtLoad {
+  try {
+    if (-not (Test-Path -LiteralPath $rtFile)) { return }
+    $o = ConvertFrom-Json ([IO.File]::ReadAllText($rtFile, $utf8))
+    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
+    $qs = @($o.q)
+    $script:rt.q = @(foreach ($x in $qs) { if ($x -and $x.rid) { @{ op = [string]$x.op; folder = [string]$x.folder; rid = [string]$x.rid; at = [string]$x.at; prep = [int]$x.prep; text = [string]$x.text; program = [string]$x.program } } })
+    $script:rt.folder = [string]$o.folder; $script:rt.program = [string]$o.program
+  } catch { NaploLog "Robot teszt betöltés: $_" }
+}
+RtLoad
+function RtIso($ms) { [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$ms).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [Globalization.CultureInfo]::InvariantCulture) }
+function RtShort($folder) { $f = [string]$folder; $i = $f.IndexOf(' - '); if ($i -gt 0) { $f.Substring(0, $i) } else { $f } }
+function RtStart($folder, $fromMs) {
+  if ($script:rt.run -or -not $folder) { return }
+  $rid = [guid]::NewGuid().ToString('N')
+  $script:rt.run = @{ folder = [string]$folder; from = [int64]$fromMs; rid = $rid; n = $null }
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'start'; folder = [string]$folder; rid = $rid; at = (RtIso $fromMs); prep = 0; text = ''; program = '' })
+  $script:rtNext = 0; RtSave; RtPaint
+  ShowNote ('Teszt indul: ' + (RtShort $folder) + '  ·  az idő megy')
+}
+function RtEndDialog($head) {
+  $d = New-Object Windows.Window
+  $d.Title = 'Teendőim – Teszt vége'; $d.Width = 440; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterScreen'; $d.Topmost = $true; $d.ResizeMode = 'NoResize'
+  $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '18'
+  $h = New-Object Windows.Controls.TextBlock; $h.Text = $head; $h.FontWeight = 'Bold'; $h.FontSize = 16; $h.TextWrapping = 'Wrap'; [void]$sp.Children.Add($h)
+  $l = New-Object Windows.Controls.TextBlock; $l.TextWrapping = 'Wrap'; $l.Margin = '0,10,0,6'; $l.FontSize = 13
+  $l.Text = 'Mi kell javítani? Soronként egy. Ha egy sor így kezdődik: RÉSZ: szöveg, akkor ahhoz a részhez kerül, a többi az utoljára nyitott programhoz. Üresen hagyva: minden tökéletes.'
+  [void]$sp.Children.Add($l)
+  $tb = New-Object Windows.Controls.TextBox; $tb.AcceptsReturn = $true; $tb.TextWrapping = 'Wrap'; $tb.Height = 130; $tb.FontSize = 14; $tb.VerticalScrollBarVisibility = 'Auto'; $tb.Padding = '6'
+  [void]$sp.Children.Add($tb)
+  $pl = New-Object Windows.Controls.TextBlock; $pl.Text = 'Előmunka (a termék előkészítése, felrakás):'; $pl.Margin = '0,12,0,6'; $pl.FontSize = 13; [void]$sp.Children.Add($pl)
+  $wp = New-Object Windows.Controls.WrapPanel; $radios = @()
+  foreach ($m in 0, 15, 30, 45, 60) {
+    $rb = New-Object Windows.Controls.RadioButton; $rb.Content = "$m perc"; $rb.Tag = $m; $rb.GroupName = 'rtprep'; $rb.Margin = '0,0,14,0'; $rb.FontSize = 13
+    if ($m -eq 0) { $rb.IsChecked = $true }
+    [void]$wp.Children.Add($rb); $radios += $rb
+  }
+  [void]$sp.Children.Add($wp)
+  $bp = New-Object Windows.Controls.StackPanel; $bp.Orientation = 'Horizontal'; $bp.HorizontalAlignment = 'Right'; $bp.Margin = '0,16,0,0'
+  $cancel = New-Object Windows.Controls.Button; $cancel.Content = 'Mégse (megy tovább)'; $cancel.Padding = '12,6'; $cancel.Margin = '0,0,8,0'; $cancel.IsCancel = $true
+  $save = New-Object Windows.Controls.Button; $save.Content = 'Mentés – teszt vége'; $save.Padding = '12,6'; $save.FontWeight = 'Bold'
+  [void]$bp.Children.Add($cancel); [void]$bp.Children.Add($save); [void]$sp.Children.Add($bp)
+  $d.Content = $sp
+  $d.Tag = @{ tb = $tb; radios = $radios; res = $null }
+  $save.add_Click({ param($s, $e)
+    $w = [Windows.Window]::GetWindow($s); $st = $w.Tag
+    $pm = 0; foreach ($r in $st.radios) { if ($r.IsChecked) { $pm = [int]$r.Tag } }
+    $st.res = @{ text = [string]$st.tb.Text; prep = $pm }
+    $w.DialogResult = $true
+  })
+  $d.add_ContentRendered({ param($s, $e) [void]$s.Tag.tb.Focus() })
+  $script:modal = $true
+  try { [void]$d.ShowDialog() } finally { $script:modal = $false }
+  $d.Tag.res
+}
+function RtEnd {
+  $r = $script:rt.run; if (-not $r) { return }
+  $at = NowMs
+  $min = [math]::Floor(($at - $r.from) / 60000)
+  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtShort $r.folder) + ' · ' + (FmtDur ($at - $r.from))
+  $res = RtEndDialog $head
+  if (-not $res) { return }
+  $prog = $(if ($script:rt.folder -eq $r.folder) { $script:rt.program } else { '' })
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'end'; folder = $r.folder; rid = $r.rid; at = (RtIso $at); prep = [int]$res.prep; text = [string]$res.text; program = [string]$prog })
+  $script:rt.run = $null
+  $script:rtNext = 0; RtSave; RtPaint
+  $n = @(([string]$res.text) -split "`r?`n" | Where-Object { $_.Trim() }).Count
+  ShowNote ($(if ($n) { "Teszt vége · $n pont megy a Központba" } else { 'Teszt vége · minden tökéletes' }) + "  ·  $min perc")
+}
+function RtClick { if ($script:rt.run) { RtEnd } elseif ($script:rt.folder) { RtStart $script:rt.folder (NowMs) } }
+function RtPaint {
+  if (-not $U.RtBar) { return }
+  $r = $script:rt.run
+  if ($r) {
+    $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush '#5B3FD6'
+    $U.RtTitle.Text = '■  ' + $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
+    $U.RtSub.Text = (RtShort $r.folder) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
+    $U.RtTime.Text = FmtLive ((NowMs) - $r.from); $U.RtTime.Foreground = Brush '#FFFFFF'
+  } elseif ($script:rt.folder) {
+    $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush $C.surface
+    $U.RtTitle.Text = '▶  Teszt indul'; $U.RtTitle.Foreground = Brush $C.fg
+    $U.RtSub.Text = (RtShort $script:rt.folder) + ' · az utolsó DTPS-program terméke (jobb klikk: másik)'; $U.RtSub.Foreground = Brush $C.muted
+    $U.RtTime.Text = ''
+  } else { $U.RtBar.Visibility = 'Collapsed' }
+  $U.RtBar.ToolTip = $(if ($script:rtStatus) { "Robot teszt: $script:rtStatus" } else { $null })
+}
+function RtMenu {
+  $m = New-Object Windows.Controls.ContextMenu
+  if ($script:rt.run) {
+    $i = New-Object Windows.Controls.MenuItem; $i.Header = 'Teszt vége…'; $i.add_Click({ RtEnd }); [void]$m.Items.Add($i)
+  } else {
+    if (-not $script:dLast) { $script:dLast = DtpsScan }
+    foreach ($pr in @($script:dLast | Sort-Object { $_.folder })) {
+      $i = New-Object Windows.Controls.MenuItem; $i.Header = 'Teszt indul: ' + [string]$pr.folder; $i.Tag = [string]$pr.folder
+      $i.add_Click({ param($s, $e) $script:rt.folder = [string]$s.Tag; $script:rt.program = ''; RtStart ([string]$s.Tag) (NowMs) })
+      [void]$m.Items.Add($i)
+    }
+    if (-not $m.Items.Count) { $i = New-Object Windows.Controls.MenuItem; $i.Header = 'Nincs termék a DTPS mappában'; $i.IsEnabled = $false; [void]$m.Items.Add($i) }
+  }
+  $U.RtBar.ContextMenu = $m; $m.IsOpen = $true
+}
+function RtPump {
+  $now = NowMs
+  # a legutóbbi DTPS-program: erre indul a következő teszt
+  $cur = $script:tmCur
+  if ($cur -and ($cur.folder -ne $script:rt.folder -or $cur.program -ne $script:rt.program)) { $script:rt.folder = $cur.folder; $script:rt.program = $cur.program; RtSave; RtPaint }
+  if ($script:rt.run) { $U.RtTime.Text = FmtLive ($now - $script:rt.run.from) }
+  # elfelejtett indítás: hosszú távollét a DTPS után → visszakérdez
+  if ($script:idleOk -and -not $script:rt.run -and -not $script:modal) {
+    $idle = [TeendoimIdle]::IdleMs()
+    if ($idle -ge 900000) { if (-not $script:rtAwayFrom) { $script:rtAwayFrom = [int64]($now - $idle) } }
+    elseif ($script:rtAwayFrom -and $idle -lt 5000) {
+      $from = $script:rtAwayFrom; $script:rtAwayFrom = $null
+      if ($cur -and $cur.last -le $from + 10000 -and $from - $cur.last -lt 600000) {
+        $hm = [DateTimeOffset]::FromUnixTimeMilliseconds($from).LocalDateTime.ToString('HH:mm')
+        $script:modal = $true
+        try { $ans = [System.Windows.MessageBox]::Show($win, ("Teszteltél a robotnál?`n`nHa igen, a teszt $hm-tól indul ($(RtShort $cur.folder)), és most megy tovább. A végén nyomd meg: Teszt vége."), 'Teendőim – Robot teszt', 'YesNo') } finally { $script:modal = $false }
+        if ($ans -eq 'Yes') { RtStart $cur.folder $from }
+      }
+    }
+  } else { $script:rtAwayFrom = $null }
+  # küldés: egyszerre egy, sorban (indul → vége)
+  if ($script:rtReq) {
+    if (-not $script:rtReq.task.IsCompleted) { return }
+    $q = $script:rtReq.op; $tk = $script:rtReq.task; $script:rtReq = $null
+    if ($tk.IsFaulted -or $tk.IsCanceled) { $script:rtStatus = 'nincs kapcsolat, később küldöm'; $script:rtNext = $now + 30000; RtPaint; return }
+    $st = [int]$tk.Result.StatusCode; $data = $null
+    try { $data = ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result) } catch {}
+    if ($st -eq 200) {
+      $script:rt.q = @($script:rt.q | Where-Object { -not ($_.rid -eq $q.rid -and $_.op -eq $q.op) })
+      if ($q.op -eq 'start' -and $script:rt.run -and $script:rt.run.rid -eq $q.rid -and $data.data.n) { $script:rt.run.n = [int]$data.data.n }
+      $script:rtStatus = "elküldve $(Get-Date -Format 'HH:mm')"; RtSave; RtPaint
+    } elseif ($st -eq 401) {
+      $script:rtStatus = 'hibás belépési kód (menü → Munkanapló)'; $script:rtNext = $now + 300000; RtPaint
+    } elseif ($st -ge 400 -and $st -lt 500) {
+      # a Központ nem fogadta el (pl. ismeretlen termék): kidobja, hogy a sor ne akadjon el
+      $err = ''; try { $err = [string]$data.error } catch {}
+      $script:rt.q = @($script:rt.q | Where-Object { -not ($_.rid -eq $q.rid -and $_.op -eq $q.op) })
+      if ($q.op -eq 'start' -and $script:rt.run -and $script:rt.run.rid -eq $q.rid) { $script:rt.run = $null }
+      NaploLog "Robot teszt: $st $err"; $script:rtStatus = "a Központ nem fogadta el: $err"; RtSave; RtPaint
+      ShowNote ("Robot teszt: a Központ nem fogadta el – $err")
+    } else { $script:rtStatus = "a Központ most nem érhető el ($st)"; $script:rtNext = $now + 60000; RtPaint }
+    return
+  }
+  if (-not @($script:rt.q).Count -or $now -lt $script:rtNext -or -not $script:nHttp) { return }
+  $code = NaploCode
+  if (-not $code) { $script:rtStatus = 'nincs belépési kód (menü → Munkanapló)'; $script:rtNext = $now + 60000; return }
+  $q = @($script:rt.q)[0]
+  $o = [ordered]@{ action = 'pt_test'; code = $code; op = $q.op; folder = $q.folder; rid = $q.rid; at = $q.at }
+  if ($q.op -eq 'end') { $o.prep = [int]$q.prep; $o.text = [string]$q.text; if ($q.program) { $o.program = [string]$q.program } }
+  try {
+    $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject $o -Depth 4 -Compress), [Text.Encoding]::UTF8, 'application/json')
+    $script:rtReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); op = $q }
+  } catch { $script:rtStatus = "nem sikerült elküldeni: $($_.Exception.Message)"; $script:rtNext = $now + 60000 }
+}
+$U.RtBar.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; RtClick })
+$U.RtBar.add_MouseRightButtonUp({ param($s, $e) $e.Handled = $true; RtMenu })
+RtPaint
 
 # ---------- Önfrissítés ----------
 # A Teendőim (és a mellette lévő BrematKozpont) kódja magától frissül a bremat-stuff oldalról:
@@ -2432,7 +2762,8 @@ $kmPt.add_Click({ if ($kozpontPs) { KozpontStart $false }; try { Start-Process '
 $kmPtNow = New-Object Windows.Controls.MenuItem; $kmPtNow.Header = 'DTPS mappa beolvasása most'
 $kmPtNow.add_Click({ $script:dNext = 0; $script:dSent = ''; $script:dStatus = 'Beolvasom…' })
 $kmPtInfo = New-Object Windows.Controls.MenuItem; $kmPtInfo.IsEnabled = $false
-foreach ($m in $kmWeb, $kmFiles, (New-Object Windows.Controls.Separator), $kmPt, $kmPtNow, $kmPtInfo) { [void]$kozMenu.Items.Add($m) }
+$kmTmInfo = New-Object Windows.Controls.MenuItem; $kmTmInfo.IsEnabled = $false
+foreach ($m in $kmWeb, $kmFiles, (New-Object Windows.Controls.Separator), $kmPt, $kmPtNow, $kmPtInfo, $kmTmInfo) { [void]$kozMenu.Items.Add($m) }
 [void]$script:menu.Items.Add($kozMenu)
 $updMenu = New-Object Windows.Controls.MenuItem; $updMenu.Header = 'Frissítés'
 $umNow = New-Object Windows.Controls.MenuItem; $umNow.Header = 'Frissítés keresése most'
@@ -2460,6 +2791,7 @@ $script:menu.add_Opened({ param($s, $e)
   $umInfo.Header = $(if ($ust -and $ust.at) { "Utolsó frissítés: $(([datetime]$ust.at).ToString('yyyy.MM.dd. HH:mm'))" } else { 'Még nem frissült magától.' }) + $(if ($script:upd.msg) { " $($script:upd.msg)" } else { '' })
   $n = $script:nQueue.Count + $(if ($script:set.naplo) { $script:segDirty.Count } else { 0 })
   $kmPtInfo.Header = $(if ($script:dStatus) { "DTPS: $script:dStatus" } else { 'DTPS: hamarosan beolvasom.' })
+  $kmTmInfo.Header = $(try { DtpsTimeInfo } catch { 'Programozás mérése: –' })
   $nmInfo.Header = $(if (-not $script:set.naplo -and -not $n) { 'Kikapcsolva' } elseif ($n) { "$n bejegyzés vár küldésre. $script:nStatus" } elseif ($script:nStatus) { $script:nStatus } else { 'Minden elküldve.' }) })
 $U.Tab.ContextMenu = $script:menu
 $U.MenuBtn.add_MouseLeftButtonUp({ param($s, $e)
@@ -2502,5 +2834,6 @@ $clock.Start()
 Later 3000 $null { try { UpdStartup } catch { UpdLog "$_" } }
 try { [void]$win.ShowDialog() } catch { Fail "$_" }
 FlushNow
+try { TmSave } catch {}
 try { $mutex.ReleaseMutex() } catch {}
 if ($script:updRestart) { UpdRelaunch }

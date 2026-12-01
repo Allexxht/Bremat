@@ -104,6 +104,21 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .hrs { color: var(--hot-text); font-weight: 700; }
 
 .results .entry { cursor: default; }
+/* Feladat + szakaszai egy kártyán */
+.task-h { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+.task-h .nm { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.task-h .ck { font-style: normal; color: #1f9d55; margin-right: 6px; }
+.task-h .st { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.task-h .st b { color: var(--text); }
+.task .txt { margin-top: 4px; color: var(--muted); font-size: 14.5px; }
+.stages { list-style: none; margin: 8px 0 0; padding: 0; border-left: 2px solid var(--line); }
+.stages li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 4px 0 4px 12px; font-size: 14px; }
+.stages .sn { flex: 1 1 6em; min-width: 0; overflow-wrap: anywhere; }
+.stages .sd { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stages .sw { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.stages .prev { color: var(--muted); }
+.stages .lnk { border: 0; background: none; padding: 0; color: var(--hot-text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.stages .lnk:hover { text-decoration: underline; }
 /* Napi idősáv – a Teendőim óráiból */
 .tl { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
 .tl-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: 14px; color: var(--muted); }
@@ -367,7 +382,7 @@ function createApiAdapter() {
 }
 
 function createDemoAdapter() {
-  const KEY = 'naplo-demo-v3';
+  const KEY = 'naplo-demo-v4';
   let mem = null;
   const save = () => store.set(KEY, JSON.stringify(mem));
   const load = () => {
@@ -387,6 +402,14 @@ function createDemoAdapter() {
       mk(addDays(m, -6), 'Kompresszor szűrőcsere.', 'Kompresszor', 0.5, 'Alex'),
       mk(addDays(m, -4), 'Új jig beállítása, próbahegesztés.', 'Valk robot', 3, 'Alex'),
       mk(m, 'Heti karbantartás a Valk roboton.', 'Valk robot', 1.5, 'Alex'),
+      // Teendőim szakaszok + a feladat „Kész” bejegyzése (egy kártyán jelenik meg)
+      mk(m, '3100.0610 R_ Tesztelése roboton 2. · program javitas – kész (9 p)', null, 0.16, 'Alex'),
+      mk(m, '3100.0610 R_ Tesztelése roboton 2. · felrakás a robotra – kész (14 p)', null, 0.24, 'Alex'),
+      mk(m, '3100.0610 R_ Tesztelése roboton 2. · program tesztelése – kész (1 ó 37 p)', null, 1.63, 'Alex'),
+      mk(m, '3100.0610 R_ Tesztelése roboton 2. · Program javítás irodában – kész (48 p)', null, 0.81, 'Alex'),
+      mk(m, '3100.0610 R_ Tesztelése roboton 2. · Robotrol való levétel – kész (3 p)', null, 0.05, 'Alex'),
+      mk(m, 'Kész: 3100.0610 R_ Tesztelése roboton 2. (összesen 2 ó 18 p)\nSzakaszok: előkészületek 5 p, program javitas 9 p, felrakás a robotra 14 p, program tesztelése 1 ó 37 p, Program javítás irodában 48 p, Robotrol való levétel 3 p', null, null, 'Alex'),
+      mk(m, '3100.0610 R_ Tesztelése roboton 3. · Robotra való felrakas – kész (4 p)', null, 0.07, 'Alex'),
     ];
     if (addDays(m, 1) <= today()) e.push(mk(addDays(m, 1), 'Megrendeltem a pótalkatrészeket (gázfúvóka, áramátadó).', null, null, 'Alex'));
     return { entries: e, hist: [], time: seedTime(m) };
@@ -632,7 +655,7 @@ async function renderWeek(monday) {
           ${future ? '' : `<button class="btn sm ghost no-print" type="button" data-add="${d}">+ Bejegyzés</button>`}
         </div>
         ${tday ? timelineHtml(tday) : ''}
-        ${list.map((r) => entryHtml(r)).join('')}
+        ${dayEntriesHtml(list)}
       </section>`;
   }).join('');
   // A mai, még futó szakasz percenként frissül.
@@ -745,6 +768,52 @@ function timelineHtml(day) {
       <div class="tl-sum">${st.by.map(([n, d]) => `<span><em style="background:${col(n)}"></em>${esc(n)} <b>${fmtDur(d)}</b></span>`).join('')}</div>
       <details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>
     </div>`;
+}
+
+/* A Teendőim szakaszai a feladatuk alá (Alex, 2026. dec. 1.): a „Feladat · Szakasz – kész (9 p)” és a
+   „Kész: Feladat (összesen …)” bejegyzések egy kártyán, felül a feladat, alatta kicsiben a szakaszok. */
+const ST_RE = /^(.+) · (.+) – kész \(([^)\n]*)\)$/;
+const DONE_RE = /^Kész: (.+?)(?: \(összesen ([^)\n]*)\))?$/;
+function dayEntriesHtml(list) {
+  const groups = new Map(), out = [];
+  const g = (name) => { if (!groups.has(name)) { const x = { name, stages: [], done: null }; groups.set(name, x); out.push(x); } return groups.get(name); };
+  for (const r of list) {
+    const lines = String(r.text || '').split('\n');
+    const st = lines.length === 1 && lines[0].match(ST_RE);
+    const dn = lines[0].match(DONE_RE);
+    if (st) g(st[1]).stages.push({ r, name: st[2], dur: st[3] });
+    else if (dn && !groups.get(dn[1])?.done) { const x = g(dn[1]); x.done = { r, total: dn[2] || '', rest: lines.slice(1) }; }
+    else out.push({ r });
+  }
+  return out.map((x) => {
+    if (x.r) return entryHtml(x.r);
+    if (!x.stages.length) return entryHtml(x.done.r);
+    return taskHtml(x);
+  }).join('');
+}
+function taskHtml(x) {
+  const d = x.done, rest = d ? d.rest.filter((l) => !l.startsWith('Szakaszok: ')) : [];
+  // a „Szakaszok:” sorból azok, amik nem ezen a napon zárultak (csak név és idő)
+  const have = new Set(x.stages.map((s) => s.name));
+  const other = d ? (d.rest.find((l) => l.startsWith('Szakaszok: ')) || '').slice(11).split(', ').filter(Boolean)
+    .filter((p) => !have.has(p.replace(/ (?:<1 p|\d+ ó(?: \d+ p)?|\d+ p)$/, ''))) : [];
+  const h = x.stages.reduce((a, s) => a + (s.r.hours || 0), 0);
+  const last = d ? d.r : x.stages[x.stages.length - 1].r;
+  return `
+    <article class="entry task${d ? ' fin' : ''}">
+      <div class="task-h"><span class="nm">${d ? '<i class="ck" aria-hidden="true">✓</i>' : ''}${esc(x.name)}</span>
+        <span class="st">${d ? `kész${d.total ? ` · <b>${esc(d.total)}</b>` : ''}` : 'folyamatban'}</span></div>
+      ${rest.length ? `<div class="txt">${esc(rest.join('\n'))}</div>` : ''}
+      <ul class="stages">
+        ${x.stages.map((s) => `<li><span class="sn">${esc(s.name)}</span><span class="sd">${esc(s.dur)}</span><span class="sw">${fmtDT(s.r.created_at).split(' ').pop()}</span><button class="lnk no-print" type="button" data-edit="${esc(s.r.id)}" aria-label="${esc(s.name)} szerkesztése">Szerkesztés</button></li>`).join('')}
+        ${other.map((p) => `<li class="prev"><span class="sn">${esc(p)}</span><span class="sw">korábbi nap</span></li>`).join('')}
+      </ul>
+      <div class="meta">
+        ${h ? `<span class="hrs">${fmtH(h)}</span>` : ''}
+        <span>${esc(last.author)} · ${fmtDT(last.created_at)}</span>
+        ${d ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(d.r.id)}">Szerkesztés</button>` : ''}
+      </div>
+    </article>`;
 }
 
 function entryHtml(r, withEdit = true) {
