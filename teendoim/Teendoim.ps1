@@ -1843,8 +1843,8 @@ $win.add_Deactivated({
 # A küldés a háttérben történik (a fül nem akad meg). Ha nincs net, sorban vár
 # (%APPDATA%\Teendoim\naplo.json), és percenként újrapróbálja. A belépési kód a
 # beallitas.json-ban titkosítva van (Windows-felhasználóhoz kötve).
-$naploUrl  = 'https://bremat-stuff.netlify.app/api/naplo'
-$naploPage = 'https://bremat-stuff.netlify.app/naplo/'
+$naploUrl  = 'https://brematkozpont.alexbremat.workers.dev/api/naplo'
+$naploPage = 'https://brematkozpont.alexbremat.workers.dev/naplo/'
 $naploFile = Join-Path $dir 'naplo.json'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials } catch {}
@@ -2170,7 +2170,7 @@ function KozpontStart($browser) {
 # és ha változott (vagy 1 órája nem küldött), a programok NEVÉT és DÁTUMÁT elküldi a
 # Központnak (pt_sync) – a Központ „Robot programok” oldala ebből tudja a legfrissebb verziót.
 # A programfájlok a gépen maradnak. Kód: a Munkanaplóé. Mappa: beallitas.json → dtpsDir.
-$kozpontApi = 'https://bremat-stuff.netlify.app/api/kozpont'
+$kozpontApi = 'https://brematkozpont.alexbremat.workers.dev/api/kozpont'
 $script:dNext = [int64]((NowMs) + 30000); $script:dReq = $null; $script:dSent = ''; $script:dSentAt = [int64]0; $script:dStatus = ''
 function DtpsDir { if ($script:set.dtpsDir) { [string]$script:set.dtpsDir } else { 'C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex' } }
 function DtpsScan {
@@ -2716,12 +2716,12 @@ $U.RtBar.add_MouseRightButtonUp({ param($s, $e) $e.Handled = $true; RtMenu })
 RtPaint
 
 # ---------- Önfrissítés ----------
-# A Teendőim (és a mellette lévő BrematKozpont) kódja magától frissül a bremat-stuff oldalról:
+# A Teendőim (és a mellette lévő BrematKozpont) kódja magától frissül a Központ oldaláról (Cloudflare):
 # induláskor és 3 óránként megnézi a /frissites/manifest.json-t, és letölti azt, ami változott.
 # Csak programkód jön le (SHA-256 ellenőrző összeggel); a Valk fájlok és az adatok a gépen
 # maradnak, semmi nem megy fel. A lecserélt fájlok a %APPDATA%\Teendoim\frissites\regi\ alá
 # kerülnek; ha az új változat nem indul el, visszaáll a régire, és azt a változatot kihagyja.
-$updBase  = 'https://bremat-stuff.netlify.app/frissites/'
+$updBase  = 'https://brematkozpont.alexbremat.workers.dev/frissites/'
 $updDir   = Join-Path $dir 'frissites'
 $updState = Join-Path $updDir 'allapot.json'
 $kpBase   = 'http://localhost:47801/'
@@ -2942,11 +2942,11 @@ foreach ($m in $nmOn, $nmSetup, $nmBack, $nmOpen, (New-Object Windows.Controls.S
 [void]$script:menu.Items.Add($naploMenu)
 $kozMenu = New-Object Windows.Controls.MenuItem; $kozMenu.Header = 'BREMAT Központ'
 $kmWeb = New-Object Windows.Controls.MenuItem; $kmWeb.Header = 'Központ megnyitása'
-$kmWeb.add_Click({ if ($kozpontPs) { KozpontStart $false }; try { Start-Process 'https://bremat-stuff.netlify.app/?helyi=1' } catch {} })
+$kmWeb.add_Click({ if ($kozpontPs) { KozpontStart $false }; try { Start-Process 'https://brematkozpont.alexbremat.workers.dev/?helyi=1' } catch {} })
 $kmFiles = New-Object Windows.Controls.MenuItem; $kmFiles.Header = 'Valk fájlok (ezen a gépen)'
 $kmFiles.add_Click({ KozpontStart $true })
 $kmPt = New-Object Windows.Controls.MenuItem; $kmPt.Header = 'Robot programok'
-$kmPt.add_Click({ if ($kozpontPs) { KozpontStart $false }; try { Start-Process 'https://bremat-stuff.netlify.app/?helyi=1#/teszt' } catch {} })
+$kmPt.add_Click({ if ($kozpontPs) { KozpontStart $false }; try { Start-Process 'https://brematkozpont.alexbremat.workers.dev/?helyi=1#/teszt' } catch {} })
 $kmPtNow = New-Object Windows.Controls.MenuItem; $kmPtNow.Header = 'DTPS mappa beolvasása most'
 $kmPtNow.add_Click({ $script:dNext = 0; $script:dSent = ''; $script:dStatus = 'Beolvasom…' })
 $kmPtInfo = New-Object Windows.Controls.MenuItem; $kmPtInfo.IsEnabled = $false
