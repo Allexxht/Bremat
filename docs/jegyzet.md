@@ -532,6 +532,20 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   `p.note_hist`-be, max 30). Üres szöveg = törlés. A listán és a termék oldalán is írható.
   A listán a sor linkje egy `.rp-hit` réteg, hogy a gombok kattinthatók maradjanak.
 
+### Tesztidő (2026. december 1., Alex kérése – felülírja az oldal Teszt / Javítás kint óráit)
+- Fajták: **prog** = programozás nulláról (DTPS-ben az Alap / UJ program), **fix** = javítás (V2, V3…),
+  **rob** = kint a robotnál. A régi `kint` / `test` bejegyzések rob-nak számítanak.
+- **Teszt = 1 darab termék végighegesztve**, termékenként számozva (Teszt 1, 2…): `p.runs[]`
+  (`run_start` / `run_end` / `run_delete`). A teszt ideje = DTPS közben (javítás teszt közben) + előmunka + kint.
+- `run_end` szövege soronként pont: „RÉSZ: szöveg” a megnevezett részhez, a többi az alapértelmezetthez
+  (a web választója, vagy a Teendőim utolsó DTPS-programja). Üres = minden tökéletes (`ok`).
+- Teendőim: a „Mivel foglalkozom” alatt sáv: „Teszt indul” (az utolsó DTPS-termékre, jobb klikk: másik),
+  futás közben „Teszt N vége” → ablak (pontok + előmunka). `pt_test` (szinkronkóddal is), sor: `dtps-teszt.json`.
+  15 percnél hosszabb távollét után, ha előtte DTPS volt, visszakérdez és visszamenőleg indít.
+  Teszt közben az automatikus szünet nem állítja meg a teendőket.
+- Oldal: a termék alján „Idő és tesztek” (idősáv, 4 szám, tesztek tábla, Teszt indul / vége űrlap);
+  a panelen csak a rész DTPS-ideje és a kézi javítás. Statisztika: nulláról / javítás / kint.
+
 ### Időmérés és statisztika (2026. november 27., Alex kérése)
 Cél: lássa, mennyi idő ment el egy részre / termékre (főleg a programozásra), és a főnöknek összkép.
 Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri), **kint** = javítás a robotnál

@@ -56,13 +56,21 @@ export function stateOf(part) {
   const k = STATE[part.status] ? part.status : 'wait';
   return { k, t: STATE[k].t, color: `var(--st-${k})` };
 }
-/** Időmérés (Alex, 2026. nov. 27.): mire ment el az idő. A programozás = iroda + kint. */
+/**
+ * Időmérés (Alex, 2026. dec. 1.): mire ment el az idő egy termékre.
+ *  - prog: programozás nulláról – a DTPS-ben az Alap és az UJ (teljesen újraírt) program ideje
+ *  - fix:  javítás – a DTPS-ben a V2, V3… ideje (teszt közben vagy utána)
+ *  - rob:  kint a robotnál – a teszt ideje (Teszt indul → vége) mínusz a közben a DTPS-ben töltött idő
+ * A DTPS-időt a Teendőim méri magától; a tesztet a Teendőimben (vagy az oldalon) két gomb: indul / vége.
+ * Régi bejegyzések: 'kint' (javítás kint) és 'test' (teszt-óra) → rob.
+ */
 export const TKINDS = {
-  prog: { t: 'Programozás', s: 'iroda (DTPS)' },     // a Teendőim méri magától, amíg a DTPS elöl van
-  kint: { t: 'Javítás kint', s: 'a robotnál' },      // a robotnál, a pendanton javítva – óra a panelen
-  test: { t: 'Teszt', s: 'a robotnál' },             // óra a panelen; „Minden tökéletes” / „Mi a teendő?” leállítja
+  prog: { t: 'Programozás nulláról', s: 'DTPS · Alap / UJ' },
+  fix: { t: 'Javítás', s: 'DTPS · V2, V3…' },
+  rob: { t: 'Kint a robotnál', s: 'teszt, előmunka' },
 };
-const MAX = { time: 4000, parts: 200, versions: 100, points: 300, tests: 300, notes: 500, products: 300, programs: 400 };
+export const kindOf = (e) => (e.k === 'kint' || e.k === 'test' ? 'rob' : TKINDS[e.k] ? e.k : 'prog');
+const MAX = { runs: 500, time: 4000, parts: 200, versions: 100, points: 300, tests: 300, notes: 500, products: 300, programs: 400 };
 
 export class PtError extends Error {}
 const fail = (m) => { throw new PtError(m); };
@@ -223,6 +231,64 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
+  if (op.type === 'run_start') {
+    // Teszt N indul (termékenként számozva: 1 teszt = 1 darab termék végighegesztve)
+    if (testRun(src)) return src;
+    if (op.rid && (src.runs || []).some((r) => r.rid === op.rid)) return src;   // ismételt küldés
+    const at = op.at != null ? atOf(op.at, now) : ts;
+    p.runs ||= [];
+    if (p.runs.length >= MAX.runs) p.runs.shift();
+    const n = Math.max(0, ...p.runs.map((r) => r.n || 0)) + 1;
+    p.runs.push({ id: newId(), n, rid: str(op.rid, 64) || null, from: at, to: null, prep: 0, notes: [], ok: null, src: op.src === 'teendoim' ? 'teendoim' : 'web' });
+    if (pstateOf(src) === 'idle') { p.pstate = 'test'; p.pstate_at = ts; }
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'run_end') {
+    const r = (p.runs || []).find((x) => !x.to);
+    if (!r) { if (op.rid && (src.runs || []).some((x) => x.rid === op.rid && x.to)) return src; fail('Nincs futó teszt'); }
+    const at = op.at != null ? atOf(op.at, now) : ts;
+    if (Date.parse(at) < Date.parse(r.from)) fail('A teszt vége nem lehet az indulás előtt');
+    r.to = new Date(Math.min(Date.parse(at), Date.parse(r.from) + RUN_MAX)).toISOString();
+    const prep = Math.round(Number(op.prep) || 0);
+    r.prep = Math.max(0, Math.min(480, prep));
+    // „Mi kell javítani?” – soronként egy pont; „RÉSZ: szöveg” a megnevezett részhez, a többi az alapértelmezetthez
+    const lines = String(op.text ?? '').split(/\r?\n/).map((x) => str(x, 500)).filter(Boolean).slice(0, 60);
+    let def = op.part ? p.parts.find((x) => x.id === op.part) : null;
+    if (!def && op.program) { const pr = parseProgram(op.program, p.sku); def = pr && p.parts.find((x) => x.key === pr.key); }
+    const byPart = new Map();
+    for (const line of lines) {
+      let part = null, text = line;
+      const m = line.match(/^([^:]{1,40}):\s*(.+)$/);
+      if (m) {
+        const k = partKey(m[1]);
+        const hit = p.parts.filter((x) => !x.gone && (x.key === k || (k.length >= 3 && x.key.includes(k))));
+        if (hit.length === 1) { part = hit[0]; text = m[2]; }
+      }
+      part ||= def;
+      if (!part) continue;
+      if (!byPart.has(part)) byPart.set(part, []);
+      byPart.get(part).push(text);
+    }
+    for (const [part, list] of byPart) {
+      if (part.points.length + list.length > MAX.points) fail('Túl sok pont');
+      const v = latestOf(part);
+      for (const t of list) part.points.push({ id: newId(), text: t, v: v?.v || null, at: ts, done: false, done_at: null });
+      part.status = 'fix'; part.ok_at = null; part.tested = v?.dir || null;
+      part.tests.push({ at: ts, v: v?.v || null, ok: false, n: list.length, run: r.n });
+      if (part.tests.length > MAX.tests) part.tests.splice(0, part.tests.length - MAX.tests);
+      part.updated_at = ts;
+    }
+    r.notes = lines; r.ok = !lines.length;
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'run_delete') {
+    const r = pick(p.runs || [], op.run, 'teszt');
+    p.runs = p.runs.filter((x) => x !== r);
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
   if (op.type === 'pstate') {
     if (!PSTATES[op.pstate]) fail('Érvénytelen termékállapot');
     if (pstateOf(src) === op.pstate) return src;
@@ -234,7 +300,7 @@ export function applyOp(src, op, { now = new Date(), newId }) {
 
   switch (op.type) {
     case 'time_start': {
-      if (!TKINDS[op.kind]) fail('Érvénytelen időfajta');
+      if (!TKINDS[op.kind] && !['kint', 'test'].includes(op.kind)) fail('Érvénytelen időfajta');
       const r = runningOf(p);
       if (r && r.part === part.id && r.k === op.kind) return src;
       if (r) r.ms = Math.min(RUN_CAP, Math.max(0, now.getTime() - Date.parse(r.from)));
@@ -335,6 +401,35 @@ export function applyOp(src, op, { now = new Date(), newId }) {
 // ---------- Időmérés ----------
 
 const RUN_CAP = 10 * 3600000;   // egy elfelejtett óra legfeljebb 10 órát számít
+const RUN_MAX = 12 * 3600000;   // egy teszt legfeljebb 12 óra (elfelejtett „Teszt vége”)
+/** A gomb ideje (ISO): nem lehet a jövőben, és legfeljebb 2 napja (a Teendőim sorban várhat). */
+function atOf(v, now) {
+  const t = Date.parse(v);
+  if (!Number.isFinite(t) || t > now.getTime() + 60000 || t < now.getTime() - 2 * 86400000) fail('Érvénytelen időpont');
+  return new Date(Math.min(t, now.getTime())).toISOString();
+}
+/** A most futó teszt (Teszt N indul – még nincs vége). */
+export const testRun = (p) => (p.runs || []).find((r) => !r.to) || null;
+const runEnd = (r, now) => (r.to ? Date.parse(r.to) : Math.min(now, Date.parse(r.from) + RUN_MAX));
+/**
+ * A tesztek idővel: a teszt ideje (indul → vége) = DTPS közben (javítás teszt közben) + előmunka + kint a robotnál.
+ * [{ ...run, start, end, dur, dtps, fixIn, prep, rob, vers }] (ms), a régebbi elöl.
+ */
+export function runStats(p, pc, now = Date.now()) {
+  const pcs = pcEntries(p, pc);
+  return (p.runs || []).map((r) => {
+    const a = Date.parse(r.from), b = runEnd(r, now);
+    let dtps = 0, fixIn = 0; const vers = [];
+    for (const e of pcs) {
+      const s = Date.parse(e.from), o = Math.max(0, Math.min(b, s + e.ms) - Math.max(a, s));
+      if (o <= 0) continue;
+      dtps += o;
+      if (e.k === 'fix') { fixIn += o; if (!vers.includes(e.v)) vers.push(e.v); }
+    }
+    const dur = Math.max(0, b - a), prep = Math.min(Math.max(0, dur - dtps), (r.prep || 0) * 60000);
+    return { ...r, start: a, end: b, dur, dtps, fixIn, prep, rob: Math.max(0, dur - dtps - prep), vers };
+  });
+}
 export const runningOf = (p) => (p.time || []).find((e) => e.ms === null) || null;
 /** A teszt-óra megáll, ha a részre teszteredmény jön. */
 function stopTest(p, part, now) {
@@ -356,22 +451,28 @@ export function pcEntries(p, pc) {
     if (String(e.folder || '').toLowerCase() !== f) continue;
     const pr = parseProgram(e.program, p.sku); if (!pr) continue;
     const part = p.parts.find((x) => x.key === pr.key); if (!part) continue;
-    out.push({ id: e.cid, part: part.id, k: 'prog', v: pr.v, from: e.from, ms: e.ms, src: 'pc' });
+    out.push({ id: e.cid, part: part.id, k: pr.v === 'Alap' || pr.uj ? 'prog' : 'fix', v: pr.v, from: e.from, ms: e.ms, src: 'pc' });
   }
   return out;
 }
-/** A termék összes időbejegyzése (a panelen kézzel / órával felvett + a Teendőim mérése). */
-export const timeOf = (p, pc) => [...(p.time || []), ...pcEntries(p, pc)];
-
-/** Összegzés: { prog, kint, test, all, coding } (ms) – coding = programozás összesen (iroda + kint). */
-export function timeSum(entries, now = Date.now()) {
-  const t = { prog: 0, kint: 0, test: 0 };
-  for (const e of entries) if (t[e.k] !== undefined) t[e.k] += entryMs(e, now);
-  for (const k of Object.keys(t)) t[k] = Math.max(0, t[k]);   // a kézi levonás nem viheti 0 alá
-  return { ...t, coding: t.prog + t.kint, all: t.prog + t.kint + t.test };
+/**
+ * A termék összes időbejegyzése: a kézi javítások (rész), a Teendőim DTPS-mérése (rész),
+ * és a tesztek kinti ideje (part: null, k: 'rob', prep = ebből előmunka).
+ */
+export function timeOf(p, pc, now = Date.now()) {
+  const runs = runStats(p, pc, now).map((r) => ({ id: `run-${r.id}`, part: null, k: 'rob', v: null, from: r.from, ms: r.rob + r.prep, prep: r.prep, run: r.n, src: 'run' }));
+  return [...(p.time || []).map((e) => ({ ...e, k: kindOf(e) })), ...pcEntries(p, pc), ...runs];
 }
 
-/** Verziónként (a legfrissebb elöl): [{ v, prog, kint, test, all }]. */
+/** Összegzés (ms): { prog, fix, rob, prep, coding, all } – coding = programozás + javítás, prep = a rob-ból előmunka. */
+export function timeSum(entries, now = Date.now()) {
+  const t = { prog: 0, fix: 0, rob: 0 }; let prep = 0;
+  for (const e of entries) { t[kindOf(e)] += entryMs(e, now); prep += e.prep || 0; }
+  for (const k of Object.keys(t)) t[k] = Math.max(0, t[k]);   // a kézi levonás nem viheti 0 alá
+  return { ...t, prep, coding: t.prog + t.fix, all: t.prog + t.fix + t.rob };
+}
+
+/** Verziónként (a legfrissebb elöl): [{ v, prog, fix, rob, all }]. */
 export function timeByVersion(part, entries, now = Date.now()) {
   const order = part.versions.map((x) => x.v), m = new Map();
   for (const e of entries) {

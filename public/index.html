@@ -678,6 +678,44 @@ main {
 .rp-pn.edit .row { display: flex; justify-content: flex-end; gap: 8px; }
 .rp-head .rp-pn { margin: 6px 0 2px; }
 .rp-head .rp-pn.none { margin: 2px 0; }
+
+/* Idő és tesztek a termék oldalán (2026. dec. 1.) */
+.pt-time { margin-top: 18px; border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.pt-th { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.pt-th h2 { margin: 0; font-family: var(--display); font-weight: 600; font-size: 20px; }
+.pt-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 6px 6px 14px; border-radius: 16px; background: color-mix(in srgb, var(--tm-test) 12%, transparent); color: var(--tm-test); }
+.pt-live .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tm-test); animation: psPulse 1.4s infinite; }
+.pt-live .t { font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--text); }
+.pt-live .btn { min-height: 40px; }
+.pte { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; border: 2px solid var(--st-fix); background: var(--paper); }
+.pte textarea, .pte select, .pte input[type="time"] { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg, #fff); font: inherit; font-size: 16px; color: inherit; }
+.pte textarea { min-height: 96px; resize: vertical; }
+.pte-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 10px; }
+.pte-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 700; }
+.pte-chips button { min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+.pte-chips button[aria-pressed="true"] { background: #8a8f98; border-color: #8a8f98; color: #fff; }
+.pte .row { display: flex; justify-content: flex-end; gap: 8px; }
+.pts-strip, .pts-lab { display: flex; gap: 3px; }
+.pts-strip { height: 46px; }
+.pts-strip .g { display: flex; gap: 1px; min-width: 3px; border-radius: 5px; overflow: hidden; }
+.pts-strip i { min-width: 2px; display: block; }
+.pts-lab { margin-top: 6px; }
+.pts-lab div { min-width: 3px; border-top: 2px solid var(--text); padding-top: 4px; overflow: hidden; font-size: 12.5px; line-height: 1.3; }
+.pts-lab b, .pts-lab span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pts-lab span { color: var(--muted); }
+.pt-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5em, 1fr)); gap: 10px; }
+.pt-figs div { border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 14px; padding: 10px 12px; background: var(--paper); }
+.pt-figs span { display: block; color: var(--muted); font-size: 13px; font-weight: 700; }
+.pt-figs b { font: 700 24px/1.15 var(--display); white-space: nowrap; }
+.pt-figs small { display: block; color: var(--muted); font-size: 12.5px; }
+.pt-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.pt-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+.pt-runs td small { display: block; color: var(--muted); font-size: 12px; }
+.pt-runs .nw { white-space: nowrap; }
+.pt-del { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; }
+.pt-del:hover { color: var(--st-fix); background: var(--hover); }
+.pt-del svg { width: 16px; height: 16px; }
+@media (max-width: 520px) { .pte-row { grid-template-columns: minmax(0, 1fr); } .pt-time { padding: 14px; } }
 /* Statisztika */
 .st-card { border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
 .st-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -770,7 +808,7 @@ main {
 <div id="toast" role="status"></div>
 
 <script type="module">
-import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion } from '/programteszt.js';
+import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf } from '/programteszt.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1033,34 +1071,39 @@ function demoPt(newId) {
   k = applyOp(k, { type: 'pstate', pstate: 'off' }, { now: at(50), newId });
   return [p, m, k];
 }
-// Demó időmérés: a Teendőim DTPS-mérése (pctime) az elmúlt hetekből + a robotnál mért teszt / kint javítás (p.time)
+// Demó időmérés (2026. dec. 1.): a Teendőim DTPS-mérése (pctime) az elmúlt hetekből + a tesztek (Teszt N indul / vége)
 function demoPc(pts) {
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const pc = [], now = Date.now(), day = 86400000;
-  const add = (p, x, ver, t, min, k) => {
-    if (t > now) return;
-    if (k === 'prog') pc.push({ cid: `d${pc.length}`, folder: p.folder, program: ver.dir, from: new Date(t).toISOString(), ms: min * 60000 });
-    else (p.time ||= []).push({ id: `dt${p.time.length}-${k}`, part: x.id, k, v: ver.v, from: new Date(t).toISOString(), ms: min * 60000, src: 'ora' });
-  };
+  const pc = [], now = Date.now(), day = 86400000, iso = (t) => new Date(t).toISOString();
+  const sess = (p, ver, t, min) => { if (t + min * 60000 < now - 1800000) pc.push({ cid: `d${pc.length}`, folder: p.folder, program: ver.dir, from: iso(t), ms: min * 60000 }); };
+  const verAt = (x, t) => { const vs = x.versions.filter((v) => !v.m || Date.parse(v.m) <= t + day); return vs[vs.length - 1] || x.versions[0]; };
+  const NOTES = ['Kezdőpont 2 mm-t csúszik', 'Varrat vége beég', 'Ütközik a jiggel a 4. pontnál', 'Túl gyors a sarokban'];
   for (const p of pts) {
-    const span = p.sku === '2950.7510' ? 40 : p.sku === '2950.5750' ? 75 : 95, quiet = p.sku === '2950.7510' ? 0 : p.sku === '2950.5750' ? 25 : 55;
+    const span = p.sku === '2950.7510' ? 40 : p.sku === '2950.5750' ? 75 : 95, quiet = p.sku === '2950.7510' ? 1 : p.sku === '2950.5750' ? 25 : 55;
+    let n = 0; p.runs = [];
     for (let d = span; d >= quiet; d--) {
       const t0 = new Date(now - d * day); const wd = t0.getDay(); if (wd === 0 || wd === 6 || rnd() < 0.35) continue;
       t0.setHours(7, 30, 0, 0);
       for (const x of p.parts) {
         if (rnd() < 0.72) continue;
-        const vs = x.versions.filter((v) => !v.m || Date.parse(v.m) <= t0.getTime() + day); const ver = vs[vs.length - 1] || x.versions[0];
-        const s0 = t0.getTime() + Math.floor(rnd() * 6) * 3600000;
-        const pm = 10 + Math.floor(rnd() * 45); if (s0 + 3 * 3600000 + 45 * 60000 > now) continue;
-        add(p, x, ver, s0, pm, 'prog');
-        if (rnd() < 0.45) add(p, x, ver, s0 + 2 * 3600000, 10 + Math.floor(rnd() * 25), 'test');
-        if (rnd() < 0.25) add(p, x, ver, s0 + 3 * 3600000, 5 + Math.floor(rnd() * 20), 'kint');
+        sess(p, verAt(x, t0.getTime()), t0.getTime() + Math.floor(rnd() * 4) * 3600000, 10 + Math.floor(rnd() * 45));
+      }
+      if (rnd() < 0.3 && p.parts.length) {   // teszt délután: 1–3 óra, közben néha egy DTPS-javítás
+        const a = t0.getTime() + 5 * 3600000, dur = (60 + Math.floor(rnd() * 120)) * 60000;
+        if (a + dur > now - 3600000) continue;
+        const x = p.parts[Math.floor(rnd() * p.parts.length)];
+        if (rnd() < 0.6) sess(p, verAt(x, a), a + Math.round(dur * 0.35), 10 + Math.floor(rnd() * 25));
+        const notes = rnd() < 0.6 ? NOTES.slice(0, 1 + Math.floor(rnd() * 3)) : [];
+        p.runs.push({ id: `dr-${p.sku}-${++n}`, n, rid: null, from: iso(a), to: iso(a + dur), prep: rnd() < 0.4 ? 15 : 0, notes, ok: !notes.length, src: 'teendoim' });
       }
     }
   }
-  // most is megy: a Teendőim méri a V-FAL_K+EGYEB-et (4 perce frissült)
+  // most: a 2950.7510 tesztje megy 52 perce, közben 20 percig a V-FAL_K+EGYEB-et javította a DTPS-ben
   const p = pts[0], x = p.parts.find((y) => y.key === 'V_FAL_K+EGYEB');
-  if (x) pc.push({ cid: 'dlive', folder: p.folder, program: latestOf(x).dir, from: new Date(now - 22 * 60000).toISOString(), ms: 20 * 60000 });
+  if (x) {
+    pc.push({ cid: 'dlive', folder: p.folder, program: latestOf(x).dir, from: iso(now - 22 * 60000), ms: 20 * 60000 });
+    p.runs.push({ id: 'dr-live', n: p.runs.length + 1, rid: null, from: iso(now - 52 * 60000), to: null, prep: 0, notes: [], ok: null, src: 'teendoim' });
+  }
   return pc;
 }
 const api = DEMO ? demoApi() : live;
@@ -1612,14 +1655,25 @@ const stHtml = (x) => { const s = stateOf(x); return `<span class="st ${s.k}" st
 const customNums = (s) => s.customs.map((c) => `<span style="color:${c.color}"><b>${c.n}</b> ${esc(c.t.toLowerCase())}</span>`).join('');
 const ptOrder = (p) => { const s = summary(p); return s.fix || s.wait || s.tweak ? 0 : s.parts ? 1 : 2; };
 // --- Időmérés: közös darabok (lista, termék, statisztika) ---
-const TK_COLOR = { prog: 'var(--tm-prog)', kint: 'var(--tm-kint)', test: 'var(--tm-test)' };
+const TK_COLOR = { prog: 'var(--tm-prog)', fix: 'var(--tm-kint)', rob: 'var(--tm-test)', kint: 'var(--tm-test)', test: 'var(--tm-test)', prep: '#8a8f98' };
+const TK_SHORT = { prog: 'Nulláról', fix: 'Javítás', rob: 'Kint' };
 const pad2 = (n) => String(n).padStart(2, '0');
 const clockTxt = (ms) => { const x = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(x / 3600); return h ? `${h}:${pad2(Math.floor(x % 3600 / 60))}:${pad2(x % 60)}` : `${Math.floor(x / 60)}:${pad2(x % 60)}`; };
 const durTxt = (ms) => { const m = Math.round(ms / 60000); if (m < 1) return ms > 0 ? '<1 p' : '0 p'; const h = Math.floor(m / 60); return h ? `${h} ó ${pad2(m % 60)} p` : `${m} p`; };
 const LONG_RUN = 30 * 60000;   // ennyi után rákérdez, hogy megy-e még
 const runSnooze = (id) => Number(store.get('tm-ok-' + id) || 0);
-/** Az összes futó óra (egyszerre általában egy). */
+/** Az összes futó (régi, oldalon indított) óra – új már nem indul, de a futót le lehet állítani. */
 const runsOf = (products) => products.map((p) => { const e = runningOf(p); return e ? { p, e, part: p.parts.find((x) => x.id === e.part) } : null; }).filter(Boolean);
+/** A futó tesztek sávja (Teszt N megy · termék · mióta · Teszt vége). */
+function testBanner(p, link = true) {
+  const r = testRun(p); if (!r) return '';
+  const from = Date.parse(r.from);
+  return `<div class="tm-run no-print" style="--c:var(--tm-test)"><span class="dot"></span>
+    <span class="w"><b>Teszt ${r.n} megy</b> · ${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)}<small>indult ${hhmm(r.from)}${r.src === 'teendoim' ? ' · Teendőim' : ''}</small></span>
+    <b class="t" data-since="${from}">${clockTxt(Date.now() - from)}</b>
+    <button type="button" class="solid" data-tm="runend" data-pid="${esc(p.id)}">Teszt vége</button></div>`;
+}
+const bannersHtml = (products, curId = null) => products.map((p) => testBanner(p, p.id !== curId)).join('') + runsOf(products).map((x) => runBanner(x, x.p.id !== curId)).join('');
 let ptTick = null;   // másodpercenként frissíti a futó órákat ([data-since]) és a „még megy?” kérdést ([data-long])
 function startPtTick() {
   clearInterval(ptTick);
@@ -1648,7 +1702,7 @@ function runBanner({ p, e, part }, link = true) {
   const hm = new Date(Math.min(Date.now(), from + LONG_RUN)).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' });
   return `<div class="tm-run no-print ${Date.now() >= longAt ? 'long' : ''}" style="--c:${TK_COLOR[e.k]}" data-long="${longAt}">
     <span class="dot"></span>
-    <span class="w"><b>${TKINDS[e.k].t} megy</b> · ${esc(part?.name || '?')}<small>${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)} · indult ${hhmm(e.from)}</small></span>
+    <span class="w"><b>${TKINDS[kindOf(e)].t} (régi óra) megy</b> · ${esc(part?.name || '?')}<small>${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)} · indult ${hhmm(e.from)}</small></span>
     <b class="t" data-since="${from}">${clockTxt(Date.now() - from)}</b>
     <button type="button" class="solid" data-tm="stop" data-pid="${esc(p.id)}">Leállítás</button>
     <div class="ask"><b>Még megy? Régóta fut az óra.</b>
@@ -1661,6 +1715,11 @@ function runBanner({ p, e, part }, link = true) {
 async function runBannerClick(ev, done) {
   const b = ev.target.closest('[data-tm]'); if (!b) return false;
   const a = b.dataset.tm, box = b.closest('.tm-run');
+  if (a === 'runend') {   // a vége-űrlap a termék oldalán van
+    store.set('pt-endform', b.dataset.pid);
+    if (location.hash === `#/teszt/${b.dataset.pid}`) window.dispatchEvent(new Event('pt-endform')); else location.hash = `#/teszt/${b.dataset.pid}`;
+    return true;
+  }
   if (a === 'snooze') { const t = Date.now() + LONG_RUN; store.set('tm-ok-' + b.dataset.eid, String(t)); box.dataset.long = String(t); box.classList.remove('long'); return true; }
   let at;
   if (a === 'stopat') {
@@ -1749,7 +1808,7 @@ async function renderPtList() {
     <p class="rp-foot" id="ptFoot"></p></div>`;
   icons();
   let { products, synced_at, pctime = [] } = await guarded(() => api.ptList());
-  const drawRun = () => { $('#ptRun').innerHTML = runsOf(products).map((r) => runBanner(r)).join(''); };
+  const drawRun = () => { $('#ptRun').innerHTML = bannersHtml(products); };
   drawRun(); startPtTick();
   $('#ptRun').addEventListener('click', (e) => runBannerClick(e, (pid, n) => { products = products.map((q) => (q.id === pid ? n : q)); drawRun(); }));
   products.sort((a, b) => PSTATES[pstateOf(a)].order - PSTATES[pstateOf(b)].order || ptOrder(a) - ptOrder(b) || (summary(b).last || '').localeCompare(summary(a).last || ''));
@@ -1797,43 +1856,42 @@ function statRange(per, off) {
     b: MONTHS.map((l, i) => ({ key: `${y}-${pad2(i + 1)}`, l })), bucket: (ymd) => ymd.slice(0, 7) };
 }
 const ymdOf = (iso) => ymdFmt.format(new Date(iso));
-/** Az időszak számai: idő fajtánként, kész részek, tesztek, termékenként és oszloponként. */
+/** Az időszak számai: idő fajtánként (nulláról / javítás / kint), tesztek, kész részek, termékenként és oszloponként. */
 function statAgg(products, pctime, r, now = Date.now()) {
-  const inR = (ymd) => ymd >= r.start && ymd < r.end;
-  const prodRows = new Map(), cols = new Map(r.b.map((x) => [x.key, { prog: 0, kint: 0, test: 0 }]));
-  const row = (p) => { if (!prodRows.has(p.id)) prodRows.set(p.id, { p, prog: 0, kint: 0, test: 0, tests: 0, okTests: 0, done: 0 }); return prodRows.get(p.id); };
-  const all = [];
+  const inR = (ymd) => ymd >= r.start && ymd < r.end, Z = () => ({ prog: 0, fix: 0, rob: 0 });
+  const prodRows = new Map(), cols = new Map(r.b.map((x) => [x.key, Z()]));
+  const row = (p) => { if (!prodRows.has(p.id)) prodRows.set(p.id, { p, ...Z(), tests: 0, okTests: 0, done: 0 }); return prodRows.get(p.id); };
+  const all = []; let fixIn = 0;
   for (const p of products) {
-    const ents = timeOf(p, pctime);
-    for (const e of ents) {
+    for (const e of timeOf(p, pctime, now)) {
       const ymd = ymdOf(e.from); if (!inR(ymd)) continue;
-      const ms = entryMs(e, now); all.push(e);
-      row(p)[e.k] += ms;
-      const c = cols.get(r.bucket(ymd)); if (c) c[e.k] += ms;
+      const k = kindOf(e), ms = entryMs(e, now); all.push(e);
+      row(p)[k] += ms;
+      const c = cols.get(r.bucket(ymd)); if (c) c[k] += ms;
     }
-    for (const x of countedParts(p)) {
-      for (const t of x.tests) if (inR(ymdOf(t.at))) { const q = row(p); q.tests++; if (t.ok) q.okTests++; }
+    for (const x of runStats(p, pctime, now)) {
+      if (inR(ymdOf(x.from))) fixIn += x.fixIn;
+      if (x.to && inR(ymdOf(x.to))) { const q = row(p); q.tests++; if (x.ok) q.okTests++; }
     }
   }
   // kész rész: ami ebben az időszakban lett Kész / Automatizálva; átlag: ezek eddigi összes ideje
   const doneParts = [];
   for (const p of products) {
-    const ents = timeOf(p, pctime);
+    const ents = timeOf(p, pctime, now);
     for (const x of countedParts(p)) if ((x.status === 'ok' || x.status === 'auto') && x.ok_at && inR(ymdOf(x.ok_at))) {
       row(p).done++; doneParts.push(timeSum(ents.filter((e) => e.part === x.id), now).all);
     }
   }
-  const t = timeSum(all, now);
-  const prods = [...prodRows.values()].map((q) => ({ ...q, prog: Math.max(0, q.prog), kint: Math.max(0, q.kint), test: Math.max(0, q.test) }))
-    .map((q) => ({ ...q, all: q.prog + q.kint + q.test })).filter((q) => q.all || q.tests || q.done).sort((a, b) => b.all - a.all);
+  const t = timeSum(all, now), cl = (q) => ({ ...q, prog: Math.max(0, q.prog), fix: Math.max(0, q.fix), rob: Math.max(0, q.rob) });
+  const prods = [...prodRows.values()].map(cl).map((q) => ({ ...q, all: q.prog + q.fix + q.rob })).filter((q) => q.all || q.tests || q.done).sort((a, b) => b.all - a.all);
   const tests = prods.reduce((a, q) => a + q.tests, 0), okTests = prods.reduce((a, q) => a + q.okTests, 0);
-  return { t, prods, tests, okTests, done: doneParts.length, avg: doneParts.length ? doneParts.reduce((a, x) => a + x, 0) / doneParts.length : 0,
-    cols: r.b.map((x) => { const c = cols.get(x.key); return { ...x, prog: Math.max(0, c.prog), kint: Math.max(0, c.kint), test: Math.max(0, c.test) }; }) };
+  return { t, fixIn, prods, tests, okTests, done: doneParts.length, avg: doneParts.length ? doneParts.reduce((a, x) => a + x, 0) / doneParts.length : 0,
+    cols: r.b.map((x) => ({ ...x, ...cl(cols.get(x.key)) })) };
 }
-/** Halmozott oszlopdiagram (órák): iroda alul, kint, teszt felül; 2 px hézag; érintésre / egérre a számok. */
+/** Halmozott oszlopdiagram (órák): nulláról alul, javítás, kint felül; 2 px hézag; érintésre / egérre a számok. */
 function statChart(cols, W = 720) {
-  const H = 240, L = 40, R = 8, T = 10, B = 26, n = cols.length, K = ['prog', 'kint', 'test'];
-  const maxH = Math.max(...cols.map((c) => (c.prog + c.kint + c.test) / 3600000));
+  const H = 240, L = 40, R = 8, T = 10, B = 26, n = cols.length, K = ['prog', 'fix', 'rob'];
+  const maxH = Math.max(...cols.map((c) => (c.prog + c.fix + c.rob) / 3600000));
   if (!(maxH > 0)) return '<p class="st-empty">Ebben az időszakban még nincs mért idő.</p>';
   const step0 = maxH <= 2 ? 0.5 : maxH <= 5 ? 1 : maxH <= 10 ? 2 : maxH <= 25 ? 5 : maxH <= 50 ? 10 : 20;
   const top = Math.ceil(maxH / step0) * step0, y = (h) => T + (H - T - B) * (1 - h / top);
@@ -1853,7 +1911,7 @@ function statChart(cols, W = 720) {
     g += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(c.l)}</text>`;
     g += `<rect class="hit" x="${L + step * i}" y="${T}" width="${step}" height="${H - T - B}" data-i="${i}" data-top="${y(acc)}"/>`;
   });
-  return `<div class="st-legend"><span style="--c:var(--tm-prog)">Programozás · iroda</span><span style="--c:var(--tm-kint)">Javítás kint</span><span style="--c:var(--tm-test)">Teszt</span></div>
+  return `<div class="st-legend"><span style="--c:var(--tm-prog)">Programozás nulláról</span><span style="--c:var(--tm-kint)">Javítás (DTPS)</span><span style="--c:var(--tm-test)">Kint a robotnál</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ráfordított órák időszakonként">${g}</svg><div class="st-tip" hidden></div>`;
 }
 async function renderPtStats() {
@@ -1866,7 +1924,7 @@ async function renderPtStats() {
   icons();
   let { products, pctime = [] } = await guarded(() => api.ptList());
   const root = $('#stRoot');
-  const drawRun = () => { $('#ptRun').innerHTML = runsOf(products).map((r) => runBanner(r)).join(''); };
+  const drawRun = () => { $('#ptRun').innerHTML = bannersHtml(products); };
   drawRun(); startPtTick();
   let cur = null;
   const draw = () => {
@@ -1876,9 +1934,9 @@ async function renderPtStats() {
     const big = a.prods[0];
     const boss = [
       `${r.name} <b>${a.done} rész</b> robotprogramja lett kész${a.done ? `, ${new Set(a.prods.filter((q) => q.done).map((q) => q.p.id)).size} termékből` : ''}.`,
-      `Erre összesen <b>${durTxt(a.t.all)}</b> ment el: <b>${durTxt(a.t.coding)}</b> programozás (${durTxt(a.t.prog)} az irodában, ${durTxt(a.t.kint)} kint a robotnál javítva) és <b>${durTxt(a.t.test)}</b> teszt a robotnál.`,
+      `Erre összesen <b>${durTxt(a.t.all)}</b> ment el: <b>${durTxt(a.t.coding)}</b> programozás (${durTxt(a.t.prog)} nulláról, ${durTxt(a.t.fix)} javítás) és <b>${durTxt(a.t.rob)}</b> kint a robotnál, tesztelve.`,
       a.done ? `Egy kész rész átlagosan <b>${durTxt(a.avg)}</b> munka volt (programozás + teszt, az elejétől).` : null,
-      a.tests ? `<b>${a.tests}</b> teszt volt, ebből <b>${a.okTests}</b> (${Math.round(a.okTests / a.tests * 100)}%) lett jó, a többi után javítani kellett.` : null,
+      a.tests ? `<b>${a.tests}</b> teszt volt (1 teszt = 1 darab termék végighegesztve), ebből <b>${a.okTests}</b> (${Math.round(a.okTests / a.tests * 100)}%) volt hibátlan, a többi után javítani kellett.` : null,
       big?.all ? `Legtöbb idő: <b>${esc(big.p.sku)}</b>${big.p.name ? ` (${esc(big.p.name)})` : ''}: ${durTxt(big.all)}.` : null,
       `Automatizálva (a gyártásban megy): <b>${autoParts} rész</b>.`,
     ].filter(Boolean);
@@ -1892,14 +1950,14 @@ async function renderPtStats() {
         </div>
         <h2 style="margin:0;font-family:var(--display);font-weight:600;font-size:20px" class="print-only-h">${esc(r.label)}</h2>
         <div class="st-kpi">
-          <div style="--c:var(--tm-prog)"><b class="tab">${durTxt(a.t.coding)}</b><span>programozás összesen</span><small><span>iroda ${durTxt(a.t.prog)}</span><br><span>kint ${durTxt(a.t.kint)}</span><br><span>${cmp(a.t.coding, pr.t.coding)}</span></small></div>
-          <div style="--c:var(--tm-test)"><b class="tab">${durTxt(a.t.test)}</b><span>teszt a robotnál</span><small><span>${a.tests} teszt${a.tests ? `, ebből ${a.okTests} jó` : ''}</span><br><span>${cmp(a.t.test, pr.t.test)}</span></small></div>
+          <div style="--c:var(--tm-prog)"><b class="tab">${durTxt(a.t.coding)}</b><span>programozás összesen</span><small><span>nulláról ${durTxt(a.t.prog)}</span><br><span>javítás ${durTxt(a.t.fix)}${a.fixIn ? ` (teszt közben ${durTxt(a.fixIn)})` : ''}</span><br><span>${cmp(a.t.coding, pr.t.coding)}</span></small></div>
+          <div style="--c:var(--tm-test)"><b class="tab">${durTxt(a.t.rob)}</b><span>kint a robotnál</span><small><span>${a.tests} teszt${a.tests ? `, ebből ${a.okTests} hibátlan` : ''}</span>${a.t.prep ? `<br><span>előmunka ${durTxt(a.t.prep)}</span>` : ''}<br><span>${cmp(a.t.rob, pr.t.rob)}</span></small></div>
           <div style="--c:var(--st-ok)"><b class="tab">${a.done}</b><span>rész lett kész</span><small>${r.prev}: ${pr.done}</small></div>
           <div style="--c:var(--st-auto)"><b class="tab">${a.done ? durTxt(a.avg) : '–'}</b><span>átlag idő / kész rész</span><small>programozás + teszt, az elejétől</small></div>
         </div>
         <div class="st-chart">${statChart(a.cols, Math.round(Math.max(340, Math.min(720, root.clientWidth - 70))))}</div>
-        ${a.prods.length ? `<div class="st-tw"><table class="st-tbl"><thead><tr><th>Termék</th><th class="r">Programozás</th><th class="r">ebből kint</th><th class="r">Teszt</th><th class="r">Összesen</th><th class="r">Tesztkör</th><th class="r">Kész rész</th></tr></thead>
-          <tbody>${a.prods.map((q) => `<tr><td><a href="#/teszt/${esc(q.p.id)}">${esc(q.p.sku)}</a>${q.p.name ? `<small>${esc(q.p.name)}</small>` : ''}</td><td class="r">${durTxt(q.prog + q.kint)}</td><td class="r">${durTxt(q.kint)}</td><td class="r">${durTxt(q.test)}</td><td class="r"><b>${durTxt(q.all)}</b></td><td class="r">${q.tests}</td><td class="r">${q.done}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${a.prods.length ? `<div class="st-tw"><table class="st-tbl"><thead><tr><th>Termék</th><th class="r">Nulláról</th><th class="r">Javítás</th><th class="r">Kint</th><th class="r">Összesen</th><th class="r">Teszt</th><th class="r">Kész rész</th></tr></thead>
+          <tbody>${a.prods.map((q) => `<tr><td><a href="#/teszt/${esc(q.p.id)}">${esc(q.p.sku)}</a>${q.p.name ? `<small>${esc(q.p.name)}</small>` : ''}</td><td class="r">${durTxt(q.prog)}</td><td class="r">${durTxt(q.fix)}</td><td class="r">${durTxt(q.rob)}</td><td class="r"><b>${durTxt(q.all)}</b></td><td class="r">${q.tests}</td><td class="r">${q.done}</td></tr>`).join('')}</tbody></table></div>` : ''}
       </section>
       <section class="st-boss glass"><h2>Összkép a főnöknek · ${esc(r.label)}</h2><ul id="stBoss">${boss.map((x) => `<li>${x}</li>`).join('')}</ul>
         <div class="row no-print"><button class="btn" type="button" data-st="copy"><i data-lucide="copy"></i>Szöveg másolása</button><button class="btn" type="button" data-st="print"><i data-lucide="printer"></i>Nyomtatás / PDF</button></div></section>
@@ -1925,7 +1983,7 @@ async function renderPtStats() {
     $$('rect.hit.on', box).forEach((x) => x.classList.remove('on')); hit.classList.add('on');
     const sb = svg.getBoundingClientRect(), bb = box.getBoundingClientRect(), vb = svg.viewBox.baseVal;
     const cx = Number(hit.getAttribute('x')) + Number(hit.getAttribute('width')) / 2;
-    tip.innerHTML = `<b>${esc(c.l)}</b><br><i style="--c:var(--tm-prog)"></i>Iroda: ${durTxt(c.prog)}<br><i style="--c:var(--tm-kint)"></i>Kint: ${durTxt(c.kint)}<br><i style="--c:var(--tm-test)"></i>Teszt: ${durTxt(c.test)}<br>Összesen: <b>${durTxt(c.prog + c.kint + c.test)}</b>`;
+    tip.innerHTML = `<b>${esc(c.l)}</b><br><i style="--c:var(--tm-prog)"></i>Nulláról: ${durTxt(c.prog)}<br><i style="--c:var(--tm-kint)"></i>Javítás: ${durTxt(c.fix)}<br><i style="--c:var(--tm-test)"></i>Kint: ${durTxt(c.rob)}<br>Összesen: <b>${durTxt(c.prog + c.fix + c.rob)}</b>`;
     const left = sb.left - bb.left + cx / vb.width * sb.width;
     tip.style.left = `${Math.min(Math.max(left, 90), bb.width - 90)}px`; tip.style.top = `${sb.top - bb.top + Number(hit.dataset.top) / vb.height * sb.height - 8}px`; tip.hidden = false;
   };
@@ -1942,7 +2000,7 @@ async function renderPtProduct(id) {
   let p = products.find((x) => x.id === id);
   if (!p) { app.innerHTML = `<a class="backlink" href="#/teszt"><i data-lucide="arrow-left"></i>Robot programok</a><div class="card glass"><p class="muted" style="margin:0">Nincs ilyen termék (lehet, hogy eltűnt a DTPS mappából).</p></div>`; icons(); return; }
   let pnEdit = false;
-  let cur = null, writing = false, busy = false, custOpen = false, custCol = 'violet', tfOpen = false, tfKind = 'prog', tfSign = 1;
+  let cur = null, writing = false, busy = false, custOpen = false, custCol = 'violet', tfOpen = false, tfKind = 'fix', tfSign = 1;
   const openAcc = new Set(['todo']);   // a nyitott sorok a panelen (részről részre megmaradnak)
   startPtTick();
   const panel = document.createElement('aside'); panel.className = 'rp-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Rész');
@@ -1966,7 +2024,7 @@ async function renderPtProduct(id) {
     const parts = visibleParts(p), s = summary(p), ents = timeOf(p, pctime), r = runningOf(p), tt = timeSum(ents);
     app.innerHTML = `
       <a class="backlink" href="#/teszt"><i data-lucide="arrow-left"></i>Robot programok</a>
-      <div id="ptRun">${runsOf(products.map((q) => (q.id === p.id ? p : q))).map((x) => runBanner(x, x.p.id !== p.id)).join('')}</div>
+      <div id="ptRun">${bannersHtml(products.map((q) => (q.id === p.id ? p : q)).filter((q) => q.id !== p.id || runningOf(q)), p.id)}</div>
       <div class="rp-head"><h1>${esc(p.sku)}</h1>${p.name ? `<p>${esc(p.name)}</p>` : ''}
         ${pnoteHtml(p, pnEdit)}
         <div class="rp-sum">${s.wait ? `<span class="n-wait">${s.wait} tesztre vár</span>` : ''}${s.fix ? `<span class="n-fix">${s.fix} javítani</span>` : ''}${s.customs.map((c) => `<span style="color:${c.color}">${c.n} ${esc(c.t.toLowerCase())}</span>`).join('')}${s.tweak ? `<span class="n-tweak">${s.tweak} finomítás</span>` : ''}${s.auto ? `<span class="n-auto">${s.auto} automatizálva</span>` : ''}<span class="n-ok">${s.done}/${s.parts} kész</span>${s.struck ? `<span class="muted">${s.struck} kihúzva</span>` : ''}${tt.all ? `<span class="n-tm"><i data-lucide="timer"></i>${durTxt(tt.all)}</span>` : ''}</div>
@@ -1974,32 +2032,102 @@ async function renderPtProduct(id) {
       ${parts.length ? `<table class="rp-tbl"><thead><tr><th>Rész</th><th>Legfrissebb</th><th>Állapot</th><th>Mi a teendő</th><th class="c-time">Idő</th></tr></thead>
         <tbody>${parts.map((x) => `<tr data-part="${esc(x.id)}" tabindex="0"${MARKS[x.mark] ? ` class="mk-${x.mark}" style="--mk:${MARKS[x.mark].hex}"` : ''}><td class="part"><span>${esc(x.name)}</span>${MARKS[x.mark] ? `<span class="rp-mk">${MARKS[x.mark].t}</span>` : ''}</td><td class="mono">${esc(latestOf(x).v)}</td><td class="c-st">${stHtml(x)}</td><td class="c-todo todo">${todo(x)}</td><td class="c-time">${partTime(x, ents, r)}</td></tr>`).join('')}</tbody></table>`
         : '<div class="card glass"><p class="muted" style="margin:0">Ebben a termékmappában még nincs program.</p></div>'}
+      ${testsHtml()}
       <p class="rp-foot">${esc(syncText(synced_at))}</p>`;
     icons();
+    if (endOpen) { const t = $('#pteText'); if (t && document.activeElement !== t && endFocus) { endFocus = false; t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }
   };
-  // --- a panel időblokkja: összesen (iroda / kint / teszt), óra indítása, verziónként, kézi javítás, bejegyzések ---
-  const TK_LABEL = { prog: 'programozás · iroda', kint: 'javítás kint', test: 'teszt' };
+  // --- Idő és tesztek (Alex, 2026. dec. 1.): Teszt N indul / vége (a Teendőimben is), a termék idősávja ---
+  let endOpen = store.get('pt-endform') === p.id, endFocus = endOpen, endPrep = 0;
+  if (endOpen) store.del('pt-endform');
+  /** A termék ideje sorban: programozás (az 1. teszt előtt), Teszt N (benne: előmunka, kint, DTPS közben), javítás (tesztek között). */
+  const stripOf = (now) => {
+    const rs = runStats(p, pctime, now);
+    const ents = timeOf(p, pctime, now).filter((e) => e.src !== 'run')
+      .map((e) => ({ k: kindOf(e), s: Date.parse(e.from), ms: entryMs(e, now) })).filter((e) => e.ms > 0).sort((a, b) => a.s - b.s);
+    const items = [];
+    for (const e of ents) if (!rs.some((r) => e.s < r.end && e.s + e.ms > r.start)) items.push({ s: e.s, e });
+    for (const r of rs) items.push({ s: r.start, r });
+    items.sort((a, b) => a.s - b.s);
+    const groups = [];
+    for (const it of items) {
+      if (it.r) {
+        const r = it.r, segs = []; let cur = r.start, prep = r.prep;
+        if (prep) segs.push({ k: 'prep', ms: prep });
+        const gap = (to) => { let g = Math.max(0, to - cur); const u = Math.min(g, prep); prep -= u; g -= u; if (g > 0) segs.push({ k: 'rob', ms: g }); };
+        for (const e of ents) {
+          const a = Math.max(e.s, cur), b = Math.min(r.end, e.s + e.ms); if (b <= a) continue;
+          gap(a); segs.push({ k: e.k, ms: b - a }); cur = b;
+        }
+        gap(r.end);
+        groups.push({ t: `Teszt ${r.n}`, segs: segs.length ? segs : [{ k: 'rob', ms: 1 }], live: !r.to });
+      } else {
+        let g = groups[groups.length - 1];
+        if (!g || g.run !== false) { g = { t: groups.length ? 'Javítás' : 'Programozás', segs: [], run: false }; groups.push(g); }
+        const last = g.segs[g.segs.length - 1];
+        if (last && last.k === it.e.k) last.ms += it.e.ms; else g.segs.push({ k: it.e.k, ms: it.e.ms });
+      }
+    }
+    for (const g of groups) g.ms = g.segs.reduce((a, x) => a + x.ms, 0);
+    return { groups, rs };
+  };
+  const SEG_T = { prog: 'Programozás nulláról', fix: 'Javítás (DTPS)', rob: 'Kint a robotnál', prep: 'Előmunka' };
+  const testsHtml = () => {
+    const now = Date.now(), { groups, rs } = stripOf(now), t = timeSum(timeOf(p, pctime, now), now), live = testRun(p);
+    const fixIn = rs.reduce((a, r) => a + r.fixIn, 0), nextN = Math.max(0, ...(p.runs || []).map((r) => r.n || 0)) + 1;
+    const parts = visibleParts(p), defPart = (() => { const pcs = timeOf(p, pctime, now).filter((e) => e.src === 'pc').sort((a, b) => b.from.localeCompare(a.from)); return pcs[0]?.part || parts[0]?.id || ''; })();
+    const nowHM = new Date().toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' });
+    const lr = live && rs.find((r) => r.id === live.id);
+    return `<section class="pt-time glass" id="ptTime">
+      <div class="pt-th"><h2>Idő és tesztek</h2>
+        ${live ? `<div class="pt-live"><span class="dot"></span><b>Teszt ${live.n} megy</b><span class="t" data-since="${Date.parse(live.from)}">${clockTxt(now - Date.parse(live.from))}</span>${endOpen ? '' : '<button class="btn rp-fix" type="button" data-pt="endopen"><i data-lucide="flag"></i>Teszt vége</button>'}</div>`
+          : `<button class="btn rp-tst" type="button" data-pt="start"><i data-lucide="play"></i>Teszt ${nextN} indul</button>`}</div>
+      ${live && endOpen ? `<div class="pte">
+        <b>Teszt ${live.n} vége · ${esc(p.sku)} · ${durTxt(lr ? lr.dur : now - Date.parse(live.from))}</b>
+        <label class="field"><span>Mi kell javítani? Soronként egy. „RÉSZ: szöveg” a megnevezett részhez kerül.</span>
+          <textarea id="pteText" maxlength="6000" placeholder="pl. V-FAL: kezdőpont 2 mm-t csúszik"></textarea></label>
+        <div class="pte-row"><label class="field"><span>A többi pont ide</span><select id="ptePart">${parts.map((x) => `<option value="${esc(x.id)}"${x.id === defPart ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+          <label class="field"><span>Vége</span><input type="time" id="pteAt" value="${nowHM}"></label></div>
+        <div class="pte-chips" role="group" aria-label="Előmunka"><span>Előmunka:</span>${[0, 15, 30, 45, 60].map((m) => `<button type="button" data-pt="prep" data-v="${m}" aria-pressed="${endPrep === m}">${m} p</button>`).join('')}</div>
+        <div class="row"><button class="btn" type="button" data-pt="endcancel">Mégse</button><button class="btn rp-ok" type="button" data-pt="endsave"><i data-lucide="check"></i>Mentés</button></div>
+      </div>` : ''}
+      ${groups.length ? `<div class="pts" role="img" aria-label="A termék ideje sorban">
+          <div class="pts-strip">${groups.map((g) => `<div class="g" style="flex:${g.ms} 1 0">${g.segs.map((x) => `<i style="flex:${x.ms} 1 0;background:${TK_COLOR[x.k]}" title="${esc(g.t)} · ${SEG_T[x.k]}: ${durTxt(x.ms)}"></i>`).join('')}</div>`).join('')}</div>
+          <div class="pts-lab">${(() => { const tot = groups.reduce((a, g) => a + g.ms, 0) || 1; return groups.map((g) => `<div style="flex:${g.ms} 1 0" title="${esc(g.t)}: ${durTxt(g.ms)}">${g.ms / tot >= 0.09 || g.live ? `<b>${esc(g.t)}${g.live ? ' ●' : ''}</b><span>${durTxt(g.ms)}</span>` : ''}</div>`).join(''); })()}</div></div>
+        <div class="pt-figs">
+          <div style="--c:var(--tm-prog)"><span>Programozás nulláról</span><b>${durTxt(t.prog)}</b><small>DTPS · Alap / UJ</small></div>
+          <div style="--c:var(--tm-kint)"><span>Javítás</span><b>${durTxt(t.fix)}</b><small>teszt közben ${durTxt(fixIn)} · utána ${durTxt(Math.max(0, t.fix - fixIn))}</small></div>
+          <div style="--c:var(--tm-test)"><span>Kint a robotnál</span><b>${durTxt(t.rob)}</b><small>${rs.length} teszt${t.prep ? ` · előmunka ${durTxt(t.prep)}` : ''}</small></div>
+          <div style="--c:var(--text)"><span>Összesen</span><b>${durTxt(t.all)}</b><small>programozás: ${durTxt(t.coding)}</small></div>
+        </div>
+        <div class="pt-legend"><span style="--c:var(--tm-prog)">Nulláról</span><span style="--c:var(--tm-kint)">Javítás (DTPS)</span><span style="--c:var(--tm-test)">Kint a robotnál</span><span style="--c:#8a8f98">Előmunka</span></div>`
+        : '<p class="muted" style="margin:0">Még nincs mért idő. A DTPS-ben töltött időt a Teendőim méri magától; a tesztet a Teendőimben (vagy itt) a Teszt indul gombbal kezded.</p>'}
+      ${rs.length ? `<div class="st-tw"><table class="st-tbl pt-runs"><thead><tr><th>Teszt</th><th>Mikor</th><th class="r">Összesen</th><th class="r">Kint</th><th class="r">Javítás közben</th><th>Eredmény</th><th></th></tr></thead>
+        <tbody>${rs.slice().reverse().map((r) => `<tr><td class="nw"><b>Teszt ${r.n}</b></td><td class="nw">${esc(whenText(r.from))}</td><td class="r"><b>${durTxt(r.dur)}</b></td><td class="r">${durTxt(r.rob + r.prep)}${r.prep ? `<small>előmunka ${durTxt(r.prep)}</small>` : ''}</td><td class="r">${r.fixIn ? durTxt(r.fixIn) : '–'}${r.vers.length ? `<small>${esc(r.vers.join(', '))}</small>` : ''}</td>
+          <td>${!r.to ? '<span class="n-tm">megy</span>' : r.ok ? '<span class="n-ok">Minden tökéletes</span>' : `<span class="n-fix" title="${esc((r.notes || []).join('\n'))}">${(r.notes || []).length} javítani való</span>`}</td>
+          <td class="r">${r.to ? `<button type="button" class="pt-del" data-pt="rdel" data-id="${esc(r.id)}" aria-label="Teszt ${r.n} törlése" title="Törlés"><i data-lucide="trash-2"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    </section>`;
+  };
+  // --- a panel időblokkja: a rész ideje (nulláról / javítás), verziónként, kézi javítás, bejegyzések ---
   const SRC = { pc: 'Teendőim (DTPS)', ora: 'óra', kezi: 'kézi javítás' };
   const timeHtml = (x) => {
-    const now = Date.now(), es = timeOf(p, pctime).filter((e) => e.part === x.id), t = timeSum(es, now);
+    const now = Date.now(), es = timeOf(p, pctime, now).filter((e) => e.part === x.id), t = timeSum(es, now);
     const r = runningOf(p), mine = r && r.part === x.id ? r : null;
     const live = es.find((e) => e.src === 'pc' && Date.parse(e.from) + e.ms > now - 180000);
-    const vers = timeByVersion(x, es, now).filter((v) => v.all > 0), mx = Math.max(1, ...vers.map((v) => v.prog + v.kint + v.test));
-    const goBtn = (k) => `<button type="button" data-a="tstart" data-k="${k}" style="--c:${TK_COLOR[k]}"><i data-lucide="${k === 'test' ? 'play' : 'wrench'}"></i>${k === 'test' ? 'Teszt indul' : 'Javítás kint'}</button>`;
+    const K = ['prog', 'fix', 'rob'], vers = timeByVersion(x, es, now).filter((v) => v.all > 0), mx = Math.max(1, ...vers.map((v) => v.all));
     const log = es.slice().sort((a, b) => b.from.localeCompare(a.from)).slice(0, 80);
     return `${live ? '<div class="tm-live"><i></i><span>Most nyitva a DTPS-ben: a Teendőim méri.</span></div>' : ''}
-      <div class="tm-tiles">${['prog', 'kint', 'test'].map((k) => `<div style="--c:${TK_COLOR[k]}"><span>${TK_LABEL[k]}${k === 'test' ? ` · ${x.tests.length} kör` : ''}</span><b>${durTxt(t[k])}</b></div>`).join('')}</div>
-      <p class="tm-total">Programozás összesen (iroda + kint): <b>${durTxt(t.coding)}</b> · mindennel: <b>${durTxt(t.all)}</b></p>
-      <div class="tm-go">${mine ? `<button type="button" class="stop" data-a="tstop"><span class="dot"></span>${mine.k === 'test' ? 'Teszt vége' : mine.k === 'kint' ? 'Javítás vége' : 'Óra leállítása'}<span class="t" data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></button>${mine.k !== 'test' ? goBtn('test') : ''}${mine.k !== 'kint' ? goBtn('kint') : ''}` : goBtn('test') + goBtn('kint')}</div>
-      <p class="rp-foot" style="margin:-8px 0 0">${mine?.k === 'test' ? 'A teszt-óra magától megáll, ha „Minden tökéletes” vagy „Mi a teendő?”.' : 'A robotnál: Teszt indul, vagy Javítás kint, ha a pendanton javítasz. A programozást az irodában a Teendőim méri.'}</p>
-      ${vers.length ? `<div class="rp-lbl">Verziónként</div><div class="tm-vers">${vers.map((v) => `<div class="tm-ver"><b title="${esc(v.v)}">${esc(v.v)}</b><span class="bar" title="${esc(v.v)}: iroda ${durTxt(v.prog)}, kint ${durTxt(v.kint)}, teszt ${durTxt(v.test)}">${['prog', 'kint', 'test'].map((k) => (v[k] > 0 ? `<i style="--c:${TK_COLOR[k]};width:${v[k] / mx * 100}%"></i>` : '')).join('')}</span><span>${durTxt(v.all)}</span></div>`).join('')}</div>` : ''}
+      <div class="tm-tiles">${K.filter((k) => k !== 'rob' || t.rob).map((k) => `<div style="--c:${TK_COLOR[k]}"><span>${TKINDS[k].t}</span><b>${durTxt(t[k])}</b></div>`).join('')}</div>
+      ${mine ? `<div class="tm-go"><button type="button" class="stop" data-a="tstop"><span class="dot"></span>Régi óra leállítása<span class="t" data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></button></div>` : ''}
+      <p class="rp-foot" style="margin:-4px 0 0">A DTPS-ben töltött időt a Teendőim méri (Alap / UJ = nulláról, V2, V3… = javítás). A kint töltött idő a termék tesztjeiből jön: lent az oldalon, „Idő és tesztek”.</p>
+      ${vers.length ? `<div class="rp-lbl">Verziónként</div><div class="tm-vers">${vers.map((v) => `<div class="tm-ver"><b title="${esc(v.v)}">${esc(v.v)}</b><span class="bar" title="${esc(v.v)}: ${K.map((k) => `${TK_SHORT[k].toLowerCase()} ${durTxt(v[k])}`).join(', ')}">${K.map((k) => (v[k] > 0 ? `<i style="--c:${TK_COLOR[k]};width:${v[k] / mx * 100}%"></i>` : '')).join('')}</span><span>${durTxt(v.all)}</span></div>`).join('')}</div>` : ''}
       ${tfOpen ? `<div class="tm-fix"><div class="rp-lbl" style="margin:0">Idő javítása – a ${esc(latestOf(x).v)} verzióhoz</div>
-        <div class="rp-seg" role="group" aria-label="Mihez">${['prog', 'kint', 'test'].map((k) => `<button type="button" data-a="tfk" data-v="${k}" aria-pressed="${tfKind === k}" style="--c:${TK_COLOR[k]}">${k === 'prog' ? 'Iroda' : k === 'kint' ? 'Kint' : 'Teszt'}</button>`).join('')}</div>
+        <div class="rp-seg" role="group" aria-label="Mihez">${K.map((k) => `<button type="button" data-a="tfk" data-v="${k}" aria-pressed="${tfKind === k}" style="--c:${TK_COLOR[k]}">${TK_SHORT[k]}</button>`).join('')}</div>
         <div class="in"><div class="rp-seg" role="group" aria-label="Hozzáad vagy levon" style="grid-template-columns:repeat(2,56px)"><button type="button" data-a="tfs" data-v="1" aria-pressed="${tfSign > 0}" style="--c:var(--st-ok)" aria-label="Hozzáad">+</button><button type="button" data-a="tfs" data-v="-1" aria-pressed="${tfSign < 0}" style="--c:var(--st-fix)" aria-label="Levon">−</button></div>
           <input id="tmMin" type="number" min="1" max="720" step="1" inputmode="numeric" placeholder="perc" aria-label="Perc"><input id="tmDay" type="date" value="${today()}" max="${today()}" aria-label="Melyik nap"></div>
         <div class="row"><button class="btn" type="button" data-a="tfcancel">Mégse</button><button class="btn rp-fix" type="button" data-a="tfsave"><i data-lucide="check"></i>Mentés</button></div></div>`
       : '<button class="rp-link" type="button" data-a="tfix" style="align-self:flex-start">Idő javítása (+ / − perc)</button>'}
-      ${log.length ? `<details><summary>Időbejegyzések (${es.length})</summary><div class="tm-log">${log.map((e) => `<div style="--c:${TK_COLOR[e.k]}"><span><span class="k">${TKINDS[e.k].t}${e.k === 'kint' ? '' : e.k === 'prog' ? ' · iroda' : ''}</span><small>${esc(whenText(e.from))}${e.v ? ` · ${esc(e.v)}` : ''} · ${SRC[e.src] || ''}</small></span><b>${e.ms === null ? `<span data-since="${Date.parse(e.from)}">${clockTxt(now - Date.parse(e.from))}</span>` : `${e.ms < 0 ? '−' : ''}${durTxt(Math.abs(e.ms))}`}</b>${e.src !== 'pc' && e.ms !== null ? `<button type="button" data-a="tdel" data-id="${esc(e.id)}" aria-label="Időbejegyzés törlése" title="Törlés"><i data-lucide="trash-2"></i></button>` : '<span></span>'}</div>`).join('')}</div></details>` : ''}`;
+      ${log.length ? `<details><summary>Időbejegyzések (${es.length})</summary><div class="tm-log">${log.map((e) => `<div style="--c:${TK_COLOR[e.k]}"><span><span class="k">${TKINDS[e.k].t}</span><small>${esc(whenText(e.from))}${e.v ? ` · ${esc(e.v)}` : ''} · ${SRC[e.src] || ''}</small></span><b>${e.ms === null ? `<span data-since="${Date.parse(e.from)}">${clockTxt(now - Date.parse(e.from))}</span>` : `${e.ms < 0 ? '−' : ''}${durTxt(Math.abs(e.ms))}`}</b>${e.src !== 'pc' && e.ms !== null ? `<button type="button" data-a="tdel" data-id="${esc(e.id)}" aria-label="Időbejegyzés törlése" title="Törlés"><i data-lucide="trash-2"></i></button>` : '<span></span>'}</div>`).join('')}</div></details>` : ''}`;
   };
   let infoEdit = false;
   const noteHtml = (n) => `<div class="rp-note"><div class="t"><time>${esc(whenText(n.at))}</time>${esc(n.text)}</div><button type="button" data-a="notedel" data-id="${esc(n.id)}" aria-label="Infó törlése">×</button></div>`;
@@ -2044,14 +2172,14 @@ async function renderPtProduct(id) {
     const infoN = (x.info ? 1 : 0) + curG.notes.length;
     panel.innerHTML = `<div class="rp-top"><h2>${esc(x.name)}<small>${esc(p.sku)}${MARKS[x.mark] ? ` · <span class="rp-mk" style="--mk:${MARKS[x.mark].hex}">${MARKS[x.mark].t}</span>` : ''}</small></h2><button class="x" type="button" data-a="close" aria-label="Bezár"><i data-lucide="x"></i></button></div>
       <div class="rp-cur" style="--c:${s.color}"><div class="t"><small>Legfrissebb${v.m ? ` · ${esc(whenText(v.m))}` : ''}</small><span class="v">${esc(v.v)}</span><span class="f mono">${esc(v.file)}</span></div>
-        <div class="b"><a class="btn rp-open" href="${esc(dtpsLink(p, v))}" target="_blank" rel="noopener" title="A programozó gépen működik, ahol a Teendőim fut."><i data-lucide="monitor-play"></i>DTPS</a>${mine ? '' : `<button class="btn rp-tst" type="button" data-a="tstart" data-k="test"><i data-lucide="play"></i>Teszt</button>`}</div></div>
+        <div class="b"><a class="btn rp-open" href="${esc(dtpsLink(p, v))}" target="_blank" rel="noopener" title="A programozó gépen működik, ahol a Teendőim fut."><i data-lucide="monitor-play"></i>DTPS</a></div></div>
       ${acc('todo', 'list-checks', 'var(--st-fix)', 'Mi a teendő', writing ? 'írás…' : o.length ? `<b class="n-fix">${o.length} pont</b>` : 'nincs pont', todoIn)}
       ${acc('st', 'tag', s.color, 'Állapot', `${stHtml(x)}`, stIn)}
-      ${acc('time', 'timer', 'var(--tm-prog)', 'Idő', mine ? `<b class="n-fix">${TKINDS[mine.k].t} <span data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></b>` : durTxt(tt.all), timeHtml(x))}
+      ${acc('time', 'timer', 'var(--tm-prog)', 'Idő', mine ? `<b class="n-fix">${TKINDS[kindOf(mine)].t} <span data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></b>` : durTxt(tt.all), timeHtml(x))}
       ${acc('info', 'info', 'var(--st-wait)', 'Infó', infoN ? `${infoN} infó` : 'még nincs', infoIn)}
       ${acc('hist', 'history', 'var(--muted)', 'Előzmény', `${x.versions.length} verzió · ${x.tests.length} teszt`, histIn)}
       <div class="rp-bot">
-        ${mine ? `<button type="button" class="rp-stop" data-a="tstop" style="--c:${TK_COLOR[mine.k]}"><span class="dot"></span>${mine.k === 'test' ? 'Teszt vége' : mine.k === 'kint' ? 'Javítás vége' : 'Óra leállítása'}<span class="t" data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></button>` : ''}
+        ${mine ? `<button type="button" class="rp-stop" data-a="tstop" style="--c:${TK_COLOR[mine.k]}"><span class="dot"></span>${'Régi óra leállítása'}<span class="t" data-since="${Date.parse(mine.from)}">${clockTxt(now - Date.parse(mine.from))}</span></button>` : ''}
         <div class="rp-acts two">${finished ? '' : `<button class="btn rp-ok" type="button" data-a="ok"><i data-lucide="check"></i>Minden tökéletes</button>`}<button class="btn" type="button" data-a="write"><i data-lucide="pencil-line"></i>Mi a teendő?</button></div>
       </div>`;
     icons();
@@ -2069,10 +2197,35 @@ async function renderPtProduct(id) {
   app.addEventListener('click', async (e) => {
     if (await pnoteClick(e, { set: (id) => { pnEdit = !!id; drawTable(); }, saved: (n) => { p = n; products = products.map((q) => (q.id === n.id ? n : q)); pnEdit = false; drawTable(); } })) return;
     if (await runBannerClick(e, (pid, n) => { products = products.map((q) => (q.id === pid ? n : q)); if (pid === p.id) p = n; drawTable(); if (cur) drawPanel(); })) return;
+    const pb = e.target.closest('[data-pt]');
+    if (pb) {
+      const a = pb.dataset.pt, live = testRun(p);
+      const go = async (op, msg) => { if (busy) return; busy = true; try { p = await guarded(() => api.ptOp(p.id, op)); products = products.map((q) => (q.id === p.id ? p : q)); endOpen = false; drawTable(); if (cur) drawPanel(); toast(msg); } catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; } };
+      if (a === 'start') return go({ type: 'run_start', rid: `web-${Date.now().toString(36)}`, src: 'web' }, 'Teszt indul: az idő megy.');
+      if (a === 'endopen') { endOpen = true; endFocus = true; endPrep = 0; return drawTable(); }
+      if (a === 'endcancel') { endOpen = false; return drawTable(); }
+      if (a === 'prep') { endPrep = Number(pb.dataset.v); $$('[data-pt="prep"]', app).forEach((x) => x.setAttribute('aria-pressed', String(x === pb))); return; }
+      if (a === 'rdel') { const r = (p.runs || []).find((x) => x.id === pb.dataset.id); if (!r || !confirm(`Törlöd a Teszt ${r.n}-t? (A pontjai a részeknél maradnak.)`)) return; return go({ type: 'run_delete', run: r.id }, `Teszt ${r.n} törölve.`); }
+      if (a === 'endsave' && live) {
+        const inp = $('#pteAt'), [h, m] = (inp.value || '').split(':').map(Number), from = Date.parse(live.from);
+        let at;
+        if (Number.isFinite(h) && Number.isFinite(m)) {
+          const day = ymdFmt.format(new Date(from)); let tt = budaTime(day, h, m); if (tt < from) tt = budaTime(addDays(day, 1), h, m);
+          if (tt > Date.now() + 60000) { toast('Ez az időpont még nem volt.'); return inp.focus(); }
+          at = new Date(Math.min(tt, Date.now())).toISOString();
+        }
+        const text = $('#pteText').value, n = text.split('\n').filter((x) => x.trim()).length;
+        return go({ type: 'run_end', at, prep: endPrep, text, part: $('#ptePart')?.value || null }, `Teszt ${live.n} vége${n ? ` · ${n} pont` : ' · minden tökéletes'}`);
+      }
+      return;
+    }
     const ps = e.target.closest('[data-ps]');
     if (ps) { if (busy) return; busy = true; try { p = await guarded(() => api.ptOp(p.id, { type: 'pstate', pstate: ps.dataset.ps })); products = products.map((q) => (q.id === p.id ? p : q)); drawTable(); toast(`${p.sku}: ${PSTATES[ps.dataset.ps].t}`); } catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; } return; }
     const r = e.target.closest('tr[data-part]'); if (r) open(r.dataset.part);
   });
+  const onEndForm = () => { endOpen = true; endFocus = true; endPrep = 0; store.del('pt-endform'); drawTable(); };
+  window.addEventListener('pt-endform', onEndForm);
+  app.addEventListener('keydown', (e) => { if (e.target.id === 'pteText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); app.querySelector('[data-pt="endsave"]')?.click(); } });
   app.addEventListener('keydown', (e) => { const r = e.target.closest('tr[data-part]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(r.dataset.part); } });
   scrim.addEventListener('click', close);
   panel.addEventListener('click', async (e) => {
@@ -2126,7 +2279,7 @@ async function renderPtProduct(id) {
   });
   const onKey = (e) => { if (e.key === 'Escape' && !panel.hidden) close(); };
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => { document.removeEventListener('keydown', onKey); panel.remove(); scrim.remove(); }, { once: true });
+  window.addEventListener('hashchange', () => { document.removeEventListener('keydown', onKey); window.removeEventListener('pt-endform', onEndForm); panel.remove(); scrim.remove(); }, { once: true });
   drawTable();
 }
 
