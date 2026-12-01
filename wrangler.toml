@@ -19,3 +19,10 @@ database_id = "a4de373c-36ac-4309-afc5-a1a44fae5c36"
 
 [observability]
 enabled = true
+
+# Próba-buildek (nem main ágak, "wrangler preview"): ugyanaz a D1, mert a
+# költözéskor az ágról is ugyanabba az adatbázisba másolunk.
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "bremat"
+database_id = "a4de373c-36ac-4309-afc5-a1a44fae5c36"
