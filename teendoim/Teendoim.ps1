@@ -2375,7 +2375,7 @@ function RtLoad {
   try {
     if (-not (Test-Path -LiteralPath $rtFile)) { return }
     $o = ConvertFrom-Json ([IO.File]::ReadAllText($rtFile, $utf8))
-    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; program = [string]$o.run.program; k = [string]$o.run.k; phn = [int]$o.run.phn; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
+    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; program = [string]$o.run.program; k = [string]$o.run.k; phn = [int]$o.run.phn; name = [string]$o.run.name; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
     $qs = @($o.q)
     $script:rt.q = @(foreach ($x in $qs) { if ($x -and $x.rid) { @{ op = [string]$x.op; folder = [string]$x.folder; rid = [string]$x.rid; at = [string]$x.at; prep = [int]$x.prep; text = [string]$x.text; program = [string]$x.program; k = [string]$x.k; est = $x.est } } })
     $script:rt.folder = [string]$o.folder; $script:rt.program = [string]$o.program
@@ -2436,16 +2436,17 @@ function RtAdopt($runs) {
     if ($hit) {
       $chg = $false
       if ($hit.n -and $r.n -ne [int]$hit.n) { $r.n = [int]$hit.n; $chg = $true }
+      if ($hit.name -and [string]$hit.name -ne $r.name) { $r.name = [string]$hit.name; $chg = $true }
       if ($hit.k -and [string]$hit.k -ne $r.k) { $r.k = [string]$hit.k; $r.phn = [int]$r.phn + 1; $chg = $true }
       if ($chg) { RtSave; RtPaint }
     } else {
       $n = $r.n; $script:rt.run = $null; RtSave; RtPaint
-      ShowNote ("Teszt $n lezárva (a telefonon)")
+      ShowNote ($(if ($r.name) { $r.name } else { "Teszt $n" }) + ' lezárva (a telefonon)')
     }
   } elseif ($runs.Count) {
     $hit = $runs | Sort-Object { if ([string]$_.folder -eq $script:rt.folder) { 0 } else { 1 } } | Select-Object -First 1
     try { $from = RtMs $hit.from } catch { return }
-    $script:rt.run = @{ folder = [string]$hit.folder; program = ''; from = [int64]$from; rid = [string]$hit.rid; n = [int]$hit.n; k = [string]$hit.k; phn = $(if ($hit.k) { 1 } else { 0 }) }
+    $script:rt.run = @{ folder = [string]$hit.folder; program = ''; from = [int64]$from; rid = [string]$hit.rid; n = [int]$hit.n; name = [string]$hit.name; k = [string]$hit.k; phn = $(if ($hit.k) { 1 } else { 0 }) }
     RtSave; RtPaint
     ShowNote ("Teszt $($hit.n) megy (a telefonról indítva) · " + (RtShort $hit.folder))
   }
@@ -2516,7 +2517,7 @@ function RtEnd {
   $r = $script:rt.run; if (-not $r) { return }
   $at = NowMs
   $min = [math]::Floor(($at - $r.from) / 60000)
-  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtLabel $r.folder $r.program) + ' · ' + (FmtDur ($at - $r.from))
+  $head = $(if ($r.name) { "$($r.name) vége" } elseif ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtLabel $r.folder $r.program) + ' · ' + (FmtDur ($at - $r.from))
   $res = RtEndDialog $head ([int]$r.phn -gt 0)
   if (-not $res) { return }
   $prog = $(if ($script:rt.folder -eq $r.folder -and $script:rt.program) { $script:rt.program } else { [string]$r.program })
@@ -2532,7 +2533,7 @@ function RtPaint {
   $r = $script:rt.run
   if ($r) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush '#5B3FD6'
-    $U.RtTitle.Text = '■  ' + $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
+    $U.RtTitle.Text = '■  ' + $(if ($r.name) { "$($r.name) vége" } elseif ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
     $U.RtSub.Text = (RtLabel $r.folder $r.program) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
     $U.RtTime.Text = FmtLive ((NowMs) - $r.from); $U.RtTime.Foreground = Brush '#FFFFFF'
     RtPhPaint
@@ -2595,7 +2596,7 @@ function RtPump {
     try { $data = ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result) } catch {}
     if ($st -eq 200) {
       $script:rt.q = @($script:rt.q | Where-Object { -not ($_.rid -eq $q.rid -and $_.op -eq $q.op) })
-      if ($q.op -eq 'start' -and $script:rt.run -and $script:rt.run.rid -eq $q.rid -and $data.data.n) { $script:rt.run.n = [int]$data.data.n }
+      if ($q.op -eq 'start' -and $script:rt.run -and $script:rt.run.rid -eq $q.rid -and $data.data.n) { $script:rt.run.n = [int]$data.data.n; $script:rt.run.name = [string]$data.data.name }
       $script:rtStatus = "elküldve $(Get-Date -Format 'HH:mm')"; RtSave; RtPaint
     } elseif ($st -eq 401) {
       $script:rtStatus = 'hibás belépési kód (menü → Munkanapló)'; $script:rtNext = $now + 300000; RtPaint
@@ -2629,6 +2630,7 @@ function RtPump {
   $o = [ordered]@{ action = 'pt_test'; code = $code; op = $q.op; folder = $q.folder; rid = $q.rid; at = $q.at }
   if ($q.op -eq 'end') { $o.prep = [int]$q.prep; $o.text = [string]$q.text; if ($q.program) { $o.program = [string]$q.program }; if ($q.est) { $o.est = $q.est } }
   if ($q.op -eq 'phase') { $o.k = [string]$q.k }
+  if ($q.op -eq 'start' -and $q.program) { $o.program = [string]$q.program }
   try {
     $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject $o -Depth 4 -Compress), [Text.Encoding]::UTF8, 'application/json')
     $script:rtReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); op = $q }
