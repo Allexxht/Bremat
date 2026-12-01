@@ -69,6 +69,16 @@ export const TKINDS = {
   fix: { t: 'Javítás', s: 'DTPS · V2, V3…' },
   rob: { t: 'Kint a robotnál', s: 'teszt, előmunka' },
 };
+/** A teszt szakaszai (kint, a Teendőimben vagy a telefonon egy koppintás vált); a DTPS-javítás magától ('dtps'). */
+export const PHASES = {
+  up: { t: 'Felrakás', s: 'a termék fel a robotra', c: '#7c8593' },
+  prep: { t: 'Előkészítés', s: 'köszörülés', c: '#b08a2e' },
+  rob: { t: 'Robot megy', s: 'program fut, figyelem', c: '#5b3fd6' },
+  pend: { t: 'Javítás', s: 'pendanton', c: '#a8400b' },
+  down: { t: 'Levétel', s: 'a termék le', c: '#3f4754' },
+};
+export const PHASE_DTPS = { t: 'Javítás (DTPS)', s: 'bent, magától', c: '#e8631c' };
+export const EST_KEYS = ['up', 'prep', 'pend', 'down'];
 export const kindOf = (e) => (e.k === 'kint' || e.k === 'test' ? 'rob' : TKINDS[e.k] ? e.k : 'prog');
 const MAX = { runs: 500, time: 4000, parts: 200, versions: 100, points: 300, tests: 300, notes: 500, products: 300, programs: 400 };
 
@@ -239,8 +249,28 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     p.runs ||= [];
     if (p.runs.length >= MAX.runs) p.runs.shift();
     const n = Math.max(0, ...p.runs.map((r) => r.n || 0)) + 1;
-    p.runs.push({ id: newId(), n, rid: str(op.rid, 64) || null, from: at, to: null, prep: 0, notes: [], ok: null, src: op.src === 'teendoim' ? 'teendoim' : 'web' });
+    p.runs.push({ id: newId(), n, rid: str(op.rid, 64) || null, from: at, to: null, prep: 0, notes: [], ok: null, src: op.src === 'teendoim' ? 'teendoim' : 'web',
+      phases: PHASES[op.k] ? [{ k: op.k, at }] : [] });
     if (pstateOf(src) === 'idle') { p.pstate = 'test'; p.pstate_at = ts; }
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'run_phase') {
+    // szakasz váltás a futó tesztben (Felrakás / Előkészítés / Robot megy / Javítás / Levétel)
+    if (!PHASES[op.k]) fail('Érvénytelen szakasz');
+    const r = (p.runs || []).find((x) => !x.to);
+    if (!r || (op.rid && r.rid && r.rid !== op.rid)) {
+      if (op.rid && (src.runs || []).some((x) => x.rid === op.rid && x.to)) return src;   // késve jött: a teszt már véget ért
+      fail('Nincs futó teszt');
+    }
+    let at = op.at != null ? atOf(op.at, now) : ts;
+    if (Date.parse(at) < Date.parse(r.from)) at = r.from;
+    const ph = (r.phases ||= []);
+    if (ph.some((x) => x.at === at && x.k === op.k)) return src;   // ismételt küldés
+    let i = ph.length; while (i > 0 && Date.parse(ph[i - 1].at) > Date.parse(at)) i--;
+    if (ph[i - 1]?.k === op.k) return src;   // már ez megy
+    ph.splice(i, 0, { k: op.k, at });
+    if (ph.length > 300) ph.splice(0, ph.length - 300);
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
@@ -252,6 +282,12 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     r.to = new Date(Math.min(Date.parse(at), Date.parse(r.from) + RUN_MAX)).toISOString();
     const prep = Math.round(Number(op.prep) || 0);
     r.prep = Math.max(0, Math.min(480, prep));
+    // ha kint nem nyomott szakaszt: a végén becsülte (perc)
+    if (op.est && typeof op.est === 'object' && !(r.phases || []).length) {
+      const est = {}; let any = false;
+      for (const k of EST_KEYS) { const m = Math.max(0, Math.min(480, Math.round(Number(op.est[k]) || 0))); est[k] = m; if (m) any = true; }
+      r.est = any ? est : null;
+    }
     // „Mi kell javítani?” – soronként egy pont; „RÉSZ: szöveg” a megnevezett részhez, a többi az alapértelmezetthez
     const lines = String(op.text ?? '').split(/\r?\n/).map((x) => str(x, 500)).filter(Boolean).slice(0, 60);
     let def = op.part ? p.parts.find((x) => x.id === op.part) : null;
@@ -411,25 +447,67 @@ function atOf(v, now) {
 /** A most futó teszt (Teszt N indul – még nincs vége). */
 export const testRun = (p) => (p.runs || []).find((r) => !r.to) || null;
 const runEnd = (r, now) => (r.to ? Date.parse(r.to) : Math.min(now, Date.parse(r.from) + RUN_MAX));
+/** Két szakasz átfedése (ms). */
+const ovl = (a, b, s, e) => Math.max(0, Math.min(b, e) - Math.max(a, s));
 /**
- * A tesztek idővel: a teszt ideje (indul → vége) = DTPS közben (javítás teszt közben) + előmunka + kint a robotnál.
- * [{ ...run, start, end, dur, dtps, fixIn, prep, rob, vers }] (ms), a régebbi elöl.
+ * A tesztek idővel: a teszt ideje (indul → vége) szakaszokra bontva.
+ *  - ha kint nyomott szakaszt: a szakaszok ideje, ebből levonva a közben a DTPS-ben töltött idő (→ dtps)
+ *  - ha a végén becsülte (est): a becsült percek, a maradék „Robot megy”
+ *  - régi tesztek: előmunka (prep) + DTPS + a maradék kint
+ * [{ ...run, start, end, dur, dtps, fixIn, prep (= felrakás+előkészítés+levétel), rob, pend, ph: {up,prep,rob,pend,down,dtps}, segs: [{k,s,e}], mode, vers }] (ms)
  */
 export function runStats(p, pc, now = Date.now()) {
   const pcs = pcEntries(p, pc);
   return (p.runs || []).map((r) => {
     const a = Date.parse(r.from), b = runEnd(r, now);
-    let dtps = 0, fixIn = 0; const vers = [];
+    let dtps = 0, fixIn = 0; const vers = [], iv = [];
     for (const e of pcs) {
-      const s = Date.parse(e.from), o = Math.max(0, Math.min(b, s + e.ms) - Math.max(a, s));
+      const s = Date.parse(e.from), o = ovl(a, b, s, s + e.ms);
       if (o <= 0) continue;
-      dtps += o;
+      dtps += o; iv.push([Math.max(a, s), Math.min(b, s + e.ms)]);
       if (e.k === 'fix') { fixIn += o; if (!vers.includes(e.v)) vers.push(e.v); }
     }
-    const dur = Math.max(0, b - a), prep = Math.min(Math.max(0, dur - dtps), (r.prep || 0) * 60000);
-    return { ...r, start: a, end: b, dur, dtps, fixIn, prep, rob: Math.max(0, dur - dtps - prep), vers };
+    iv.sort((x, y) => x[0] - y[0]);
+    const dur = Math.max(0, b - a), ph = { up: 0, prep: 0, rob: 0, pend: 0, down: 0, dtps }, segs = [];
+    // egy [s,e) szakasz feldarabolva: ami DTPS-ben telt, az 'dtps'
+    const cut = (k, s, e) => {
+      let t = s;
+      for (const [x, y] of iv) {
+        if (y <= t || x >= e) continue;
+        if (x > t) { segs.push({ k, s: t, e: x }); ph[k] += x - t; }
+        const yy = Math.min(y, e); segs.push({ k: 'dtps', s: Math.max(x, t), e: yy }); t = yy;
+      }
+      if (e > t) { segs.push({ k, s: t, e }); ph[k] += e - t; }
+    };
+    let mode = 'none';
+    const pl = (r.phases || []).filter((x) => PHASES[x.k]).map((x) => ({ k: x.k, at: Date.parse(x.at) })).sort((x, y) => x.at - y.at);
+    if (pl.length) {
+      mode = 'phases';
+      for (let i = 0; i < pl.length; i++) {
+        const s = i ? Math.min(b, Math.max(a, pl[i].at)) : a, e = i + 1 < pl.length ? Math.min(b, Math.max(a, pl[i + 1].at)) : b;
+        if (e > s) cut(pl[i].k, s, e);
+      }
+    } else {
+      let left = Math.max(0, dur - dtps);
+      if (r.est) {
+        mode = 'est';
+        for (const k of EST_KEYS) { const m = Math.min(left, (r.est[k] || 0) * 60000); ph[k] = m; left -= m; }
+      } else { const m = Math.min(left, (r.prep || 0) * 60000); ph.prep = m; left -= m; }
+      ph.rob = left;
+      // a sávhoz: előbb az előmunka, a végén a levétel, közte a robot a DTPS-sel
+      let t = a;
+      for (const k of ['up', 'prep']) if (ph[k]) { segs.push({ k, s: t, e: t + ph[k] }); t += ph[k]; }
+      const d0 = b - ph.down - ph.pend;
+      if (d0 > t) cut('rob', t, d0), (ph.rob = left);
+      if (ph.pend) segs.push({ k: 'pend', s: d0, e: d0 + ph.pend });
+      if (ph.down) segs.push({ k: 'down', s: b - ph.down, e: b });
+      ph.dtps = dtps;
+    }
+    return { ...r, start: a, end: b, dur, dtps, fixIn, prep: ph.up + ph.prep + ph.down, rob: ph.rob, pend: ph.pend, ph, segs, mode, vers };
   });
 }
+/** A futó teszt mostani szakasza (vagy null). */
+export const phaseNow = (r) => { const ph = r?.phases || []; return ph.length ? ph.reduce((x, y) => (Date.parse(y.at) >= Date.parse(x.at) ? y : x)) : null; };
 export const runningOf = (p) => (p.time || []).find((e) => e.ms === null) || null;
 /** A teszt-óra megáll, ha a részre teszteredmény jön. */
 function stopTest(p, part, now) {
@@ -460,7 +538,10 @@ export function pcEntries(p, pc) {
  * és a tesztek kinti ideje (part: null, k: 'rob', prep = ebből előmunka).
  */
 export function timeOf(p, pc, now = Date.now()) {
-  const runs = runStats(p, pc, now).map((r) => ({ id: `run-${r.id}`, part: null, k: 'rob', v: null, from: r.from, ms: r.rob + r.prep, prep: r.prep, run: r.n, src: 'run' }));
+  const runs = runStats(p, pc, now).flatMap((r) => [
+    { id: `run-${r.id}`, part: null, k: 'rob', v: null, from: r.from, ms: r.rob + r.prep, prep: r.prep, run: r.n, src: 'run' },
+    ...(r.pend ? [{ id: `runp-${r.id}`, part: null, k: 'fix', v: null, from: r.from, ms: r.pend, run: r.n, src: 'run' }] : []),
+  ]);
   return [...(p.time || []).map((e) => ({ ...e, k: kindOf(e) })), ...pcEntries(p, pc), ...runs];
 }
 

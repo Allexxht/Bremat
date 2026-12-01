@@ -570,6 +570,15 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
 - Amíg az éles deploy szünetel (Netlify keret), a Teendőim új kódja nem jut le Alex gépére: az irodai mérés
   a keret visszajöttével indul. A panel órái és a statisztika az előnézeten már mennek.
 
+### Teszt szakaszai (2026. december 1., Alex kérése)
+- Egy teszten belül: **Felrakás · Előkészítés (köszörülés) · Robot megy · Javítás (pendanton) · Levétel** (`PHASES` a `programteszt.js`-ben, a Teendőim `$RT_PH` ugyanez). A DTPS-ben töltött idő a teszt alatt magától „Javítás (DTPS)”, akármelyik szakasz megy.
+- `run_phase {rid, k, at}` → `run.phases[{k, at}]` (időrendbe szúrja, a késve jöttet a helyére; vége után jött → eldobja). `run_start` `k`-val is indulhat.
+- Ha kint nem nyomott semmit: a Teszt vége becslést kér (`run_end.est {up, prep, pend, down}` perc), a maradék „Robot megy”. Régi tesztek: `prep` = előmunka.
+- `runStats` → `ph {up, prep, rob, pend, down, dtps}`, `segs` (a sávhoz), `mode` ('phases' | 'est' | 'none'). Összesítésben a pendant-javítás a javításhoz, a többi a kinti időhöz.
+- **Gyorsaság** (Alex: „ne laggoljon”): a gomb lenyomásra (pointerdown / PreviewMouseLeftButtonDown) helyben átvált (`applyOp` a böngészőben, ~10 ms), a küldés a háttérben, sorban (`ptQ`, hálózati hibánál 5 mp múlva újra). A Teendőimben a sor a `dtps-teszt.json`-ban.
+- A gép általában Alexszel van kint (Teendőim sáv), ha nincs: telefonon a termék oldala, ott indítani is lehet. `pt_test op:'state'` → a futó tesztek; a Teendőim percenként (teszt nélkül 2 percenként, 10 perc tétlenség után nem) lekéri: a telefonon indított tesztet átveszi, a telefonon váltott szakaszt mutatja, a telefonon lezártat lezárja.
+- Makett: https://claude.ai/artifact/QA7kTysLxUxLN346jTtpdT
+
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).
   Küldetések, Beállítás-iskola, Éles feladat, Képernyő, Hibakereső, Gyorskérdések, Programrakó.

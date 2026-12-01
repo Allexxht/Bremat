@@ -558,14 +558,18 @@ $xaml = @'
           <!-- Robot teszt: Teszt indul / Teszt vége (a legutóbbi DTPS-termékre) -->
           <Border x:Name="RtBar" CornerRadius="12" Margin="0,10,0,0" Padding="12,8" Background="{{surface}}" Cursor="Hand" Visibility="Collapsed"
                   ToolTipService.InitialShowDelay="600">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <StackPanel>
-                <TextBlock x:Name="RtTitle" FontWeight="Bold" FontSize="14" Foreground="{{fg}}"/>
-                <TextBlock x:Name="RtSub" FontSize="12" Foreground="{{muted}}" TextTrimming="CharacterEllipsis"/>
-              </StackPanel>
-              <TextBlock x:Name="RtTime" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{{mono}}" FontSize="15" FontWeight="Bold" Foreground="{{fg}}"/>
-            </Grid>
+            <StackPanel>
+              <Grid x:Name="RtHead" Background="Transparent">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock x:Name="RtTitle" FontWeight="Bold" FontSize="14" Foreground="{{fg}}"/>
+                  <TextBlock x:Name="RtSub" FontSize="12" Foreground="{{muted}}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <TextBlock x:Name="RtTime" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{{mono}}" FontSize="15" FontWeight="Bold" Foreground="{{fg}}"/>
+              </Grid>
+              <!-- a teszt szakaszai: egy kattintás (lenyomáskor) vált -->
+              <WrapPanel x:Name="RtPh" Margin="0,8,0,0" Visibility="Collapsed" Cursor="Arrow"/>
+            </StackPanel>
           </Border>
 
           <!-- Új teendő -->
@@ -626,7 +630,7 @@ try { $win = [Windows.Markup.XamlReader]::Parse($xaml) } catch { Fail "A felüle
 $U = @{}
 foreach ($n in 'Tab', 'TabStop', 'TabRing', 'TabDot', 'Badge', 'BadgeText', 'TabTimer', 'TabTimerText', 'Chevron', 'Panel', 'Head', 'DateText',
                'PinBtn', 'PinIcon', 'MenuBtn', 'Focus', 'FocusDot', 'FocusLabel', 'RunList', 'Away', 'AwayTitle', 'AwaySub', 'AwayGo', 'AwayCount', 'AwayKeep', 'Count', 'TodayText', 'Body', 'FocusBody', 'Track', 'Fill', 'Cheer', 'InputBox', 'Input', 'Ph', 'AddBtn', 'Scroll', 'List',
-               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
+               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtHead', 'RtPh', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
 $script:renderedDay = ''
 $U.DayTrack.add_SizeChanged({ DayPaint })
 
@@ -2360,7 +2364,7 @@ function DtpsTimeInfo {
 # visszakérdez, és visszamenőleg indítja. Ha nincs net, a gombnyomás sorban vár (dtps-teszt.json).
 $rtFile = Join-Path $dir 'dtps-teszt.json'
 $script:rt = @{ run = $null; q = @(); folder = ''; program = '' }
-$script:rtReq = $null; $script:rtNext = [int64]0; $script:rtAwayFrom = $null; $script:rtStatus = ''
+$script:rtReq = $null; $script:rtNext = [int64]0; $script:rtAwayFrom = $null; $script:rtStatus = ''; $script:rtStateNext = [int64]((NowMs) + 15000)
 function RtSave {
   try {
     $o = [ordered]@{ run = $script:rt.run; q = @($script:rt.q); folder = $script:rt.folder; program = $script:rt.program }
@@ -2371,24 +2375,99 @@ function RtLoad {
   try {
     if (-not (Test-Path -LiteralPath $rtFile)) { return }
     $o = ConvertFrom-Json ([IO.File]::ReadAllText($rtFile, $utf8))
-    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
+    if ($o.run -and $o.run.rid) { $script:rt.run = @{ folder = [string]$o.run.folder; program = [string]$o.run.program; k = [string]$o.run.k; phn = [int]$o.run.phn; from = [int64]$o.run.from; rid = [string]$o.run.rid; n = $(if ($o.run.n) { [int]$o.run.n } else { $null }) } }
     $qs = @($o.q)
-    $script:rt.q = @(foreach ($x in $qs) { if ($x -and $x.rid) { @{ op = [string]$x.op; folder = [string]$x.folder; rid = [string]$x.rid; at = [string]$x.at; prep = [int]$x.prep; text = [string]$x.text; program = [string]$x.program } } })
+    $script:rt.q = @(foreach ($x in $qs) { if ($x -and $x.rid) { @{ op = [string]$x.op; folder = [string]$x.folder; rid = [string]$x.rid; at = [string]$x.at; prep = [int]$x.prep; text = [string]$x.text; program = [string]$x.program; k = [string]$x.k; est = $x.est } } })
     $script:rt.folder = [string]$o.folder; $script:rt.program = [string]$o.program
   } catch { NaploLog "Robot teszt betöltés: $_" }
 }
 RtLoad
 function RtIso($ms) { [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$ms).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [Globalization.CultureInfo]::InvariantCulture) }
 function RtShort($folder) { $f = [string]$folder; $i = $f.IndexOf(' - '); if ($i -gt 0) { $f.Substring(0, $i) } else { $f } }
+# A program neve röviden: R001_3100120 Eleje-1.rp4 → 3100120 Eleje-1
+function RtProg($p) { ([string]$p) -replace '^R\d{1,3}_', '' -replace '\.rp4$', '' }
+# Felirat: program (ha van) · termék
+function RtLabel($folder, $prog) { $p = RtProg $prog; if ($p) { $p + ' · ' + (RtShort $folder) } else { RtShort $folder } }
+# A teszt szakaszai (ugyanaz, mint a Központban: public/programteszt.js PHASES)
+$RT_PH = [ordered]@{
+  up = @{ t = 'Felrakás'; c = '#7C8593'; est = @(0, 5, 10, 15, 20) }
+  prep = @{ t = 'Előkészítés'; c = '#B08A2E'; est = @(0, 5, 10, 15, 30) }
+  rob = @{ t = 'Robot megy'; c = '#5B3FD6'; est = @() }
+  pend = @{ t = 'Javítás'; c = '#A8400B'; est = @(0, 5, 10, 15) }
+  down = @{ t = 'Levétel'; c = '#3F4754'; est = @(0, 5, 10, 15) }
+}
+$script:rtPhB = @{}
+function RtPhBuild {
+  if (-not $U.RtPh -or $script:rtPhB.Count) { return }
+  foreach ($k in $RT_PH.Keys) {
+    $b = New-Object Windows.Controls.Border; $b.CornerRadius = 8; $b.Padding = '10,6'; $b.Margin = '0,0,6,6'; $b.Cursor = 'Hand'; $b.Tag = $k
+    $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+    $dot = New-Object Windows.Controls.Border; $dot.Width = 9; $dot.Height = 9; $dot.CornerRadius = 3; $dot.Margin = '0,0,6,0'; $dot.VerticalAlignment = 'Center'; $dot.Background = Brush $RT_PH[$k].c
+    $tx = New-Object Windows.Controls.TextBlock; $tx.Text = $RT_PH[$k].t; $tx.FontWeight = 'Bold'; $tx.FontSize = 13
+    [void]$sp.Children.Add($dot); [void]$sp.Children.Add($tx); $b.Child = $sp
+    # lenyomáskor vált (nem felengedéskor), és a sáv „Teszt vége” kattintása nem kapja meg
+    $b.add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; RtPhase ([string]$s.Tag) })
+    $b.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true })
+    $script:rtPhB[$k] = @{ b = $b; tx = $tx }
+    [void]$U.RtPh.Children.Add($b)
+  }
+}
+function RtPhPaint {
+  if (-not $U.RtPh) { return }
+  $r = $script:rt.run
+  if (-not $r) { $U.RtPh.Visibility = 'Collapsed'; return }
+  RtPhBuild
+  $U.RtPh.Visibility = 'Visible'
+  foreach ($k in $RT_PH.Keys) {
+    $x = $script:rtPhB[$k]; if (-not $x) { continue }
+    if ($r.k -eq $k) { $x.b.Background = Brush '#FFFFFF'; $x.tx.Foreground = Brush '#5B3FD6' }
+    else { $x.b.Background = Brush '#2EFFFFFF'; $x.tx.Foreground = Brush '#FFFFFF' }
+  }
+}
+# ISO idő (vagy a PS 7 ConvertFrom-Json DateTime-ja) → ms
+function RtMs($v) { if ($v -is [datetime]) { [DateTimeOffset]::new($v.ToUniversalTime()).ToUnixTimeMilliseconds() } else { [DateTimeOffset]::Parse([string]$v, [Globalization.CultureInfo]::InvariantCulture).ToUnixTimeMilliseconds() } }
+# A Központ szerint most futó tesztek: a telefonon indított / váltott / lezárt teszt itt is látszik
+function RtAdopt($runs) {
+  if (@($script:rt.q).Count) { return }   # van még küldetlen: az a frissebb
+  $runs = @($runs | Where-Object { $_ -and $_.rid })
+  $r = $script:rt.run
+  if ($r) {
+    $hit = $runs | Where-Object { [string]$_.rid -eq $r.rid } | Select-Object -First 1
+    if ($hit) {
+      $chg = $false
+      if ($hit.n -and $r.n -ne [int]$hit.n) { $r.n = [int]$hit.n; $chg = $true }
+      if ($hit.k -and [string]$hit.k -ne $r.k) { $r.k = [string]$hit.k; $r.phn = [int]$r.phn + 1; $chg = $true }
+      if ($chg) { RtSave; RtPaint }
+    } else {
+      $n = $r.n; $script:rt.run = $null; RtSave; RtPaint
+      ShowNote ("Teszt $n lezárva (a telefonon)")
+    }
+  } elseif ($runs.Count) {
+    $hit = $runs | Sort-Object { if ([string]$_.folder -eq $script:rt.folder) { 0 } else { 1 } } | Select-Object -First 1
+    try { $from = RtMs $hit.from } catch { return }
+    $script:rt.run = @{ folder = [string]$hit.folder; program = ''; from = [int64]$from; rid = [string]$hit.rid; n = [int]$hit.n; k = [string]$hit.k; phn = $(if ($hit.k) { 1 } else { 0 }) }
+    RtSave; RtPaint
+    ShowNote ("Teszt $($hit.n) megy (a telefonról indítva) · " + (RtShort $hit.folder))
+  }
+}
+function RtPhase($k) {
+  $r = $script:rt.run
+  if (-not $r -or -not $RT_PH.Contains($k) -or $r.k -eq $k) { return }
+  $r.k = $k; $r.phn = [int]$r.phn + 1
+  RtPhPaint   # azonnal átvált; a küldés a háttérben (RtPump)
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'phase'; folder = $r.folder; rid = $r.rid; at = (RtIso (NowMs)); prep = 0; text = ''; program = ''; k = $k; est = $null })
+  $script:rtNext = 0; RtSave
+}
 function RtStart($folder, $fromMs) {
   if ($script:rt.run -or -not $folder) { return }
   $rid = [guid]::NewGuid().ToString('N')
-  $script:rt.run = @{ folder = [string]$folder; from = [int64]$fromMs; rid = $rid; n = $null }
-  $script:rt.q = @($script:rt.q) + @(@{ op = 'start'; folder = [string]$folder; rid = $rid; at = (RtIso $fromMs); prep = 0; text = ''; program = '' })
+  $prog = $(if ($script:rt.folder -eq [string]$folder) { [string]$script:rt.program } else { '' })
+  $script:rt.run = @{ folder = [string]$folder; program = $prog; from = [int64]$fromMs; rid = $rid; n = $null; k = ''; phn = 0 }
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'start'; folder = [string]$folder; rid = $rid; at = (RtIso $fromMs); prep = 0; text = ''; program = $prog })
   $script:rtNext = 0; RtSave; RtPaint
-  ShowNote ('Teszt indul: ' + (RtShort $folder) + '  ·  az idő megy')
+  ShowNote ('Teszt indul: ' + (RtLabel $folder $prog) + '  ·  az idő megy')
 }
-function RtEndDialog($head) {
+function RtEndDialog($head, $hasPh) {
   $d = New-Object Windows.Window
   $d.Title = 'Teendőim – Teszt vége'; $d.Width = 440; $d.SizeToContent = 'Height'; $d.WindowStartupLocation = 'CenterScreen'; $d.Topmost = $true; $d.ResizeMode = 'NoResize'
   $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '18'
@@ -2398,24 +2477,34 @@ function RtEndDialog($head) {
   [void]$sp.Children.Add($l)
   $tb = New-Object Windows.Controls.TextBox; $tb.AcceptsReturn = $true; $tb.TextWrapping = 'Wrap'; $tb.Height = 130; $tb.FontSize = 14; $tb.VerticalScrollBarVisibility = 'Auto'; $tb.Padding = '6'
   [void]$sp.Children.Add($tb)
-  $pl = New-Object Windows.Controls.TextBlock; $pl.Text = 'Előmunka (a termék előkészítése, felrakás):'; $pl.Margin = '0,12,0,6'; $pl.FontSize = 13; [void]$sp.Children.Add($pl)
-  $wp = New-Object Windows.Controls.WrapPanel; $radios = @()
-  foreach ($m in 0, 15, 30, 45, 60) {
-    $rb = New-Object Windows.Controls.RadioButton; $rb.Content = "$m perc"; $rb.Tag = $m; $rb.GroupName = 'rtprep'; $rb.Margin = '0,0,14,0'; $rb.FontSize = 13
-    if ($m -eq 0) { $rb.IsChecked = $true }
-    [void]$wp.Children.Add($rb); $radios += $rb
+  $groups = @{}
+  if ($hasPh) {
+    $pl = New-Object Windows.Controls.TextBlock; $pl.Text = '✓ Szakaszok rögzítve'; $pl.Margin = '0,12,0,0'; $pl.FontSize = 13; $pl.FontWeight = 'Bold'; $pl.Foreground = Brush '#1F9D55'; [void]$sp.Children.Add($pl)
+  } else {
+    $pl = New-Object Windows.Controls.TextBlock; $pl.Text = 'Kint nem nyomtál szakaszt. Mennyi ment el rájuk nagyjából? (a maradék: Robot megy)'; $pl.TextWrapping = 'Wrap'; $pl.Margin = '0,12,0,6'; $pl.FontSize = 13; [void]$sp.Children.Add($pl)
+    foreach ($k in 'up', 'prep', 'pend', 'down') {
+      $row = New-Object Windows.Controls.WrapPanel; $row.Margin = '0,2,0,2'
+      $lb = New-Object Windows.Controls.TextBlock; $lb.Text = $RT_PH[$k].t; $lb.Width = 92; $lb.FontSize = 13; $lb.FontWeight = 'SemiBold'; $lb.VerticalAlignment = 'Center'; [void]$row.Children.Add($lb)
+      $radios = @()
+      foreach ($m in $RT_PH[$k].est) {
+        $rb = New-Object Windows.Controls.RadioButton; $rb.Content = $(if ($m) { "$m p" } else { '0' }); $rb.Tag = $m; $rb.GroupName = "rt$k"; $rb.Margin = '0,0,12,0'; $rb.FontSize = 13; $rb.VerticalAlignment = 'Center'
+        if ($m -eq 0) { $rb.IsChecked = $true }
+        [void]$row.Children.Add($rb); $radios += $rb
+      }
+      $groups[$k] = $radios; [void]$sp.Children.Add($row)
+    }
   }
-  [void]$sp.Children.Add($wp)
   $bp = New-Object Windows.Controls.StackPanel; $bp.Orientation = 'Horizontal'; $bp.HorizontalAlignment = 'Right'; $bp.Margin = '0,16,0,0'
   $cancel = New-Object Windows.Controls.Button; $cancel.Content = 'Mégse (megy tovább)'; $cancel.Padding = '12,6'; $cancel.Margin = '0,0,8,0'; $cancel.IsCancel = $true
   $save = New-Object Windows.Controls.Button; $save.Content = 'Mentés – teszt vége'; $save.Padding = '12,6'; $save.FontWeight = 'Bold'
   [void]$bp.Children.Add($cancel); [void]$bp.Children.Add($save); [void]$sp.Children.Add($bp)
   $d.Content = $sp
-  $d.Tag = @{ tb = $tb; radios = $radios; res = $null }
+  $d.Tag = @{ tb = $tb; groups = $groups; res = $null }
   $save.add_Click({ param($s, $e)
     $w = [Windows.Window]::GetWindow($s); $st = $w.Tag
-    $pm = 0; foreach ($r in $st.radios) { if ($r.IsChecked) { $pm = [int]$r.Tag } }
-    $st.res = @{ text = [string]$st.tb.Text; prep = $pm }
+    $est = $null
+    if ($st.groups.Count) { $est = @{}; foreach ($k in $st.groups.Keys) { $est[$k] = 0; foreach ($r in $st.groups[$k]) { if ($r.IsChecked) { $est[$k] = [int]$r.Tag } } } }
+    $st.res = @{ text = [string]$st.tb.Text; prep = 0; est = $est }
     $w.DialogResult = $true
   })
   $d.add_ContentRendered({ param($s, $e) [void]$s.Tag.tb.Focus() })
@@ -2427,11 +2516,11 @@ function RtEnd {
   $r = $script:rt.run; if (-not $r) { return }
   $at = NowMs
   $min = [math]::Floor(($at - $r.from) / 60000)
-  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtShort $r.folder) + ' · ' + (FmtDur ($at - $r.from))
-  $res = RtEndDialog $head
+  $head = $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }) + ' · ' + (RtLabel $r.folder $r.program) + ' · ' + (FmtDur ($at - $r.from))
+  $res = RtEndDialog $head ([int]$r.phn -gt 0)
   if (-not $res) { return }
-  $prog = $(if ($script:rt.folder -eq $r.folder) { $script:rt.program } else { '' })
-  $script:rt.q = @($script:rt.q) + @(@{ op = 'end'; folder = $r.folder; rid = $r.rid; at = (RtIso $at); prep = [int]$res.prep; text = [string]$res.text; program = [string]$prog })
+  $prog = $(if ($script:rt.folder -eq $r.folder -and $script:rt.program) { $script:rt.program } else { [string]$r.program })
+  $script:rt.q = @($script:rt.q) + @(@{ op = 'end'; folder = $r.folder; rid = $r.rid; at = (RtIso $at); prep = [int]$res.prep; text = [string]$res.text; program = [string]$prog; k = ''; est = $res.est })
   $script:rt.run = $null
   $script:rtNext = 0; RtSave; RtPaint
   $n = @(([string]$res.text) -split "`r?`n" | Where-Object { $_.Trim() }).Count
@@ -2444,14 +2533,15 @@ function RtPaint {
   if ($r) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush '#5B3FD6'
     $U.RtTitle.Text = '■  ' + $(if ($r.n) { "Teszt $($r.n) vége" } else { 'Teszt vége' }); $U.RtTitle.Foreground = Brush '#FFFFFF'
-    $U.RtSub.Text = (RtShort $r.folder) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
+    $U.RtSub.Text = (RtLabel $r.folder $r.program) + ' · indult ' + [DateTimeOffset]::FromUnixTimeMilliseconds($r.from).LocalDateTime.ToString('HH:mm'); $U.RtSub.Foreground = Brush '#E6E0FF'
     $U.RtTime.Text = FmtLive ((NowMs) - $r.from); $U.RtTime.Foreground = Brush '#FFFFFF'
+    RtPhPaint
   } elseif ($script:rt.folder) {
     $U.RtBar.Visibility = 'Visible'; $U.RtBar.Background = Brush $C.surface
     $U.RtTitle.Text = '▶  Teszt indul'; $U.RtTitle.Foreground = Brush $C.fg
-    $U.RtSub.Text = (RtShort $script:rt.folder) + ' · az utolsó DTPS-program terméke (jobb klikk: másik)'; $U.RtSub.Foreground = Brush $C.muted
-    $U.RtTime.Text = ''
-  } else { $U.RtBar.Visibility = 'Collapsed' }
+    $U.RtSub.Text = (RtLabel $script:rt.folder $script:rt.program) + ' · utoljára nyitva a DTPS-ben (jobb klikk: másik)'; $U.RtSub.Foreground = Brush $C.muted
+    $U.RtTime.Text = ''; RtPhPaint
+  } else { $U.RtBar.Visibility = 'Collapsed'; RtPhPaint }
   $U.RtBar.ToolTip = $(if ($script:rtStatus) { "Robot teszt: $script:rtStatus" } else { $null })
 }
 function RtMenu {
@@ -2484,7 +2574,7 @@ function RtPump {
       if ($cur -and $cur.last -le $from + 10000 -and $from - $cur.last -lt 600000) {
         $hm = [DateTimeOffset]::FromUnixTimeMilliseconds($from).LocalDateTime.ToString('HH:mm')
         $script:modal = $true
-        try { $ans = [System.Windows.MessageBox]::Show($win, ("Teszteltél a robotnál?`n`nHa igen, a teszt $hm-tól indul ($(RtShort $cur.folder)), és most megy tovább. A végén nyomd meg: Teszt vége."), 'Teendőim – Robot teszt', 'YesNo') } finally { $script:modal = $false }
+        try { $ans = [System.Windows.MessageBox]::Show($win, ("Teszteltél a robotnál?`n`nHa igen, a teszt $hm-tól indul ($(RtLabel $cur.folder $cur.program)), és most megy tovább. A végén nyomd meg: Teszt vége."), 'Teendőim – Robot teszt', 'YesNo') } finally { $script:modal = $false }
         if ($ans -eq 'Yes') { RtStart $cur.folder $from }
       }
     }
@@ -2493,6 +2583,13 @@ function RtPump {
   if ($script:rtReq) {
     if (-not $script:rtReq.task.IsCompleted) { return }
     $q = $script:rtReq.op; $tk = $script:rtReq.task; $script:rtReq = $null
+    if ($q.op -eq 'state') {
+      if (-not $tk.IsFaulted -and -not $tk.IsCanceled -and [int]$tk.Result.StatusCode -eq 200) {
+        $data = $null; try { $data = ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result) } catch {}
+        if ($data -and $data.data) { RtAdopt $data.data.runs }
+      }
+      return
+    }
     if ($tk.IsFaulted -or $tk.IsCanceled) { $script:rtStatus = 'nincs kapcsolat, később küldöm'; $script:rtNext = $now + 30000; RtPaint; return }
     $st = [int]$tk.Result.StatusCode; $data = $null
     try { $data = ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result) } catch {}
@@ -2512,18 +2609,32 @@ function RtPump {
     } else { $script:rtStatus = "a Központ most nem érhető el ($st)"; $script:rtNext = $now + 60000; RtPaint }
     return
   }
+  # percenként (teszt nélkül 2 percenként) megnézi, mi fut a Központban – ha nem vagy távol
+  if (-not @($script:rt.q).Count -and $script:nHttp -and $now -ge $script:rtStateNext) {
+    $script:rtStateNext = $now + $(if ($script:rt.run) { 60000 } else { 120000 })
+    $idle = 0; try { if ($script:idleOk) { $idle = [TeendoimIdle]::IdleMs() } } catch {}
+    $code = NaploCode
+    if ($idle -lt 600000 -and $code) {
+      try {
+        $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject ([ordered]@{ action = 'pt_test'; code = $code; op = 'state' }) -Compress), [Text.Encoding]::UTF8, 'application/json')
+        $script:rtReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); op = @{ op = 'state'; rid = '' } }
+      } catch {}
+    }
+    return
+  }
   if (-not @($script:rt.q).Count -or $now -lt $script:rtNext -or -not $script:nHttp) { return }
   $code = NaploCode
   if (-not $code) { $script:rtStatus = 'nincs belépési kód (menü → Munkanapló)'; $script:rtNext = $now + 60000; return }
   $q = @($script:rt.q)[0]
   $o = [ordered]@{ action = 'pt_test'; code = $code; op = $q.op; folder = $q.folder; rid = $q.rid; at = $q.at }
-  if ($q.op -eq 'end') { $o.prep = [int]$q.prep; $o.text = [string]$q.text; if ($q.program) { $o.program = [string]$q.program } }
+  if ($q.op -eq 'end') { $o.prep = [int]$q.prep; $o.text = [string]$q.text; if ($q.program) { $o.program = [string]$q.program }; if ($q.est) { $o.est = $q.est } }
+  if ($q.op -eq 'phase') { $o.k = [string]$q.k }
   try {
     $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject $o -Depth 4 -Compress), [Text.Encoding]::UTF8, 'application/json')
     $script:rtReq = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); op = $q }
   } catch { $script:rtStatus = "nem sikerült elküldeni: $($_.Exception.Message)"; $script:rtNext = $now + 60000 }
 }
-$U.RtBar.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; RtClick })
+$U.RtHead.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; RtClick })
 $U.RtBar.add_MouseRightButtonUp({ param($s, $e) $e.Handled = $true; RtMenu })
 RtPaint
 
