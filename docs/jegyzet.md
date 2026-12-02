@@ -338,6 +338,9 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   ikon-gombbal, „pop” beúszás, forgó fénykeret a kártyákon (`::after`, `--su-ang`). Ikonok: Material
   Symbols Rounded (`<span class="ms">név</span>`). A helyi oldalon az `ic()` adja; a `data-i` a régi
   Lucide-név, és ha a betűkészlet nem tölt be (nincs net), visszavált a helyi Lucide-ra. Az elrendezés nem változott.
+- **Központ aloldalai** (Robot programok, Ötletek, Projektek, Beállítások; 2026. dec. 2.): `html.sg-on` (a `route()` teszi
+  rá, ha nem a kezdőlap) – a kezdőlap színei, `.sg-aura` háttérfoltok, selyem-canvas áll, BREMAT logó a fejlécben.
+  Az `icons()` a `<i data-lucide>` ikonokat `LMSYM` szerint Material Symbols-ra cseréli (`.ms.lc`); ami nincs benne, Lucide marad.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
