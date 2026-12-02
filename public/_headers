@@ -1,4 +1,4 @@
-# Cloudflare fejlécek (a netlify.toml [[headers]] megfelelője).
+# Cloudflare fejlécek (a Worker statikus fájljaira).
 /*
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY

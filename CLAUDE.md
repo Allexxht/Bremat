@@ -13,7 +13,7 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
   - `/arceye/` – ARC-EYE edző (szenzorbeállítás-gyakorló, önálló oldal, adat csak a böngészőben).
   - `/naplo/` – Alex munkanaplója (Teendőim állapot, napi idősáv). Szándékosan külön a Valk laptól.
 - **Semmi köze az AndonWork-höz** (`Allexxht/astro-platform-starter`): nem osztunk meg vele
-  kódot, táblát, Supabase-t, Netlify oldalt, és nem hivatkozunk rá.
+  kódot, táblát, Supabase-t, oldalt, és nem hivatkozunk rá.
 - **Nincs Supabase, nincs új külső szolgáltatás kérés nélkül.** Az adatok a Cloudflare D1-ben
   (`bremat`, tábla `blobs`, ns: `km-checks`, `naplo`, `kozpont`).
 - A Teendőim (PowerShell asztali program) forrása: `teendoim/` (2026. november 11. óta a repóban).
@@ -26,7 +26,8 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
 ## Fájlok
 - `public/tasks.js` – a feladatok katalógusa (böngésző és szerver is ezt tölti).
 - `public/valk/index.html`, `public/naplo/index.html`, `public/index.html` – egyfájlos felületek, vanilla JS, nincs build.
-- `netlify/functions/{km,naplo,kozpont}.mjs` – vékony réteg; a logika a `lib/*-core.mjs`-ben (tárolófüggetlen, `memoryStore()` a tesztekhez).
+- `worker/index.mjs` (Cloudflare Worker, `wrangler.toml`) – vékony réteg az `/api/km|naplo|kozpont`-hoz; a logika a
+  `lib/*-core.mjs`-ben (tárolófüggetlen: `lib/d1-store.mjs` élesben, `memoryStore()` a tesztekhez).
 - `tests/*.test.mjs` – `npm test` (a `package.json` sorolja fel a fájlokat).
 
 ## Szabályok, amiket ne szegj meg
@@ -42,7 +43,7 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
 
 ## Munkamódszer
 - **Előbb terv, Alex jóváhagyja. A `main`-re soha nem pusholunk és nem merge-elünk**
-  (2026. november 5. óta): külön ág + PR, a merge Alexé. Minden `main`-push éles deploy és keretet fogyaszt.
+  (2026. november 5. óta): külön ág + PR, a merge Alexé. Minden `main`-push éles deploy (Cloudflare, ingyenes).
 - Magyarul magyarázz, de a menü- és beállításneveket angolul írd.
 - Módosítás után: `npm test`, majd demó módban (`/valk/?demo`, `/naplo/?demo`, `/?demo`)
   végigkattintani, telefon-szélességen is. A teljes lista: `docs/jegyzet.md` → Munkamódszer.
