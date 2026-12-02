@@ -596,3 +596,32 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   A Központ kezdőlapjának „ARC-EYE edző” szigete ugyanebből olvassa a szintet és a kész küldetéseket.
 - Szándékosan sötét: az ARC-EYE vezérlőképernyőjét utánozza. A Központ menüjében is ott van.
 - A kézikönyvből csak fejezet/gyakorlat hivatkozás és rövid, egyszerűsített példakód-sorok vannak benne (a repó nyilvános).
+
+## Cloudflare költözés (2026. december 1., Alex kérése)
+
+Ok: a Netlify Free keret (egy éles deploy 15 kredit) kevés. Cél: Cloudflare Worker
+(ingyenes, nincs deploy-keret), adat D1-ben. Bankkártya nem kell (R2-höz kellene).
+
+- Worker neve `brematkozpont`, cím: `https://brematkozpont.alexbremat.workers.dev`.
+  GitHub-ról épül (Cloudflare Workers Builds, a `main` minden pusha deploy, de **ingyen**).
+- `wrangler.toml`: `public/` statikus fájlok + `worker/index.mjs` az `/api/*`-hoz, D1 kötés `DB`.
+- `lib/d1-store.mjs`: ugyanaz a tároló-felület, mint a Blobs adapteré és a `memoryStore()`-é.
+  Egy tábla (`blobs`: ns, k, v, etag); a régi Blobs tárolónév az `ns`. A tábla magától létrejön.
+- Fejlécek: `public/_headers` (a `netlify.toml` megfelelője; a Netlify is olvassa, nem zavar).
+- Titkok a Cloudflare felületen: `KM_ACCESS_CODE`, `NAPLO_ACCESS_CODE` (Worker → Settings →
+  Variables and Secrets, típus Secret).
+- **Ideiglenes** adatmásolás: Netlify `/api/export` (csak olvas, kód kell) → Cloudflare
+  `/koltozes/` lap → `/api/koltozes`. Tárolónként lapoz (Free: 50 D1 lekérdezés / kérés),
+  az első lapnál az adott tárolót a D1-ben kiüríti → megismételhető, a végén pontos tükör.
+  Csak `bremat-stuff.netlify.app` (és előnézetei) lehet forrás.
+- Menet: 1. PR (Worker + export) merge → Cloudflare él, Netlify marad a fő. Másolás, próba.
+  2. PR: Teendőim / helyi Központ URL → Cloudflare (önfrissítéssel megy ki a Netlifyről),
+  utolsó másolás. Pár nap után Netlify le (bremat-stuff, brematkarbantartas), export/koltozes törölhető.
+- Teszt: `tests/d1-store.test.mjs` (a D1 helyett Node SQLite).
+- 2026-12-01: 1. PR (#24) merge-elve, első másolás kész (km-checks 12, naplo 86, kozpont 14).
+  2. PR: a Teendőim, a helyi Központ és az OLVASS fájlok a Cloudflare címre mutatnak
+  (`frissites` újragenerálva). A váltás a Netlify `frissites/`-én át ér el a gépre, ezért
+  ennek a PR-nek a merge-e még egy Netlify deploy. Utána azonnal újra másolás a `/koltozes/`-en.
+- 2026-12-02: KÉSZ. Alex kikapcsolta a Netlifyt; a Netlify fájlok (`netlify/`, `netlify.toml`,
+  `@netlify/blobs`), az export és a `/koltozes/` másoló kikerült a repóból. Ha mégis kellene a régi
+  adat: a Netlify Blobs a (kikapcsolt) bremat-stuff oldalon még megvan, amíg az oldalt nem törlik.

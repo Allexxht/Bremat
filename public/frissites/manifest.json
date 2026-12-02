@@ -1,11 +1,11 @@
 {
-  "version": "8a740f095cb5",
+  "version": "95fe4eab9eca",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
-      "sha256": "556f2df3575d7e4dd9deea53303b823286b31319c2d86f163b37caf264c738bd",
-      "size": 180337,
-      "u": "f/556f2df3575d7e4dd9deea53303b823286b31319c2d86f163b37caf264c738bd"
+      "sha256": "11808dadddc82da1b6f86f8a14dee62612c7f0204d83a6cf78089c13a51b9d70",
+      "size": 180388,
+      "u": "f/11808dadddc82da1b6f86f8a14dee62612c7f0204d83a6cf78089c13a51b9d70"
     },
     {
       "p": "Teendoim/Teendoim.bat",
@@ -15,15 +15,15 @@
     },
     {
       "p": "Teendoim/OLVASS.txt",
-      "sha256": "42fce61966a286ba97e0b3f3b5034911be216b3efb0c7c47fffa547b303fb148",
-      "size": 7317,
-      "u": "f/42fce61966a286ba97e0b3f3b5034911be216b3efb0c7c47fffa547b303fb148"
+      "sha256": "475a9e7d81e3e2d8bd24b3c5c5567ca75abc7d19267e2c62553867d0161832af",
+      "size": 7341,
+      "u": "f/475a9e7d81e3e2d8bd24b3c5c5567ca75abc7d19267e2c62553867d0161832af"
     },
     {
       "p": "BrematKozpont/Kozpont.ps1",
-      "sha256": "b71e814f9f4971622f4e6a9ba7647b9c798ebbd6c8dafa4f6755d32765780b3f",
-      "size": 25222,
-      "u": "f/b71e814f9f4971622f4e6a9ba7647b9c798ebbd6c8dafa4f6755d32765780b3f"
+      "sha256": "f0118d940aafa7fc637f0d1954ae8cd3b271678fc86c67d9c854563c3d1a6e64",
+      "size": 25234,
+      "u": "f/f0118d940aafa7fc637f0d1954ae8cd3b271678fc86c67d9c854563c3d1a6e64"
     },
     {
       "p": "BrematKozpont/Kozpont.bat",
@@ -33,15 +33,15 @@
     },
     {
       "p": "BrematKozpont/OLVASS.txt",
-      "sha256": "875e8e064e24d5ab861f4fe37e612fa8a795f4e53e39161fea43fb6c836cf5c0",
-      "size": 5183,
-      "u": "f/875e8e064e24d5ab861f4fe37e612fa8a795f4e53e39161fea43fb6c836cf5c0"
+      "sha256": "b33f7e6f712700a24d8446841e369ed7cfeb1de96ad02fe7b47512cfb4e99682",
+      "size": 5195,
+      "u": "f/b33f7e6f712700a24d8446841e369ed7cfeb1de96ad02fe7b47512cfb4e99682"
     },
     {
       "p": "BrematKozpont/web/index.html",
-      "sha256": "e85512553517be7ad9f6924c88e3c5467cd8aa0e33819773efc006cb4fc4bd47",
-      "size": 111839,
-      "u": "f/e85512553517be7ad9f6924c88e3c5467cd8aa0e33819773efc006cb4fc4bd47"
+      "sha256": "197f602dd6c17ee2bfd956df43696ad32dbb60170fd109ea0931f3fc7246a1c4",
+      "size": 111851,
+      "u": "f/197f602dd6c17ee2bfd956df43696ad32dbb60170fd109ea0931f3fc7246a1c4"
     },
     {
       "p": "BrematKozpont/web/dtps.html",
