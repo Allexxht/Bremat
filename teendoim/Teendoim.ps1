@@ -513,6 +513,10 @@ $xaml = @'
               <TextBlock x:Name="DayInfo" Foreground="{{muted}}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DayTo" Foreground="{{muted}}" FontSize="11" HorizontalAlignment="Right"/>
             </Grid>
+            <!-- Automatikus napló: mit mér most magától (ha nem fut óra) -->
+            <Border x:Name="AutoNowBox" CornerRadius="8" Margin="0,8,0,0" Padding="10,5" Background="{{line}}" Visibility="Collapsed">
+              <TextBlock x:Name="AutoNow" Foreground="{{fg}}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+            </Border>
           </StackPanel>
 
           <!-- „Most” kártya: a futó teendő és az órája -->
@@ -646,7 +650,7 @@ try { $win = [Windows.Markup.XamlReader]::Parse($xaml) } catch { Fail "A felüle
 $U = @{}
 foreach ($n in 'Tab', 'TabStop', 'TabRing', 'TabDot', 'Badge', 'BadgeText', 'TabTimer', 'TabTimerText', 'Chevron', 'Panel', 'Head', 'DateText',
                'PinBtn', 'PinIcon', 'MenuBtn', 'Focus', 'FocusDot', 'FocusLabel', 'RunList', 'Away', 'AwayTitle', 'AwaySub', 'AwayGo', 'AwayCount', 'AwayKeep', 'AwayWhereBox', 'AwayWhereHint', 'AwayWhere', 'Count', 'TodayText', 'Body', 'FocusBody', 'Track', 'Fill', 'Cheer', 'InputBox', 'Input', 'Ph', 'AddBtn', 'Scroll', 'List',
-               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtHead', 'RtPh', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
+               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtHead', 'RtPh', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo', 'AutoNowBox', 'AutoNow') { $U[$n] = $win.FindName($n) }
 $script:renderedDay = ''
 $U.DayTrack.add_SizeChanged({ DayPaint })
 
@@ -1281,6 +1285,7 @@ function RenderRun {
       $U.TabTimer.Visibility = 'Visible'; $U.TabTimerText.Text = '❚❚  szünet'
       $U.TabTimer.Background = Brush $C.star; $U.TabTimerText.Foreground = Brush '#1C1F24'
     } else { $U.TabTimer.Visibility = 'Collapsed' }
+    try { AutoShow } catch {}
     $U.TabStop.Visibility = 'Collapsed'
     $U.TabDot.Fill = Brush '#6B7280'
     if ($script:focusOn) {
@@ -1484,7 +1489,7 @@ function Tick {
   try { UpdPump } catch { UpdLog "$_" }
   try { DtpsPump } catch { NaploLog "DTPS: $_" }
   try { DtpsTimePump } catch { NaploLog "DTPS idő: $_" }
-  try { AutoPump } catch { NaploLog "Automatikus napló: $_" }
+  try { AutoPump; $script:au.err = '' } catch { $script:au.err = "$_"; NaploLog "Automatikus napló: $_" }
   try { RtPump } catch { NaploLog "Robot teszt: $_" }
 }
 
@@ -2386,7 +2391,7 @@ function DtpsTimeInfo {
 # Ha 5 percnél tovább nem voltál a gépnél: az idő „Gép nélkül” (munka; szünetidőben Szünet), és visszatéréskor
 # egy kattintással megmondhatod, hol voltál (Robotnál / Műhely / Megbeszélés / Szünet / Nem dolgoztam).
 # Robot teszt közben (óra nélkül) a teszt ideje „Robot teszt · program”. Online csak a név megy, képernyőkép nem.
-$script:au = @{ next = [int64]0; seg = $null; label = ''; cand = ''; candAt = [int64]0; lastAct = [int64]0; saved = [int64]0; goneSegs = @(); desc = @{} }
+$script:au = @{ err = ''; next = [int64]0; seg = $null; label = ''; cand = ''; candAt = [int64]0; lastAct = [int64]0; saved = [int64]0; goneSegs = @(); desc = @{} }
 function AutoCut($t, $n = 50) { $t = (([string]$t) -replace '\S+@\S+\.\S+', '' -replace '\s+', ' ').Trim([char[]]' -|'); if ($t.Length -gt $n) { $t.Substring(0, $n - 1) + '…' } else { $t } }
 # A cím végéről levágja a program nevét: „ajánlat.xlsx - Excel” → „ajánlat.xlsx”
 function AutoStrip($t, $app) { (([string]$t) -replace ('\s+[-–—]\s+[^-–—]*(' + $app + ')[^-–—]*$'), '').Trim() }
@@ -2488,7 +2493,7 @@ function AutoPump {
   # fut egy óra: az idősávba az kerül
   if ($runs.Count) { AutoClose; $a.lastAct = $now; return }
   # nem nyúlsz a géphez: a szakasz az utolsó mozdulatnál áll (5 percen belül visszajössz → folytatódik)
-  if ($idle -ge 120000) { return }
+  if ($idle -ge 120000) { AutoShow; return }
   $a.lastAct = $act
   # visszajöttél: ha 5 percnél tovább nem voltál itt (ugyanazon a napon), megkérdezi, hol voltál.
   # Ha egy megállított óra miatt már kérdez (lásd ShowAway), az intézi.
@@ -2501,6 +2506,32 @@ function AutoPump {
   if ($fp -gt 0 -and $fp -ne $PID) { $lab = AutoLabel $fp }
   if (-not $lab) { $lab = $(if ($a.label) { $a.label } else { 'Általános munka' }) }
   AutoStep $lab $act
+  AutoShow
+}
+# Látszik, mit mér most magától: a kártyán a nap csíkja alatt, összecsukva a fülön (Alex, 2026. dec. 2.)
+function AutoShow {
+  $x = $script:au.seg
+  $idle = $(if ($script:idleOk) { [TeendoimIdle]::IdleMs() } else { 0 })
+  $on = $script:set.auto -and $x -and -not @(RunningAll).Count -and -not $script:away.Count
+  if ($on) {
+    $nm = [string]$script:au.label
+    $U.AutoNow.Text = $(if ($idle -ge 120000) { 'Magától mérem (most nem vagy a gépnél): ' } else { 'Magától mérem: ' }) + $nm + '  ·  ' + (FmtDur ([int64]$x.end - [int64]$x.start))
+    $U.AutoNow.ToolTip = 'Az elöl lévő ablakot nézi (amibe utoljára kattintottál). Ha egy teendő órája fut, az számít.'
+    $U.AutoNowBox.Visibility = 'Visible'
+    $U.TabTimer.Visibility = 'Visible'; $app = @($nm -split ' · ')[0]; $U.TabTimerText.Text = AutoCut $app 16
+    $U.TabTimer.Background = Brush $C.line; $U.TabTimerText.Foreground = Brush $C.fg
+  } else {
+    $U.AutoNowBox.Visibility = 'Collapsed'
+    if (-not @(RunningAll).Count -and -not $script:away.Count) { $U.TabTimer.Visibility = 'Collapsed' }
+  }
+}
+function AutoInfo {
+  if (-not $script:set.auto) { return 'Automatikus napló: kikapcsolva' }
+  if (-not $script:fgOk -or -not $script:idleOk) { return 'Automatikus napló: ezen a gépen nem megy' }
+  if ($script:au.err) { return 'Automatikus napló hiba: ' + (AutoCut $script:au.err 80) }
+  if (@(RunningAll).Count) { return 'Automatikus napló: most a futó óra számít' }
+  if ($script:au.seg) { return 'Automatikus napló: ' + $script:au.label }
+  'Automatikus napló: vár (még nem mért semmit)'
 }
 # Távollét: szünetidőben Szünet, a többi „Gép nélkül” – és ha ez legalább 5 perc, megkérdezi, hol voltál
 function AutoGone($from, $to) {
@@ -3144,12 +3175,13 @@ $nmSetup = New-Object Windows.Controls.MenuItem; $nmSetup.Header = 'Név és bel
 $nmSetup.add_Click({ [void](NaploSetup) })
 $nmAuto = New-Object Windows.Controls.MenuItem; $nmAuto.Header = 'Automatikus napló (magától méri, mivel dolgozol)'; $nmAuto.IsCheckable = $true
 $nmAuto.add_Click({ $script:set.auto = -not $script:set.auto; if (-not $script:set.auto) { AutoClose }; SaveSet })
+$nmAutoInfo = New-Object Windows.Controls.MenuItem; $nmAutoInfo.IsEnabled = $false
 $nmBack = New-Object Windows.Controls.MenuItem; $nmBack.Header = 'Korábbi kész teendők beküldése…'
 $nmBack.add_Click({ NaploBackfill })
 $nmOpen = New-Object Windows.Controls.MenuItem; $nmOpen.Header = 'Napló megnyitása a böngészőben'
 $nmOpen.add_Click({ try { Start-Process $naploPage } catch {} })
 $nmInfo = New-Object Windows.Controls.MenuItem; $nmInfo.IsEnabled = $false
-foreach ($m in $nmOn, $nmAuto, $nmSetup, $nmBack, $nmOpen, (New-Object Windows.Controls.Separator), $nmInfo) { [void]$naploMenu.Items.Add($m) }
+foreach ($m in $nmOn, $nmAuto, $nmAutoInfo, $nmSetup, $nmBack, $nmOpen, (New-Object Windows.Controls.Separator), $nmInfo) { [void]$naploMenu.Items.Add($m) }
 [void]$script:menu.Items.Add($naploMenu)
 $kozMenu = New-Object Windows.Controls.MenuItem; $kozMenu.Header = 'BREMAT Központ'
 $kmWeb = New-Object Windows.Controls.MenuItem; $kmWeb.Header = 'Központ megnyitása'
@@ -3186,6 +3218,7 @@ $script:menu.add_Opened({ param($s, $e)
   foreach ($m in $idleMenu.Items) { $m.IsChecked = ([int]$m.Tag -eq [int]$script:set.idleMin) }
   $nmOn.IsChecked = [bool]$script:set.naplo
   $nmAuto.IsChecked = [bool]$script:set.auto; $nmAuto.IsEnabled = [bool]($script:fgOk -and $script:idleOk)
+  $nmAutoInfo.Header = $(try { AutoInfo } catch { 'Automatikus napló: –' })
   $singleMenu.IsChecked = [bool]$script:set.single
   $ust = UpdRead
   $umInfo.Header = $(if ($ust -and $ust.at) { "Utolsó frissítés: $(([datetime]$ust.at).ToString('yyyy.MM.dd. HH:mm'))" } else { 'Még nem frissült magától.' }) + $(if ($script:upd.msg) { " $($script:upd.msg)" } else { '' })
