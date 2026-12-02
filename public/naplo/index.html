@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eef0f3">
+<meta name="theme-color" content="#eef0f7">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Munkanapló</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block">
 <style>
 /* ================================================================
    BREMAT – Munkanapló. Külön oldal, külön adatok (a Valk heti laptól
@@ -284,15 +284,139 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--h
 .tag { background: rgba(16, 20, 28, .05); border-color: var(--line); color: var(--text); }
 .hist .old { background: rgba(255, 255, 255, .8); border-color: var(--line); border-radius: 14px; }
 .weekbar .title b { font-family: var(--font-cond); }
+/* ================================================================
+   SZÍNES ÜVEG (2026. december 2., Alex kérése) – a Központ kezdőlapjának
+   kinézete: színes, úszó-alakváltó háttérfoltok, áttetsző üveg, nagy
+   lekerekítés, lila árnyék, Material Symbols ikonok (egér alatt kitöltődnek),
+   „pop” beúszás, forgó fénykeret. A korábbi ÜVEG RÉTEG után jön, ezért felülírja.
+   Az elrendezéshez és a működéshez nem nyúl. Az oldal saját színe: --hot.
+   ================================================================ */
+:root {
+  --bg: #eef0f7;
+  --panel: rgba(255, 255, 255, .5);
+  --panel-2: rgba(255, 255, 255, .86);
+  --line: rgba(40, 30, 90, .11);
+  --text: #16142a;
+  --muted: #5d5a78;
+  --radius: 18px;
+  --shadow: 0 22px 60px rgba(60, 40, 140, .13), 0 2px 8px rgba(60, 40, 140, .05);
+  --pop: cubic-bezier(.34, 1.56, .64, 1);
+  --glass-line: rgba(255, 255, 255, .9);
+}
+body { background: var(--bg); color: var(--text); }
+
+/* Háttér: négy színes, elmosott folt (rózsa, égkék, levendula, borostyán), úsznak és alakot váltanak */
+.backdrop { position: fixed; inset: -20vmax; z-index: 0; overflow: visible; pointer-events: none; filter: blur(50px) saturate(1.5); }
+.backdrop i { position: absolute; border-radius: 50%; filter: none; opacity: .8; animation: su-drift 22s var(--ease) infinite alternate, su-morph 14s var(--ease) infinite alternate; }
+.backdrop i:nth-child(1) { width: 46vmax; height: 46vmax; left: 8%; top: 4%; right: auto; bottom: auto; background: radial-gradient(circle, #ffc2d4, transparent 62%); }
+.backdrop i:nth-child(2) { width: 52vmax; height: 52vmax; right: 2%; top: 12%; left: auto; bottom: auto; background: radial-gradient(circle, #b8e6ff, transparent 62%); animation-delay: -8s; opacity: .8; }
+.backdrop i:nth-child(3) { width: 40vmax; height: 40vmax; left: 30%; bottom: 0; top: auto; right: auto; background: radial-gradient(circle, #d6c4ff, transparent 62%); animation-delay: -14s; opacity: .8; }
+.backdrop i:nth-child(4) { width: 30vmax; height: 30vmax; right: 24%; bottom: 10%; top: auto; left: auto; background: radial-gradient(circle, #ffe0a3, transparent 62%); animation-delay: -4s; }
+@keyframes su-drift { to { transform: translate(6vmax, -4vmax) scale(1.12); } }
+@keyframes su-morph { 0%, 100% { border-radius: 50%; } 33% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; } 66% { border-radius: 61% 39% 36% 64% / 58% 63% 37% 42%; } }
+
+/* Ikonok: Material Symbols Rounded, mint a kezdőlapon */
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+  display: inline-block; width: 1em; overflow: hidden; flex: none; vertical-align: -.2em; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
+.btn:hover .ms, .ms.fill, a:hover > .ms, h2:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+h2 .ms, h1 .ms { color: var(--hot); font-size: 1.1em; margin-right: 8px; }
+h2 { display: flex; align-items: center; }
+
+/* Fejléc: lebegő üveg sáv, mint a kezdőlap kereső-sávja; logó Archivo Black */
+.top { background: transparent; border: 0; box-shadow: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.top .wrap { max-width: 868px; background: rgba(255, 255, 255, .62); border: 1px solid var(--glass-line); border-radius: 22px; box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); padding: 8px 10px 8px 12px; animation: su-pop .8s var(--pop) both; }
+.brand { flex-direction: row; align-items: center; gap: 12px; }
+.brand .bi { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 82%, #fff), var(--hot)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hot) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5);
+  transition: transform .35s var(--pop); }
+.brand .bi .ms { font-size: 25px; vertical-align: 0; }
+.brand:hover .bi { transform: scale(1.08) rotate(-4deg); }
+.brand:hover .bi .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+.brand .bt { display: flex; flex-direction: column; line-height: 1.15; }
+.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; text-transform: none; }
+.brand b span { color: var(--hot); }
+.brand small { margin-top: 2px; }
+
+/* Felületek: áttetszőbb üveg, az oldal színével árnyalva */
+.panel, .card, .entry, .table-wrap, .howto, .col, .tl, .item {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 9%, rgba(255, 255, 255, .62)), rgba(255, 255, 255, .5) 60%);
+  border: 1px solid var(--glass-line); border-radius: 26px;
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--shadow);
+}
+.table-wrap { border-radius: 22px; }
+dialog { background: rgba(255, 255, 255, .9); border: 1px solid var(--glass-line); border-radius: 28px; box-shadow: 0 30px 80px rgba(60, 40, 140, .25);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+dialog::backdrop { background: rgba(30, 24, 60, .22); }
+dialog[open] { animation: su-pop .55s var(--pop); }
+
+/* Kártyák: egér alatt felemelkednek, forgó fénykeret (mint a kezdőlap widgetjei) */
+.card, .entry { position: relative; transition: transform .35s var(--ease), box-shadow .35s, border-color .25s; }
+.card:hover, .entry:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 28px 70px rgba(60, 40, 140, .18), 0 2px 8px rgba(60, 40, 140, .06); }
+.card::after, .entry::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: conic-gradient(from var(--su-ang, 0deg), transparent 0 60%, var(--hot) 75%, #fff 80%, var(--hot) 85%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card:hover::after, .entry:hover::after { opacity: 1; animation: su-spin 2.4s linear infinite; }
+@property --su-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes su-spin { to { --su-ang: 360deg; } }
+
+/* Gombok: üveg; a fő gomb színátmenetes, színes fénnyel (mint a dokk gombjai) */
+.btn { border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .62); color: var(--text);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform .3s var(--pop), background .3s var(--ease), border-color .25s, box-shadow .3s; }
+.btn:hover { background: rgba(255, 255, 255, .9); border-color: color-mix(in srgb, var(--hot) 35%, var(--line)); transform: translateY(-1px); }
+.btn:active { transform: scale(.96); }
+.btn.ghost { background: rgba(255, 255, 255, .45); }
+.btn.primary, .btn.naplo, .btn.valk { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); border-color: transparent; color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--hot) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.btn.primary:hover { filter: brightness(1.05); transform: translateY(-2px) scale(1.02); box-shadow: 0 12px 28px color-mix(in srgb, var(--hot) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.btn.danger { background: rgba(255, 255, 255, .62); }
+.btn.danger.fill { background: linear-gradient(145deg, color-mix(in srgb, var(--bad) 80%, #fff), var(--bad)); color: #fff; border-color: transparent; }
+.btn .ms { font-size: 20px; }
+.btn.sm .ms { font-size: 18px; }
+
+/* Mezők */
+input[type=text], input[type=date], input[type=number], input[type=search], input[type=password], select, textarea {
+  background: rgba(255, 255, 255, .78); border: 1px solid var(--line); border-radius: 14px; }
+input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 16%, transparent); background: #fff; }
+
+/* Megjelenés: „pop” + elmosódásból élesedés, egymás után (mint a kezdőlap) */
+#app > * { animation: su-pop .8s var(--pop) both; }
+#app > *:nth-child(2) { animation-delay: .07s; } #app > *:nth-child(3) { animation-delay: .14s; }
+#app > *:nth-child(4) { animation-delay: .21s; } #app > *:nth-child(5) { animation-delay: .28s; }
+#app > *:nth-child(n+6) { animation-delay: .35s; }
+@keyframes su-pop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
+
+.tag, .badge { border-radius: 999px; }
+#toast { border-radius: 999px; padding-left: 22px; padding-right: 22px; box-shadow: 0 14px 34px rgba(60, 40, 140, .28); }
+.demo-bar { background: linear-gradient(90deg, #f2b84b, #ff9a3d); }
+
+@media (max-width: 560px) {
+  .top .wrap { border-radius: 20px; }
+  .brand .bi { width: 38px; height: 38px; }
+  .brand .bi .ms { font-size: 22px; }
+  .brand b { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i, #app > *, dialog[open], .top .wrap, .card:hover::after, .entry:hover::after { animation: none; }
+  .card, .entry, .btn, .brand .bi, .ms { transition: none; }
+}
+@media print {
+  .backdrop { display: none; }
+  .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
+}
+/* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ mód – mintaadatok, csak ebben a böngészőben tárolva. Az éles naplóhoz nyisd meg a címet ?demo nélkül.</div>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/"><b>BREMAT <span>·</span> Munkanapló</b><small>Mit csináltam – hetente, napokra bontva</small></a>
-    <a class="btn ghost" href="/">Központ</a>
+    <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bt"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
+    <a class="btn ghost" href="/"><span class="ms" aria-hidden="true">grid_view</span>Központ</a>
   </div>
 </header>
 <main class="wrap" id="app" aria-live="polite"></main>
@@ -534,7 +658,7 @@ function renderGate(msg = '') {
       <form id="gateForm" class="stack" style="margin-top:12px">
         <label class="field"><span>Hozzáférési kód</span>
           <input id="gateCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
-        <button class="btn primary" type="submit">Belépés</button>
+        <button class="btn primary" type="submit"><span class="ms" aria-hidden="true">login</span>Belépés</button>
       </form>
     </div>`;
   $('#gateCode').focus();
@@ -599,28 +723,28 @@ async function renderWeek(monday) {
   app.innerHTML = `
     <datalist id="areaList">${areaOptions()}</datalist>
     <section class="panel no-print">
-      <h2>Új bejegyzés</h2>
+      <h2><span class="ms" aria-hidden="true">edit_note</span>Új bejegyzés</h2>
       <form id="newForm" class="stack" novalidate>
         ${entryFields('nw', { text: draft.text || '', date: draft.date && draft.date <= t ? draft.date : (isCurrent || monday > t ? t : monday), area: draft.area || '', hours: draft.hours || null })}
         <p class="err" id="nwErr" hidden></p>
-        <div class="row"><button class="btn primary" type="submit" id="nwSave">Mentés</button><span class="small muted">A bejegyzés a kiválasztott napnál jelenik meg. Utólag javítható, a korábbi változat megmarad.</span></div>
+        <div class="row"><button class="btn primary" type="submit" id="nwSave"><span class="ms" aria-hidden="true">save</span>Mentés</button><span class="small muted">A bejegyzés a kiválasztott napnál jelenik meg. Utólag javítható, a korábbi változat megmarad.</span></div>
       </form>
     </section>
 
     <div class="weekbar">
-      <a class="btn" href="${weekHash(addDays(monday, -7))}" aria-label="Előző hét">‹ Előző</a>
+      <a class="btn" href="${weekHash(addDays(monday, -7))}" aria-label="Előző hét"><span class="ms" aria-hidden="true">chevron_left</span>Előző</a>
       <div class="title"><b>${year}. ${week}. hét</b><span>${fmtShort(monday)} – ${fmtShort(sunday)}<span id="weekSum"></span></span></div>
-      <a class="btn" href="${weekHash(addDays(monday, 7))}" aria-label="Következő hét" ${monday >= mondayOf(t) ? 'hidden' : ''}>Következő ›</a>
-      ${isCurrent ? '' : `<a class="btn ghost" href="#/">Ez a hét</a>`}
+      <a class="btn" href="${weekHash(addDays(monday, 7))}" aria-label="Következő hét" ${monday >= mondayOf(t) ? 'hidden' : ''}>Következő<span class="ms" aria-hidden="true">chevron_right</span></a>
+      ${isCurrent ? '' : `<a class="btn ghost" href="#/"><span class="ms" aria-hidden="true">today</span>Ez a hét</a>`}
     </div>
     <div id="days"><p class="muted">Betöltés…</p></div>
 
     <section class="panel no-print" style="margin-top:28px">
-      <h2>Keresés</h2>
+      <h2><span class="ms" aria-hidden="true">search</span>Keresés</h2>
       <form id="searchForm" class="row">
         <input type="search" id="q" placeholder="pl. szűrő, görgő, kompresszor…" style="flex:1 1 220px">
-        <button class="btn" type="submit">Keresés</button>
-        <button class="btn ghost" type="button" id="csv">CSV letöltése (minden bejegyzés)</button>
+        <button class="btn" type="submit"><span class="ms" aria-hidden="true">search</span>Keresés</button>
+        <button class="btn ghost" type="button" id="csv"><span class="ms" aria-hidden="true">download</span>CSV letöltése (minden bejegyzés)</button>
       </form>
       <div id="results" class="results"></div>
     </section>`;
@@ -673,7 +797,7 @@ async function renderWeek(monday) {
         <div class="day-head">
           <h3>${name}<small>${fmtShort(d)}${d === t ? ' · ma' : ''}</small></h3>
           ${h ? `<span class="sum">${fmtH(h)}</span>` : ''}
-          ${future ? '' : `<button class="btn sm ghost no-print" type="button" data-add="${d}">+ Bejegyzés</button>`}
+          ${future ? '' : `<button class="btn sm ghost no-print" type="button" data-add="${d}"><span class="ms" aria-hidden="true">add</span>Bejegyzés</button>`}
         </div>
         ${tday ? timelineHtml(tday) : ''}
         ${dayEntriesHtml(list)}
@@ -842,7 +966,7 @@ function taskHtml(x) {
       <div class="meta">
         ${h ? `<span class="hrs">${fmtH(h)}</span>` : ''}
         <span>${esc(last.author)} · ${fmtDT(last.created_at)}</span>
-        ${d ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(d.r.id)}">Szerkesztés</button>` : ''}
+        ${d ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(d.r.id)}"><span class="ms" aria-hidden="true">edit</span>Szerkesztés</button>` : ''}
       </div>
     </article>`;
 }
@@ -856,7 +980,7 @@ function entryHtml(r, withEdit = true) {
         ${r.hours ? `<span class="hrs">${fmtH(r.hours)}</span>` : ''}
         <span>${esc(r.author)} · ${fmtDT(r.created_at)}</span>
         ${r.updated_at ? `<span>módosítva: ${fmtDT(r.updated_at)} (${esc(r.updated_by)})</span>` : ''}
-        ${withEdit ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(r.id)}">Szerkesztés</button>` : ''}
+        ${withEdit ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(r.id)}"><span class="ms" aria-hidden="true">edit</span>Szerkesztés</button>` : ''}
       </div>
     </article>`;
 }
@@ -873,15 +997,15 @@ function openEdit(r, done) {
       ${entryFields('ed', r)}
       <p class="err" id="edErr" hidden></p>
       <div class="row">
-        <button class="btn primary" type="submit" id="edSave">Mentés</button>
-        <button class="btn" type="button" id="edCancel">Mégse</button>
+        <button class="btn primary" type="submit" id="edSave"><span class="ms" aria-hidden="true">save</span>Mentés</button>
+        <button class="btn" type="button" id="edCancel"><span class="ms" aria-hidden="true">close</span>Mégse</button>
         <span style="margin-left:auto"></span>
-        <button class="btn danger" type="button" id="edDel">Törlés</button>
+        <button class="btn danger" type="button" id="edDel"><span class="ms" aria-hidden="true">delete</span>Törlés</button>
       </div>
     </form>
     <div class="hist">
       <p class="small muted" style="margin:0">Beírta: ${esc(r.author)}, ${fmtDT(r.created_at)}${r.updated_at ? ` · utoljára módosította: ${esc(r.updated_by)}, ${fmtDT(r.updated_at)}` : ''}</p>
-      ${r.version > 1 ? `<button class="btn sm ghost" type="button" id="edHist" style="margin-top:8px">Korábbi változatok (${r.version - 1})</button><div id="histList"></div>` : ''}
+      ${r.version > 1 ? `<button class="btn sm ghost" type="button" id="edHist" style="margin-top:8px"><span class="ms" aria-hidden="true">history</span>Korábbi változatok (${r.version - 1})</button><div id="histList"></div>` : ''}
     </div>`;
   dlg.showModal();
   $('#edText').focus();

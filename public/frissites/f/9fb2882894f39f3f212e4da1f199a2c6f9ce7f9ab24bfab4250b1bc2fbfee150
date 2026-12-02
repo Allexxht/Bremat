@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Valk – BREMAT</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block">
 <script src="lib/lucide.min.js"></script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 <!--
@@ -298,23 +298,131 @@ h2.sec .lvi svg { width: 15px; height: 15px; }
   .row .meta { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .backdrop i, .card, .page > *, .sheet, .modal { animation: none; } }
+
+/* =====================================================================
+   SZÍNES ÜVEG (2026. december 2., Alex kérése) – a webes Központ kezdőlapjának
+   kinézete: színes, úszó-alakváltó foltok, áttetszőbb üveg, nagyobb lekerekítés,
+   lila árnyék, Material Symbols ikonok (egér alatt kitöltődnek), „pop” beúszás,
+   forgó fénykeret a szigeteken. Csak kinézet: az elrendezés és a működés marad.
+   ===================================================================== */
+:root {
+  --bg: #eef0f7;
+  --glass: rgba(255, 255, 255, .46);
+  --glass-strong: rgba(255, 255, 255, .84);
+  --glass-line: rgba(255, 255, 255, .9);
+  --line: rgba(40, 30, 90, .1);
+  --shadow: 0 22px 60px rgba(60, 40, 140, .14), 0 2px 8px rgba(60, 40, 140, .05);
+  --shadow-sm: 0 6px 20px rgba(60, 40, 140, .09);
+  --text: #16142a;
+  --muted: #5d5a78;
+  --hover: rgba(40, 30, 90, .06);
+  --pop: cubic-bezier(.34, 1.56, .64, 1);
+}
+.backdrop { inset: -20vmax; overflow: visible; filter: blur(50px) saturate(1.5); }
+.backdrop i { filter: none; opacity: .8; animation: su-drift 22s var(--ease) infinite alternate, su-morph 14s var(--ease) infinite alternate; }
+.backdrop i:nth-child(1) { width: 46vmax; height: 46vmax; left: 8%; top: 4%; background: radial-gradient(circle, #ffc2d4, transparent 62%); }
+.backdrop i:nth-child(2) { width: 52vmax; height: 52vmax; right: 2%; top: 12%; background: radial-gradient(circle, #b8e6ff, transparent 62%); animation-delay: -8s; }
+.backdrop i:nth-child(3) { width: 40vmax; height: 40vmax; left: 30%; bottom: 0; background: radial-gradient(circle, #d6c4ff, transparent 62%); animation-delay: -14s; }
+.backdrop i:nth-child(4) { width: 30vmax; height: 30vmax; right: 24%; bottom: 10%; background: radial-gradient(circle, #ffe0a3, transparent 62%); animation-delay: -4s; }
+@keyframes su-drift { to { transform: translate(6vmax, -4vmax) scale(1.12); } }
+@keyframes su-morph { 0%, 100% { border-radius: 50%; } 33% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; } 66% { border-radius: 61% 39% 36% 64% / 58% 63% 37% 42%; } }
+.glass { backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); }
+
+/* Ikonok (Material Symbols); a méretek a régi svg-méreteket követik */
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 18px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+  display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
+.btn:hover .ms, .icon-btn:hover .ms, .nav-btn:hover .ms, .card:hover .ms, .res:hover .ms, .res.on .ms, a.step:hover .ms, .step.cur .ms, .pop button:hover .ms, .roots button:hover .ms, .row:hover .ti .ms, .brand:hover .ms
+  { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+.btn .ms { font-size: 19px; } .btn.sm .ms { font-size: 17px; }
+.search > .ms { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 20px; }
+.brand .ico .ms { font-size: 25px; }
+.brand small .ms { font-size: 13px; color: var(--ok); }
+.pic > .ms { font-size: 40px; }
+.card.cell .pic > .ms { font-size: 56px; color: var(--accent); }
+.card.cell .camera .ms { font-size: 16px; color: var(--accent); }
+.card.add .ms { font-size: 30px; }
+.empty .ms { font-size: 32px; display: block; margin: 0 auto 8px; opacity: .55; }
+.pv-msg .ms { font-size: 42px; display: block; margin: 0 auto 10px; opacity: .55; }
+.chip .ms, .lvtag .ms, .hero .pic .hint .ms { font-size: 14px; }
+.hero .kind .ms { font-size: 15px; }
+.step .si .ms, h2.sec .lvi .ms { font-size: 17px; }
+.path .sep .ms { font-size: 17px; opacity: .4; }
+.crumbs .ms, .fcrumbs .ms { font-size: 15px; opacity: .6; }
+.picklist .ck .ms { font-size: 15px; }
+.legacy .ms, .fgroup h4 .ms { font-size: 16px; }
+.ti .ms { font-size: 19px; } .sh-head .ti .ms { font-size: 22px; }
+.res .ti .ms { font-size: 19px; }
+
+/* Fejléc: lebegő üveg sáv, a logó a kezdőlap dokkjának kerek gombja */
+.top { background: rgba(255, 255, 255, .62); border-radius: 22px; animation: su-pop .8s var(--pop) both; }
+.brand .ico { width: 44px; height: 44px; border-radius: 50%; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5); transition: transform .35s var(--pop); }
+.brand:hover .ico { transform: scale(1.08) rotate(-4deg); }
+.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; }
+.search input { background: rgba(255, 255, 255, .62); }
+.search input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); background: #fff; }
+.results, .pop { background: var(--glass-strong); border-radius: 18px; }
+
+/* Gombok */
+.btn { border-radius: 14px; background: rgba(255, 255, 255, .62); transition: transform .3s var(--pop), background .3s var(--ease), box-shadow .3s, border-color .25s; }
+.btn:hover { background: rgba(255, 255, 255, .92); transform: translateY(-1px); }
+.btn:active { transform: scale(.96); }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: var(--hover); }
+.btn.primary { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border-color: transparent;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.btn.primary:hover { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); filter: brightness(1.05); transform: translateY(-2px) scale(1.02); }
+.nav-btn { border-radius: 50%; }
+.roots button[aria-pressed="true"] { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border-color: transparent; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
+.step.cur .si { background: linear-gradient(145deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 35%, transparent); }
+.input { background: rgba(255, 255, 255, .72); border-radius: 13px; }
+
+/* Szigetek: nagyobb lekerekítés, „pop” beúszás, egér alatt felemelkedés + forgó fénykeret */
+.card { border-radius: 30px; animation: su-pop .8s var(--pop) both; }
+.card:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 28px 70px rgba(60, 40, 140, .2), 0 2px 8px rgba(60, 40, 140, .06); border-color: var(--glass-line); }
+.card:active { transform: scale(.98); }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 3;
+  background: conic-gradient(from var(--su-ang, 0deg), transparent 0 60%, var(--lvc, var(--accent)) 75%, #fff 80%, var(--lvc, var(--accent)) 85%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card:hover::after { opacity: 1; animation: su-spin 2.4s linear infinite; }
+.card.add::after { display: none; }
+@property --su-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes su-spin { to { --su-ang: 360deg; } }
+.grid > .card:nth-child(2) { animation-delay: .07s; } .grid > .card:nth-child(3) { animation-delay: .14s; } .grid > .card:nth-child(4) { animation-delay: .21s; }
+.grid > .card:nth-child(n+5) { animation-delay: .28s; }
+.pic { background: linear-gradient(135deg, color-mix(in srgb, var(--lvc, var(--accent)) 8%, #f6f5fb), #e9e7f3); }
+.card.cell .pic { background: radial-gradient(circle at 30% 20%, #fff, color-mix(in srgb, var(--accent) 8%, #ecebf4) 70%); }
+.box, .files { border-radius: 26px; }
+.hero .pic, .cellpic { border-radius: 26px; }
+.ti { border-radius: 12px; }
+.page > * { animation: su-pop .8s var(--pop) both; }
+.sheet { border-radius: 28px; animation: su-pop .55s var(--pop) both; }
+.modal { background: rgba(30, 24, 60, .22); }
+#toast { border-radius: 999px; padding: 10px 20px; background: var(--text); box-shadow: 0 14px 34px rgba(60, 40, 140, .28); }
+@keyframes su-pop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i, .top, .card, .card:hover::after, .page > *, .sheet { animation: none; }
+  .card, .btn, .brand .ico, .ms { transition: none; }
+}
+/* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header class="top glass">
-  <a class="brand" href="#/"><span class="ico"><i data-lucide="folder-lock"></i></span>
-    <span><b>Valk</b><small><i data-lucide="shield-check"></i>Csak ezen a gépen</small></span></a>
+  <a class="brand" href="#/"><span class="ico"><span class="ms" data-i="folder-lock"></span></span>
+    <span><b>Valk</b><small><span class="ms" data-i="shield-check"></span>Csak ezen a gépen</small></span></a>
   <div class="search" id="sbox">
-    <i data-lucide="search"></i>
+    <span class="ms" data-i="search"></span>
     <input id="q" type="search" placeholder="Keresés: jig, adapter, termék, adat, jegyzet, fájl…" autocomplete="off" aria-label="Keresés mindenben">
     <kbd>/</kbd>
     <div class="results glass" id="sres" hidden></div>
   </div>
   <nav class="tnav">
-    <a class="btn ghost" href="#/fajlok" title="Minden fájl, mappák szerint"><i data-lucide="folder-tree"></i><span class="lbl">Fájlok</span></a>
-    <a class="btn ghost" href="#/beallitasok" title="Beállítások"><i data-lucide="settings"></i><span class="lbl">Beállítások</span></a>
-    <a class="btn" id="kozpontLink" href="https://brematkozpont.alexbremat.workers.dev/?helyi=1"><i data-lucide="layout-grid"></i><span class="lbl">Központ</span></a>
+    <a class="btn ghost" href="#/fajlok" title="Minden fájl, mappák szerint"><span class="ms" data-i="folder-tree"></span><span class="lbl">Fájlok</span></a>
+    <a class="btn ghost" href="#/beallitasok" title="Beállítások"><span class="ms" data-i="settings"></span><span class="lbl">Beállítások</span></a>
+    <a class="btn" id="kozpontLink" href="https://brematkozpont.alexbremat.workers.dev/?helyi=1"><span class="ms" data-i="layout-grid"></span><span class="lbl">Központ</span></a>
   </nav>
   <div class="where" id="where"></div>
 </header>
@@ -342,7 +450,22 @@ const el = (tag, props = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null && k !== false) e.append(k);
   return e;
 };
-const ic = (name) => el('i', { 'data-lucide': name });
+// Ikonok: Material Symbols Rounded (mint a webes Központ kezdőlapján). Ha a betűkészlet nem tölt be
+// (pl. nincs net), visszavált a helyi Lucide ikonokra – a data-i a Lucide-név.
+const MSYM = { 'arrow-left': 'arrow_back', 'arrow-right': 'arrow_forward', bot: 'precision_manufacturing', box: 'deployed_code', camera: 'photo_camera', check: 'check',
+  'chevron-right': 'chevron_right', 'circle-alert': 'error', database: 'database', download: 'download', ellipsis: 'more_horiz', 'external-link': 'open_in_new', eye: 'visibility',
+  file: 'draft', 'file-plus': 'note_add', 'file-question': 'unknown_document', 'file-search': 'document_search', 'file-text': 'picture_as_pdf', 'file-x': 'scan_delete',
+  folder: 'folder', 'folder-input': 'drive_file_move', 'folder-lock': 'folder_supervised', 'folder-open': 'folder_open', 'folder-plus': 'create_new_folder', 'folder-search': 'folder_eye',
+  'folder-tree': 'account_tree', 'folder-up': 'drive_folder_upload', grip: 'view_module', 'hard-drive': 'hard_drive', house: 'home', image: 'image', 'image-off': 'hide_image',
+  'layout-grid': 'grid_view', list: 'list', 'notebook-pen': 'edit_note', package: 'package_2', paperclip: 'attach_file', pencil: 'edit', play: 'play_arrow', 'plug-zap': 'electrical_services',
+  plus: 'add', puzzle: 'extension', 'rotate-3d': '3d_rotation', 'rotate-ccw': 'undo', search: 'search', 'search-x': 'search_off', settings: 'settings', 'shield-check': 'verified_user',
+  'square-arrow-out-up-right': 'open_in_new', 'table-2': 'table_restaurant', 'trash-2': 'delete', 'triangle-alert': 'warning', unlink: 'link_off', upload: 'upload', x: 'close' };
+let msOk = true;
+const ic = (name) => msOk ? el('span', { class: 'ms', 'data-i': name, 'aria-hidden': 'true', text: MSYM[name] || 'circle' }) : el('i', { 'data-lucide': name });
+$$('.ms[data-i]').forEach((x) => { x.textContent = MSYM[x.dataset.i] || 'circle'; x.setAttribute('aria-hidden', 'true'); });
+const msFail = () => { msOk = false; $$('.ms[data-i]').forEach((x) => x.replaceWith(el('i', { 'data-lucide': x.dataset.i }))); icons(); };
+if (document.fonts?.load) Promise.race([document.fonts.load('24px "Material Symbols Rounded"', 'home'), new Promise((r) => setTimeout(() => r(null), 4000))])
+  .then((l) => { if (!l || !l.length) msFail(); }, msFail);
 // replaceChildren tömbökkel és üres (null) elemekkel is
 const put = (node, ...kids) => node.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, ms); }
