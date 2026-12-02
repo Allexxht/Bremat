@@ -461,6 +461,9 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   automatikus naplóval a „Folytatás” / „Maradjon megállítva” is „Gép nélkül”-t ír `idle` helyett.
 - Robot teszt óra nélkül: „Robot teszt · program” (`away`) a teszt kezdetétől.
 - A „ma” összegbe az `auto` és `away` is beleszámít.
+- Kijelzés (2026-12-02, 2. kör, Alex: „nem írja, mit csinálok”): a nap csíkja alatt „Magától mérem: … · idő”
+  (`AutoShow`), összecsukva a fülön a program neve; menü → Munkanapló alatt állapotsor (`AutoInfo`, hibát is mutat).
+- Két monitor: mindig az **előtérben lévő** ablak számít (amibe utoljára kattintott / gépelt), nem ami látszik.
 - Szerver: `TIME_KINDS` + `auto`, `away`; `MAX_SEGMENTS` 800. Napló: mindkettő munka; az `auto` halványabb,
   az `away` vonalkázott; az összesítés az `auto`-t programonként csoportosítja (`tlGroup`); fejlécben „ebből
   magától / gép nélkül”. Demó: a múlt heti kedd.
