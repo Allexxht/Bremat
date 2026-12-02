@@ -134,6 +134,14 @@ test('napi idősáv: mentés, felülírás, lekérés', async () => {
   assert.equal(r.length, 1);
   assert.deepEqual(r[0].segments.map((x) => [x.name, x.kind]), [['Általános', 'activity'], ['Furcsa', 'todo'], ['Szünet', 'break'], ['Megállt az időmérés', 'idle'], ['DPTS', 'todo']]);
   assert.equal(r[0].segments[4].end, null);
+  // Automatikus napló: auto (melyik program volt elöl) és away (gép nélkül) fajták
+  assert.equal(await set(day([
+    { name: 'Excel · árajánlat.xlsx', kind: 'auto', start: t0, end: t0 + 600000 },
+    { name: '', kind: 'away', start: t0 + 600000, end: t0 + 1200000 },
+    { name: 'Robotnál', kind: 'away', start: t0 + 1200000, end: t0 + 1800000 },
+  ], '2026-11-04')), true);
+  r = await call(s, { action: 'time_range', from: '2026-11-04', to: '2026-11-04' });
+  assert.deepEqual(r[0].segments.map((x) => [x.name, x.kind]), [['Excel · árajánlat.xlsx', 'auto'], ['Gép nélkül', 'away'], ['Robotnál', 'away']]);
   // Felülírás: a teljes nap újra
   await set(day([{ name: 'Általános', kind: 'activity', start: t0, end: t0 + 60000 }]));
   await set(day([{ name: 'E-mail', kind: 'activity', start: t0, end: null }], '2026-11-04'));
