@@ -1,12 +1,11 @@
-// A Cloudflare D1 tároló (lib/d1-store.mjs) és a költözés (lib/koltozes-core.mjs)
-// tesztjei. A D1-et a Node beépített SQLite-ja helyettesíti (ugyanaz az SQL).
+// A Cloudflare D1 tároló (lib/d1-store.mjs) tesztjei.
+// A D1-et a Node beépített SQLite-ja helyettesíti (ugyanaz az SQL).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { d1Store } from '../lib/d1-store.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 import { handle as naplo } from '../lib/naplo-core.mjs';
-import { exportPage, importPage, counts, PAGE } from '../lib/koltozes-core.mjs';
 
 const CODE = 'ABCDE-12345-FGHIJ-67890';
 
@@ -64,44 +63,4 @@ test('naplo-core D1-en: létrehozás és lista', async () => {
   const e = await naplo(JSON.stringify({ code: CODE, action: 'create', name: 'Alex', entry: { date: '2026-11-03', text: 'Teszt', area: 'Valk robot', hours: '1' } }), ctx);
   assert.equal(e.text, 'Teszt');
   assert.ok((await store.listKeys('')).length >= 1);
-});
-
-test('költözés: export → import, megismételhető, pontos tükör', async () => {
-  const src = { 'km-checks': memoryStore(), naplo: memoryStore(), kozpont: memoryStore() };
-  for (let i = 0; i < PAGE * 2 + 5; i++) await src.naplo.set(`e/${String(i).padStart(3, '0')}`, { i, t: 'árvíztűrő' });
-  await src.kozpont.set('projects', [{ id: 1 }]);
-  const db = fakeD1();
-  const fetchFn = async (url, init) => {
-    assert.equal(url, 'https://bremat-stuff.netlify.app/api/export');
-    try { return Response.json({ data: await exportPage(init.body, { stores: src, accessCode: CODE }) }); }
-    catch (e) { return Response.json({ error: e.message }, { status: e.status || 500 }); }
-  };
-  const copy = async (store) => {
-    let offset = 0, n = 0;
-    while (offset !== null) {
-      const r = await importPage(JSON.stringify({ code: CODE, source: 'https://bremat-stuff.netlify.app/', store, offset }), { db, accessCode: CODE, fetchFn });
-      n += r.copied; offset = r.next;
-    }
-    return n;
-  };
-  // D1-ben előre van "teszt" szemét → a másolás eltünteti.
-  await d1Store(db, 'naplo').set('szemet', 1);
-  assert.equal(await copy('naplo'), PAGE * 2 + 5);
-  assert.equal(await copy('kozpont'), 1);
-  assert.equal(await copy('km-checks'), 0);
-  assert.equal(await copy('naplo'), PAGE * 2 + 5, 'másodszor is megy');
-  assert.equal(await d1Store(db, 'naplo').get('szemet'), null);
-  assert.deepEqual(await d1Store(db, 'naplo').get('e/007'), { i: 7, t: 'árvíztűrő' });
-  assert.deepEqual(await counts(JSON.stringify({ code: CODE }), { db, accessCode: CODE }), { 'km-checks': 0, naplo: PAGE * 2 + 5, kozpont: 1 });
-});
-
-test('költözés: rossz kód, idegen forrás, ismeretlen tároló', async () => {
-  const db = fakeD1();
-  const opt = { db, accessCode: CODE, fetchFn: async () => { throw new Error('nem hívható'); } };
-  const imp = (o) => importPage(JSON.stringify({ code: CODE, source: 'https://bremat-stuff.netlify.app', store: 'naplo', ...o }), opt);
-  await assert.rejects(imp({ code: 'rossz' }), { status: 401 });
-  await assert.rejects(imp({ source: 'https://gonosz.example' }), /forrás/);
-  await assert.rejects(imp({ source: 'https://bremat-stuff.netlify.app.gonosz.example' }), /forrás/);
-  await assert.rejects(imp({ store: 'mas' }), /tároló/);
-  await assert.rejects(exportPage(JSON.stringify({ code: 'rossz', store: 'naplo' }), { stores: {}, accessCode: CODE }), { status: 401 });
 });

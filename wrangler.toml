@@ -1,4 +1,4 @@
-# Cloudflare Worker (a Netlify utódja). A public/ változtatás nélkül megy ki,
+# Cloudflare Worker (2026. december óta, előtte Netlify). A public/ változtatás nélkül megy ki,
 # az /api/* a worker/index.mjs-be fut. Adat: D1 "bremat".
 # Telepítés: Cloudflare → Workers & Pages → a "brematkozpont" Worker GitHub-ról épül
 # (Deploy command: npx wrangler deploy). Titkok a Cloudflare felületen.

@@ -2041,7 +2041,7 @@ function NaploDone($r) {
     $script:nStatus = "Egy bejegyzést a napló nem fogadott el: $err"
   } else {
     $script:nNext = (NowMs) + 60000
-    $script:nStatus = $(if ($status -eq 401) { 'A napló oldala nem nyilvános (Netlify: Make public) – percenként újrapróbálom.' } else { "A napló most nem érhető el ($status) – percenként újrapróbálom." })
+    $script:nStatus = $(if ($status -eq 401) { 'A napló nem fogadja a kódot (401) – percenként újrapróbálom.' } else { "A napló most nem érhető el ($status) – percenként újrapróbálom." })
   }
 }
 
@@ -2073,7 +2073,7 @@ function NaploSetup {
         $script:set.naploKod = ''; $script:nCode = $null; SaveSet
         $msg = 'Hibás a belépési kód. Próbáld újra: menü → Munkanapló → Név és belépési kód.'
       } elseif ($st -eq 401) {
-        $msg = "A kódot elmentettem, de a napló oldala most nem nyilvános (Netlify → Make public).`nAddig a kipipált teendők itt várnak, és magától elküldi őket, amint lehet."
+        $msg = "A kódot elmentettem, de a napló oldala most nem fogadja a kódot (401).`nAddig a kipipált teendők itt várnak, és magától elküldi őket, amint lehet."
       } else {
         $msg = "A kódot elmentettem, de most nem értem el a naplót.`nA kipipált teendők itt várnak, és magától elküldi őket, amint van kapcsolat."
       }

@@ -621,3 +621,6 @@ Ok: a Netlify Free keret (egy éles deploy 15 kredit) kevés. Cél: Cloudflare W
   2. PR: a Teendőim, a helyi Központ és az OLVASS fájlok a Cloudflare címre mutatnak
   (`frissites` újragenerálva). A váltás a Netlify `frissites/`-én át ér el a gépre, ezért
   ennek a PR-nek a merge-e még egy Netlify deploy. Utána azonnal újra másolás a `/koltozes/`-en.
+- 2026-12-02: KÉSZ. Alex kikapcsolta a Netlifyt; a Netlify fájlok (`netlify/`, `netlify.toml`,
+  `@netlify/blobs`), az export és a `/koltozes/` másoló kikerült a repóból. Ha mégis kellene a régi
+  adat: a Netlify Blobs a (kikapcsolt) bremat-stuff oldalon még megvan, amíg az oldalt nem törlik.
