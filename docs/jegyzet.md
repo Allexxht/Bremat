@@ -341,6 +341,9 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - **Központ aloldalai** (Robot programok, Ötletek, Projektek, Beállítások; 2026. dec. 2.): `html.sg-on` (a `route()` teszi
   rá, ha nem a kezdőlap) – a kezdőlap színei, `.sg-aura` háttérfoltok, selyem-canvas áll, BREMAT logó a fejlécben.
   Az `icons()` a `<i data-lucide>` ikonokat `LMSYM` szerint Material Symbols-ra cseréli (`.ms.lc`); ami nincs benne, Lucide marad.
+- **ARC-EYE edző és „Megnyitás DTPS-ben” ablak** (2026. dec. 2.): szintén világos Színes üveg (`public/arceye/index.html`
+  `<style>` végén „SZÍNES ÜVEG” blokk + `.su-aura`; `helyi/web/dtps.html` `.aura` + üvegkártya). Az ARC-EYE szenzor-képernyője
+  (`.ae`) és grafikonjai (`.fig`) szándékosan sötétek maradnak, mert a valódi gépen is azok.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
