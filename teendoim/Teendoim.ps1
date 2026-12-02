@@ -138,7 +138,7 @@ function SaveDataNow {
   } catch { Fail "Nem sikerült menteni: $_" }
 }
 
-$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true }
+$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = '' }
 if (Test-Path $setFile) {
   try {
     $s = ConvertFrom-Json ([IO.File]::ReadAllText($setFile, $utf8))
@@ -503,7 +503,7 @@ $xaml = @'
             </Border>
           </Grid>
 
-          <!-- A nap csíkja: mennyi telt el a műszakból (7–15 óra), és mi ment eddig (idősáv) -->
+          <!-- A nap csíkja: mennyi telt el a műszakból (6–15 óra), és mi ment eddig (idősáv) -->
           <StackPanel Margin="0,10,0,0">
             <Border x:Name="DayTrack" Height="8" CornerRadius="4" Background="{{line}}" ClipToBounds="True">
               <Canvas x:Name="DayBar" ClipToBounds="True"/>
@@ -1340,6 +1340,15 @@ function RenderActs {
   Hoverable $add
   $add.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ActAdd })
   [void]$U.Acts.Children.Add($add)
+  # Műszak vége mára: utána aznap nem figyel semmit (újra kattintva visszavonható)
+  $off = DayOff
+  $se = New-Object Windows.Controls.Border; $se.Style = $win.Resources['Chip']; $se.Margin = '0,0,6,6'; $se.Padding = '11,6'
+  if ($off) { $se.Background = Brush $C.line }
+  $se.Child = Txt $(if ($off) { '✓ Műszak vége  ·  visszavonás' } else { '⏹ Műszak vége mára' }) 13 $(if ($off) { $C.muted } else { $C.fg }) 'SemiBold'
+  $se.ToolTip = $(if ($off) { 'Mára nem figyelek. Kattints, ha mégis dolgozol.' } else { 'Leállítja az órákat, és mára nem figyel semmit (holnap magától újra).' })
+  Hoverable $se
+  $se.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ShiftEnd })
+  [void]$U.Acts.Children.Add($se)
 }
 function AskText($q, $def = '') {
   Add-Type -AssemblyName Microsoft.VisualBasic
@@ -1368,16 +1377,49 @@ function ActDelete($id) {
 }
 
 # ---------- A nap csíkja ----------
-# Alapból 7:00–15:00 (műszak), ha korábban kezdtél / tovább maradtál, kitágul. Halvány = eltelt idő,
+# Alapból 6:00–15:00 (műszak; 15 után túlóra), ha korábban kezdtél / tovább maradtál, kitágul. Halvány = eltelt idő,
 # színes = mért szakaszok (teendő narancs, tevékenység kék, szünet szürke, megállt sárga), vonal = most.
 $script:dayPaintAt = [int64]0
+# ---------- Műszak vége mára (Alex, 2026. dec. 2.) ----------
+# A munkaidő 6:00–15:00, ami 15 után munka, az túlóra. A „Műszak vége mára” gomb leállítja az órákat, és aznap
+# semmit nem figyel (automatikus napló, tétlenség, DTPS-idő, elfelejtett teszt). Másnap magától újra figyel;
+# ugyanazon a napon a gombbal visszavonható. Ha kézzel elindítasz egy órát, az megy (csak nem figyel mellette).
+function DayOff { [string]$script:set.endDay -eq (TodayKey) }
+function TodayOver {
+  $mid = Midnight; $t15 = $mid + 15 * 3600000; $now = NowMs; $iv = @()
+  $l = $script:seg[(TodayKey)]
+  if ($l) { foreach ($x in $l) { if ($x.kind -ne 'break' -and $x.kind -ne 'idle') {
+    $e = $(if ($null -ne $x.end) { [int64]$x.end } else { $now }); $a = [Math]::Max([int64]$x.start, $t15)
+    if ($e -gt $a) { $iv += , @($a, $e) } } } }
+  # átfedő szakaszok egyszer számítanak
+  $sum = [int64]0; $cs = $null; $ce = $null
+  foreach ($p in @($iv | Sort-Object { $_[0] })) {
+    if ($null -eq $ce -or $p[0] -gt $ce) { if ($null -ne $ce) { $sum += $ce - $cs }; $cs = $p[0]; $ce = $p[1] } elseif ($p[1] -gt $ce) { $ce = $p[1] }
+  }
+  if ($null -ne $ce) { $sum += $ce - $cs }
+  $sum
+}
+function ShiftEnd {
+  if (DayOff) {
+    $script:set.endDay = ''; SaveSet; Render
+    ShowNote 'Visszavonva: újra figyelem, mivel dolgozol.'
+    return
+  }
+  $now = NowMs
+  foreach ($r in @(RunningAll)) { StopRun $r $now; $r.state = 'open' }
+  try { AutoClose } catch {}
+  if ($script:away.Count -or $U.Away.Visibility -eq 'Visible') { CloseAway }
+  $script:rtAwayFrom = $null
+  $script:set.endDay = TodayKey; SaveSet; Commit
+  ShowNote ('Műszak vége mára (' + (Get-Date -Format 'HH:mm') + '). Mára nem figyelek – szép estét!')
+}
 function DayPaint {
   $cv = $U.DayBar; if (-not $cv) { return }
   $w = [double]$U.DayTrack.ActualWidth; if ($w -le 0) { return }
   $script:dayPaintAt = NowMs
   $cv.Children.Clear()
   $now = NowMs; $mid = Midnight
-  $t0 = $mid + 7 * 3600000; $t1 = $mid + 15 * 3600000
+  $t0 = $mid + 6 * 3600000; $t1 = $mid + 15 * 3600000
   $segs = @($script:seg[(TodayKey)] | Where-Object { $_ })
   foreach ($x in $segs) {
     if ([int64]$x.start -lt $t0) { $t0 = [int64]$x.start }
@@ -1408,10 +1450,13 @@ function DayPaint {
   [Windows.Controls.Canvas]::SetLeft($mk, [Math]::Max(0.0, $nx - 1)); [void]$cv.Children.Add($mk)
   $U.DayFrom.Text = '{0}:00' -f [int](($t0 - $mid) / 3600000)
   $U.DayTo.Text = '{0}:00' -f [int](($t1 - $mid) / 3600000)
-  $end = $mid + 15 * 3600000; $beg = $mid + 7 * 3600000
-  $U.DayInfo.Text = $(if ($now -lt $beg) { 'a műszak 7:00-kor kezdődik' }
+  $end = $mid + 15 * 3600000; $beg = $mid + 6 * 3600000
+  $ov = TodayOver
+  $U.DayInfo.Text = $(if (DayOff) { 'műszak vége mára – nem figyelek' + $(if ($ov -ge 60000) { '  ·  túlóra ' + (FmtDur $ov) } else { '' }) }
+                      elseif ($now -lt $beg) { 'a műszak 6:00-kor kezdődik' }
                       elseif ($now -lt $end) { 'eltelt ' + [int](100 * ($now - $beg) / ($end - $beg)) + '%  ·  még ' + (FmtDur ($end - $now)) }
-                      else { 'műszak vége' })
+                      elseif ($ov -ge 60000) { 'túlóra: ' + (FmtDur $ov) }
+                      else { 'műszak vége (15 után túlóra)' })
 }
 
 function Render {
@@ -1476,7 +1521,7 @@ function Tick {
   if ($script:open -and $now - $script:dayPaintAt -gt 30000) { DayPaint }
   if ($runs.Count -or $gap -gt 60000) { $U.TodayText.Text = 'ma ' + (FmtDur (TodayMs)) }
   if ($script:dirty -and -not $script:drag) { SaveData; $script:dirty = $false }
-  if ($script:idleOk -and [int]$script:set.idleMin -gt 0) {
+  if ($script:idleOk -and [int]$script:set.idleMin -gt 0 -and -not (DayOff)) {
     $idle = [TeendoimIdle]::IdleMs()
     # szünet közben nem kérdez – akkor épp az a cél, hogy ne nyúlj a géphez
     $work = @($runs | Where-Object { $_.kind -ne 'brk' })
@@ -2301,6 +2346,7 @@ function DtpsMatch($title) {
 }
 function DtpsTimePump {
   if (-not $script:fgOk -or -not $script:idleOk) { return }
+  if (DayOff) { DtpsTimeSend (NowMs); return }   # műszak vége mára: nem mér, csak a maradékot küldi el
   $now = NowMs
   if ($now -ge $script:tmNext) {
     $script:tmNext = $now + 5000
@@ -2477,6 +2523,7 @@ function AutoStep($lab, $act) {
 }
 function AutoPump {
   if (-not $script:set.auto -or -not $script:fgOk -or -not $script:idleOk -or $script:modal) { return }
+  if (DayOff) { if ($script:au.seg) { AutoClose; AutoShow }; return }   # műszak vége mára: nem figyel
   $now = NowMs
   if ($now -lt $script:au.next) { return }
   $script:au.next = $now + 5000
@@ -2527,6 +2574,7 @@ function AutoShow {
 }
 function AutoInfo {
   if (-not $script:set.auto) { return 'Automatikus napló: kikapcsolva' }
+  if (DayOff) { return 'Automatikus napló: műszak vége mára, nem figyel' }
   if (-not $script:fgOk -or -not $script:idleOk) { return 'Automatikus napló: ezen a gépen nem megy' }
   if ($script:au.err) { return 'Automatikus napló hiba: ' + (AutoCut $script:au.err 80) }
   if (@(RunningAll).Count) { return 'Automatikus napló: most a futó óra számít' }
@@ -2881,7 +2929,7 @@ function RtPump {
   if ($cur -and ($cur.folder -ne $script:rt.folder -or $cur.program -ne $script:rt.program)) { $script:rt.folder = $cur.folder; $script:rt.program = $cur.program; RtSave; RtPaint }
   if ($script:rt.run) { $U.RtTime.Text = FmtLive ($now - $script:rt.run.from); $U.RtSub.Text = RtSubTxt $script:rt.run $now; RtPhMin }
   # elfelejtett indítás: hosszú távollét a DTPS után → visszakérdez
-  if ($script:idleOk -and -not $script:rt.run -and -not $script:modal) {
+  if ($script:idleOk -and -not $script:rt.run -and -not $script:modal -and -not (DayOff)) {
     $idle = [TeendoimIdle]::IdleMs()
     if ($idle -ge 900000) { if (-not $script:rtAwayFrom) { $script:rtAwayFrom = [int64]($now - $idle) } }
     elseif ($script:rtAwayFrom -and $idle -lt 5000) {
@@ -3164,6 +3212,7 @@ function AddMenu($header, [scriptblock]$click) {
 $singleMenu = AddMenu 'Egyszerre csak egy óra fusson (váltás)' { $script:set.single = -not $script:set.single; SaveSet
   if ($script:set.single) { $r = @(RunningAll | Sort-Object @{ Expression = { $_.startedAt } } -Descending); for ($i = 1; $i -lt $r.Count; $i++) { StopRun $r[$i]; $r[$i].state = 'open' }; Commit } }
 $singleMenu.IsCheckable = $true
+[void](AddMenu 'Műszak vége mára (nem figyel tovább)' { ShiftEnd })
 [void](AddMenu 'Új tevékenység-gomb…' { ActAdd })
 [void](AddMenu 'Kész tételek törlése' { ClearDone })
 [void](AddMenu 'Hátralévők idejének nullázása' { ResetTime })

@@ -478,6 +478,14 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   az `away` vonalkázott; az összesítés az `auto`-t programonként csoportosítja (`tlGroup`); fejlécben „ebből
   magától / gép nélkül”. Demó: a múlt heti kedd.
 
+## Műszak vége mára, munkaidő 6–15 (2026. december 2., Alex kérése)
+- Munkaidő **6:00–15:00**, ami 15 után munka, az **túlóra**. Teendőim: a nap csíkja 6-tól, `TodayOver`, a csík alatt
+  „túlóra: X”. Napló: a sáv 6-tól, szaggatott vonal 15:00-nál, fejlécben „túlóra” (`SHIFT_END`, `tlStats().over`).
+  Központ: `SHIFT.from` = 360.
+- „⏹ Műszak vége mára” gomb a tevékenység-gombok sorában (és a menüben): leállítja az órákat, és aznap semmit nem
+  figyel (`DayOff`: `AutoPump`, tétlenség/`AutoPause`, `DtpsTimePump`, elfelejtett-teszt kérdés). `set.endDay` = mai
+  nap; másnap magától újra figyel, aznap a gombbal visszavonható. Kézzel indított óra ilyenkor is megy.
+
 ## Szakaszok egy teendőn belül (2026. november 25., Alex kérése)
 - Cél: egy teendőn (pl. „Robot hegesztés”) belül szakaszok saját idővel (Előkészület 5 p, Hegesztés 1 ó …),
   és a lezárt szakasz bekerül a Munkanaplóba.

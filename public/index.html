@@ -1317,13 +1317,13 @@ const HW_DEF = [
 const hwVis = (() => { const v = Object.fromEntries(HW_DEF.map(([k]) => [k, k !== 'intro'])); try { Object.assign(v, JSON.parse(store.get('kozpont-widgetek') || '{}')); } catch { /* alap */ } return v; })();
 const hwSave = () => store.set('kozpont-widgetek', JSON.stringify(hwVis));
 
-/* Műszak: 7:00–15:00, szünetek 8:00–8:15, 10:15–10:30, 12:00–12:30 (ugyanaz, mint a Teendőimben). */
-const SHIFT = { from: 420, to: 900, breaks: [[480, 495], [615, 630], [720, 750]] };
+/* Műszak: 6:00–15:00 (utána túlóra), szünetek 8:00–8:15, 10:15–10:30, 12:00–12:30 (ugyanaz, mint a Teendőimben). */
+const SHIFT = { from: 360, to: 900, breaks: [[480, 495], [615, 630], [720, 750]] };
 function shiftState() {
   const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
   const left = SHIFT.to - n, pct = Math.min(1, Math.max(0, (n - SHIFT.from) / (SHIFT.to - SHIFT.from)));
   if (n < SHIFT.from) return { pct: 0, big: `${SHIFT.from / 60}:00`, label: 'A műszak kezdete', sub: `még ${fmtMin(SHIFT.from - n)}` };
-  if (n >= SHIFT.to) return { pct: 1, big: 'Vége', label: 'A műszak véget ért', sub: 'Szép estét!' };
+  if (n >= SHIFT.to) return { pct: 1, big: 'Vége', label: 'A műszak véget ért', sub: '15 után túlóra · Szép estét!' };
   const br = SHIFT.breaks.find(([a, b]) => n >= a && n < b), nx = SHIFT.breaks.find(([a]) => n < a);
   const sub = br ? `Szünet ${hm(br[1])}-ig` : nx ? `Következő szünet ${hm(nx[0])} (${nx[1] - nx[0]} perc)` : `Vége ${hm(SHIFT.to)}-kor`;
   return { pct, big: fmtMin(left), label: 'Hátra a műszakból', sub };
