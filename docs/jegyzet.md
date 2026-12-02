@@ -331,6 +331,13 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   beúszás (`#app > *`). A saját szín marad: Valk = fehér-fekete-piros, napló = kékeszöld.
   A rögzített fejléc és a Beküldés-sáv majdnem tömör (`.97`), hogy a szöveg ne lássék át.
   A működéshez nem nyúl – kinézet-változásnál ezt a blokkot szerkeszd.
+- **2026. december 2. (Alex kérése): „Színes üveg”** – a Központ kezdőlapjának kinézete a
+  Munkanaplón, a Valk heti lapon és a helyi Valk fájlokon (`helyi/web/index.html`) is. Mindhárom
+  `<style>` végén egy **„SZÍNES ÜVEG”** blokk (felülírja az ÜVEG RÉTEG-et): négy színes, úszó-alakváltó
+  folt (`.backdrop`, 4 `<i>`), áttetszőbb üveg, nagy lekerekítés, lila árnyék, lebegő fejléc kerek
+  ikon-gombbal, „pop” beúszás, forgó fénykeret a kártyákon (`::after`, `--su-ang`). Ikonok: Material
+  Symbols Rounded (`<span class="ms">név</span>`). A helyi oldalon az `ic()` adja; a `data-i` a régi
+  Lucide-név, és ha a betűkészlet nem tölt be (nincs net), visszavált a helyi Lucide-ra. Az elrendezés nem változott.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
