@@ -128,6 +128,10 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .tl-bar i.brk { background: repeating-linear-gradient(135deg, rgba(120,128,140,.35) 0 5px, rgba(120,128,140,.15) 5px 10px) !important; }
 .tl-bar i.idle { background: repeating-linear-gradient(90deg, rgba(194,124,0,.28) 0 3px, transparent 3px 7px) !important; }
 .tl .idle td { color: var(--muted); font-style: italic; }
+/* Automatikus napló: magától mért (melyik program volt elöl) halványabb, a gép nélküli idő vonalkázott */
+.tl-bar i.auto { opacity: .55; }
+.tl-bar i.away { opacity: .75; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.45) 0 4px, transparent 4px 8px) !important; }
+.tl .auto td:nth-child(2) { color: var(--muted); }
 .tl-bar i.run { animation: tlpulse 2s ease-in-out infinite; }
 @keyframes tlpulse { 50% { opacity: .55; } }
 .tl-axis { position: relative; height: 16px; font-size: 11.5px; color: var(--muted); }
@@ -430,6 +434,23 @@ function createDemoAdapter() {
       seg(d, 'Adapter tervezés', 'todo', '12:25', live ? null : '14:40'),
       ...(live ? [] : [seg(d, 'Bremat központ', 'todo', '13:10', '14:00'), seg(d, 'Általános', 'activity', '14:40', '15:35')]),
     ] });
+    // Automatikus napló (2026. dec. 2.): a program magától méri, mi volt elöl; a gép nélküli időt egy kattintással nevezed meg
+    const dA = addDays(m, -6);
+    days.push({ date: dA, segments: [
+      seg(dA, 'Robot programozás · V3_3100_0611_L', 'auto', '6:07', '6:58'),
+      seg(dA, 'Outlook', 'auto', '6:58', '7:10'),
+      seg(dA, 'Robotnál · V3_3100_0611_L', 'away', '7:10', '8:00'),
+      seg(dA, 'Szünet', 'break', '8:00', '8:15'),
+      seg(dA, 'Excel · anyaglista.xlsx', 'auto', '8:15', '8:50'),
+      seg(dA, 'Böngésző · BREMAT Központ', 'auto', '8:50', '9:05'),
+      seg(dA, '2950.7510 javitasa', 'todo', '9:05', '10:15'),
+      seg(dA, 'Szünet', 'break', '10:15', '10:30'),
+      seg(dA, 'Műhely', 'away', '10:30', '12:00'),
+      seg(dA, 'Szünet', 'break', '12:00', '12:30'),
+      seg(dA, 'Gép nélkül', 'away', '12:30', '13:20'),
+      seg(dA, 'Robot programozás · V8_2950_7510_X', 'auto', '13:20', '15:10'),
+      seg(dA, 'Fájlkezelő · Products', 'auto', '15:10', '15:25'),
+    ] });
     days.push(day1(addDays(m, -7), false));
     days.push(day1(m, false));
     if (today() !== m) days.push({ ...day1(today(), true), segments: day1(today(), true).segments.filter((x) => x.start <= Date.now()) });
@@ -709,9 +730,11 @@ function unionMs(list) {
   }
   return ce == null ? sum : sum + ce - cs;
 }
+// Automatikus napló (2026. dec. 2.): „Excel · árajánlat.xlsx” → „Excel” az összesítésben és a színben
+const tlGroup = (g) => (g.kind === 'auto' ? g.name.split(' · ')[0] : g.name);
 function tlStats(segs, ymd) {
   const by = new Map();
-  const w = [], br = [], all = [], idl = [];
+  const w = [], br = [], all = [], idl = [], au = [], aw = [];
   for (const g of segs) {
     const e = segEnd(g, ymd);
     // megállt az időmérés: se munka, se szünet – külön számoljuk
@@ -719,13 +742,17 @@ function tlStats(segs, ymd) {
     all.push([g.start, e]);
     if (g.kind === 'break') { br.push([g.start, e]); continue; }
     w.push([g.start, e]);
-    by.set(g.name, (by.get(g.name) || 0) + Math.max(0, e - g.start));
+    if (g.kind === 'auto') au.push([g.start, e]);
+    if (g.kind === 'away') aw.push([g.start, e]);
+    // a magától mért szakaszok az összesítésben programonként (Excel, Böngésző …), nem fájlonként
+    const nm = tlGroup(g);
+    by.set(nm, (by.get(nm) || 0) + Math.max(0, e - g.start));
   }
   const work = unionMs(w);
   // a szünetből csak az számít, ami alatt nem ment munka
   const brk = unionMs(all) - work;
   const covered = unionMs(all), withIdle = unionMs(all.concat(idl));
-  return { work, brk, idle: withIdle - covered, covered: withIdle, by: [...by].sort((a, b) => b[1] - a[1]) };
+  return { work, brk, idle: withIdle - covered, covered: withIdle, auto: unionMs(au), away: unionMs(aw), by: [...by].sort((a, b) => b[1] - a[1]) };
 }
 function timelineHtml(day) {
   const ymd = day.date;
@@ -735,6 +762,7 @@ function timelineHtml(day) {
   // A napon belül minden név más színt kap (a leghosszabb az első színt)
   const cmap = new Map(st.by.map(([nm], i) => [nm, TL_COLORS[i % TL_COLORS.length]]));
   const col = (nm) => cmap.get(nm) || tlColor(nm);
+  const segCol = (g) => col(tlGroup(g));
   // A sáv legalább 7:00–16:00, de kitágul, ha korábban kezdtél vagy tovább maradtál.
   const a = Math.min(7 * 60, Math.floor(minOfDay(first, ymd) / 60) * 60);
   const b = Math.max(16 * 60, Math.ceil(minOfDay(last, ymd) / 60) * 60);
@@ -746,7 +774,8 @@ function timelineHtml(day) {
   const bars = segs.map((g, k) => {
     const x = pct(minOfDay(g.start, ymd)), w = Math.max(0, pct(minOfDay(g.e, ymd)) - x);
     const tip = `${fmtHM(g.start)}–${g.end == null ? 'most' : fmtHM(g.e)} · ${g.name} (${fmtDur(g.e - g.start)})`;
-    return `<i class="${g.kind === 'break' ? 'brk' : g.kind === 'idle' ? 'idle' : ''}${g.end == null ? ' run' : ''}" style="left:${x}%;width:${w}%;top:${(lane[k] * 100) / nl}%;height:${100 / nl}%;background:${col(g.name)}" title="${esc(tip)}"></i>`;
+    const cls = g.kind === 'break' ? 'brk' : g.kind === 'idle' ? 'idle' : g.kind === 'auto' ? 'auto' : g.kind === 'away' ? 'away' : '';
+    return `<i class="${cls}${g.end == null ? ' run' : ''}" style="left:${x}%;width:${w}%;top:${(lane[k] * 100) / nl}%;height:${100 / nl}%;background-color:${segCol(g)}" title="${esc(tip)}"></i>`;
   }).join('');
   const ticks = [];
   const step = b - a > 12 * 60 ? 180 : 120;
@@ -756,13 +785,15 @@ function timelineHtml(day) {
   let prev = null;
   for (const g of segs) {
     if (prev != null && g.start - prev >= 5 * 60000) rowsHtml.push(`<tr class="gap"><td class="t">${fmtHM(prev)}–${fmtHM(g.start)}</td><td>nem mért idő</td><td class="d">${fmtDur(g.start - prev)}</td></tr>`);
-    rowsHtml.push(`<tr${g.kind === 'idle' ? ' class="idle"' : ''}><td class="t">${fmtHM(g.start)}–${g.end == null ? (ymd === today() ? 'most' : '?') : fmtHM(g.e)}</td><td>${g.kind === 'break' ? '<i>Szünet</i>' : g.kind === 'idle' ? 'megállt az időmérés (nem voltál a gépnél)' : esc(g.name)}</td><td class="d">${fmtDur(g.e - g.start)}</td></tr>`);
+    const lbl = g.kind === 'break' ? '<i>Szünet</i>' : g.kind === 'idle' ? 'megállt az időmérés (nem voltál a gépnél)'
+      : g.kind === 'away' ? `${esc(g.name)} <small>(gép nélkül)</small>` : g.kind === 'auto' ? `${esc(g.name)} <small>(magától)</small>` : esc(g.name);
+    rowsHtml.push(`<tr${g.kind === 'idle' ? ' class="idle"' : g.kind === 'auto' ? ' class="auto"' : ''}><td class="t">${fmtHM(g.start)}–${g.end == null ? (ymd === today() ? 'most' : '?') : fmtHM(g.e)}</td><td>${lbl}</td><td class="d">${fmtDur(g.e - g.start)}</td></tr>`);
     prev = Math.max(prev ?? 0, g.e);
   }
   const span = last - first;
   return `
     <div class="tl" data-d="${ymd}">
-      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}</div>
+      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}</div>
       <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}</div>
       <div class="tl-axis" aria-hidden="true">${ticks.join('')}</div>
       <div class="tl-sum">${st.by.map(([n, d]) => `<span><em style="background:${col(n)}"></em>${esc(n)} <b>${fmtDur(d)}</b></span>`).join('')}</div>

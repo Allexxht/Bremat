@@ -447,6 +447,24 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - Szerver: `TIME_KINDS` + `idle`. Napló oldal: az `idle` se munka, se szünet; a fejlécben „megállt: X”,
   a sávon narancs csíkos, a listában „megállt az időmérés (nem voltál a gépnél)”.
 
+## Automatikus napló (2026. december 2., Alex kérése)
+- Gond: csak a futó óra számított munkának (kedd: 2 ó 51 p, valójában 06:07–16:48), és macerás minden előtt
+  órát indítani. Alex elvetette a „jelenlét = munka” számolást; azt kérte, figyelje, mit csinál.
+- Teendőim (`AutoPump`, 5 mp-enként, ha a `set.auto` be van kapcsolva – alapból igen, menü: Munkanapló →
+  „Automatikus napló”): ha **nem fut óra**, az elöl lévő ablakból `auto` szakasz lesz (`AutoLabel`): DTPS →
+  „Robot programozás · program”, Excel/Word/PowerPoint/PDF → fájlnév, Outlook, Teams, Fájlkezelő → mappa,
+  böngésző → oldal címe (e-mail címek kivágva), más program → a leírása. Váltás csak 1 perc után (`cand`),
+  az utolsó szakasz 5 percen belül folytatódik. Vége = utolsó egér/billentyű; 30 mp-enként ment (`AutoMark`).
+- Gép nélkül (≥ 5 perc, ugyanazon a napon): `away` „Gép nélkül” (munka), szünetidőben `break`; visszatéréskor
+  a kártyán „Hol voltál?” gombok (`ShowWhere`): Robotnál · utolsó DTPS program / Műhely / Megbeszélés / Szünet /
+  Nem dolgoztam (`idle`). A megállt-óra kártyán (`ShowAway`) is ott vannak (választás = az óra megy tovább), és
+  automatikus naplóval a „Folytatás” / „Maradjon megállítva” is „Gép nélkül”-t ír `idle` helyett.
+- Robot teszt óra nélkül: „Robot teszt · program” (`away`) a teszt kezdetétől.
+- A „ma” összegbe az `auto` és `away` is beleszámít.
+- Szerver: `TIME_KINDS` + `auto`, `away`; `MAX_SEGMENTS` 800. Napló: mindkettő munka; az `auto` halványabb,
+  az `away` vonalkázott; az összesítés az `auto`-t programonként csoportosítja (`tlGroup`); fejlécben „ebből
+  magától / gép nélkül”. Demó: a múlt heti kedd.
+
 ## Szakaszok egy teendőn belül (2026. november 25., Alex kérése)
 - Cél: egy teendőn (pl. „Robot hegesztés”) belül szakaszok saját idővel (Előkészület 5 p, Hegesztés 1 ó …),
   és a lezárt szakasz bekerül a Munkanaplóba.
