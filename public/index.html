@@ -721,6 +721,12 @@ main {
 .pt-live .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tm-test); animation: psPulse 1.4s infinite; }
 .pt-live .t { font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--text); }
 .pt-live .btn { min-height: 40px; }
+.pt-live .pt-stop { background: var(--paper); color: var(--text); border: 1.5px solid var(--line); font-weight: 700; }
+.pt-live .pi { display: inline-block; width: 11px; height: 13px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; margin-right: 7px; }
+.pt-live .pi.go { width: 0; height: 0; border-right: 0; border-left: 11px solid currentColor; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.pt-live.paused { background: color-mix(in srgb, #b9bec7 30%, transparent); color: var(--text); }
+.pt-live.paused .dot { background: #8a909b; animation: none; }
+.pt-live.paused .pt-stop { background: var(--tm-test); color: #fff; border-color: transparent; }
 .pte { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; border: 2px solid var(--st-fix); background: var(--paper); }
 .pte textarea, .pte select, .pte input[type="time"] { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg, #fff); font: inherit; font-size: 16px; color: inherit; }
 .pte textarea { min-height: 96px; resize: vertical; }
@@ -925,7 +931,7 @@ main {
 <div id="toast" role="status"></div>
 
 <script type="module">
-import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, runName, testParts } from '/programteszt.js';
+import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1831,12 +1837,14 @@ async function ptQSend() {
   ptQSend();
 }
 /** A futó tesztek sávja (Teszt N megy · termék · mióta · Teszt vége). */
+/** Hány valódi szakasz-gombnyomás volt (a Megállít / Folytat nem számít). */
+const workN = (r) => phaseList(r).filter((x) => x.k && x.k !== 'pause' && !x.go).length;
 function testBanner(p, link = true) {
   const r = testRun(p); if (!r) return '';
-  const from = Date.parse(r.from), ph = phaseNow(r);
+  const ph = phaseNow(r), ck = runClock(r);
   return `<div class="tm-run no-print" style="--c:var(--tm-test)"><span class="dot"></span>
-    <span class="w"><b>${esc(runName(p, r))} megy</b> · ${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)}<small>indult ${hhmm(r.from)}${ph ? ` · most: ${esc(PHASES[ph.k].t)}` : ''}${r.src === 'teendoim' ? ' · Teendőim' : ''}</small></span>
-    <b class="t" data-since="${from}">${clockTxt(Date.now() - from)}</b>
+    <span class="w"><b>${esc(runName(p, r))} megy</b> · ${link ? `<a href="#/teszt/${esc(p.id)}">${esc(p.sku)}</a>` : esc(p.sku)}<small>indult ${hhmm(r.from)}${ph?.k ? ` · most: ${esc(PHASES[ph.k].t)}` : ''}${r.src === 'teendoim' ? ' · Teendőim' : ''}</small></span>
+    <b class="t"${ck.paused ? ' title="áll"' : ` data-since="${Date.now() - ck.ms}"`}>${ck.paused ? 'áll · ' : ''}${clockTxt(ck.ms)}</b>
     <button type="button" class="solid" data-tm="runend" data-pid="${esc(p.id)}">Teszt vége</button></div>`;
 }
 const bannersHtml = (products, curId = null) => products.map((p) => testBanner(p, p.id !== curId)).join('') + runsOf(products).map((x) => runBanner(x, x.p.id !== curId)).join('');
@@ -2237,7 +2245,7 @@ async function renderPtProduct(id) {
   /** Szakasz-gombok a futó teszthez (egy koppintás, azonnal vált). */
   const phaseHtml = (live, lr, now) => {
     const cur = phaseNow(live), d0 = dtpsNow(now), dt = d0 && (!cur || d0.from >= Date.parse(cur.at)) ? d0.t : null;   // a később nyomott gomb nyer
-    const nowT = dt ? PHASE_DTPS.t : cur ? PHASES[cur.k].t : 'Nyomj egy szakaszt', nowC = dt ? 'var(--tm-kint)' : cur ? PHASES[cur.k].c : 'var(--muted)';
+    const nowT = dt ? PHASE_DTPS.t : cur?.k ? PHASES[cur.k].t : cur ? 'Megy' : 'Nyomj egy szakaszt', nowC = dt ? 'var(--tm-kint)' : cur?.k ? PHASES[cur.k].c : cur ? 'var(--tm-test)' : 'var(--muted)';
     return `<div class="pt-ph">
       <div class="pt-ph-now" style="--c:${nowC}"><span class="dot"></span><span class="w"><small>Most</small><b>${esc(nowT)}</b>${dt ? `<small>${esc(dt)} · a Teendőim méri</small>` : ''}</span>${cur && !dt ? `<b class="t" data-since="${Date.parse(cur.at)}">${clockTxt(now - Date.parse(cur.at))}</b>` : ''}</div>
       <div class="pt-phb" role="group" aria-label="Szakasz">${Object.entries(PHASES).map(([k, x]) => `<button type="button" data-ph="${k}" aria-pressed="${!dt && cur?.k === k}" style="--c:${x.c}"><b>${x.t}</b><small>${durTxt(lr?.ph[k] || 0)}</small></button>`).join('')}</div>
@@ -2272,7 +2280,8 @@ async function renderPtProduct(id) {
     const lr = live && rs.find((r) => r.id === live.id);
     return `<section class="pt-time glass" id="ptTime">
       <div class="pt-th"><h2>Idő és tesztek</h2>
-        ${live ? `<div class="pt-live"><span class="dot"></span><b>${esc(runName(p, live))} megy</b><span class="t" data-since="${Date.parse(live.from)}">${clockTxt(now - Date.parse(live.from))}</span>${endOpen ? '' : '<button class="btn rp-fix" type="button" data-pt="endopen"><i data-lucide="flag"></i>Teszt vége</button>'}</div>`
+        ${live ? (() => { const ck = runClock(live, now), ms = lr ? lr.dur : ck.ms;
+          return `<div class="pt-live${ck.paused ? ' paused' : ''}"><span class="dot"></span><b>${esc(runName(p, live))} ${ck.paused ? 'áll' : 'megy'}</b><span class="t"${ck.paused ? '' : ` data-since="${now - ms}"`}>${clockTxt(ms)}</span>${endOpen ? '' : `<button class="btn pt-stop" type="button" data-ph="${ck.paused ? 'go' : 'pause'}"><span class="pi${ck.paused ? ' go' : ''}"></span>${ck.paused ? 'Folytat' : 'Megállít'}</button><button class="btn rp-fix" type="button" data-pt="endopen"><i data-lucide="flag"></i>Teszt vége</button>`}</div>`; })()
           : `<button class="btn rp-tst" type="button" data-pt="start"><i data-lucide="play"></i>${tps.length > 1 ? 'Teszt indul' : `Teszt ${nextN} indul`}</button>`}</div>
       ${!live && startPick ? `<div class="pt-pick"><b>Mit tesztelsz?</b><div class="pt-pickb">${tps.map((x) => `<button type="button" data-pt="startp" data-part="${esc(x.id)}" class="${x.id === defPart ? 'def' : ''}">${esc(x.name)}<small>Teszt ${nextRunNo(x.id)}</small></button>`).join('')}<button type="button" data-pt="startp" data-part="">Egész termék<small>Teszt ${nextRunNo(null)}</small></button></div><button type="button" class="rp-link" data-pt="startcancel">Mégse</button></div>` : ''}
       ${live && !endOpen && tps.length > 1 ? `<div class="pt-pick pt-pick-s"><span>Mit tesztelsz:</span><div class="pt-pickb">${tps.map((x) => `<button type="button" data-pt="rpart" data-part="${esc(x.id)}" aria-pressed="${live.part === x.id}">${esc(x.name)}</button>`).join('')}<button type="button" data-pt="rpart" data-part="" aria-pressed="${!live.part}">Egész termék</button></div></div>` : ''}
@@ -2283,7 +2292,7 @@ async function renderPtProduct(id) {
           <textarea id="pteText" maxlength="6000" placeholder="pl. V-FAL: kezdőpont 2 mm-t csúszik">${esc(live.draft || '')}</textarea></label>
         <div class="pte-row"><label class="field"><span>A többi pont ide</span><select id="ptePart">${parts.map((x) => `<option value="${esc(x.id)}"${x.id === defPart ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
           <label class="field"><span>Vége</span><input type="time" id="pteAt" value="${nowHM}"></label></div>
-        ${(live.phases || []).length ? `<p class="pte-ok"><i data-lucide="check"></i>Szakaszok rögzítve (${live.phases.length})</p>`
+        ${workN(live) ? `<p class="pte-ok"><i data-lucide="check"></i>Szakaszok rögzítve (${workN(live)})</p>`
           : `<div class="pte-est"><p><b>Kint nem nyomtál szakaszt.</b> Mennyi ment el rájuk nagyjából?</p>${EST_KEYS.map((k) => `<div class="pte-chips" role="group" aria-label="${PHASES[k].t}"><span style="--c:${PHASES[k].c}"><i></i>${PHASES[k].t}</span>${EST_V[k].map((m) => `<button type="button" data-pt="est" data-k="${k}" data-v="${m}" aria-pressed="${(endEst[k] || 0) === m}">${m ? `${m} p` : '0'}</button>`).join('')}</div>`).join('')}<p class="muted">A maradék: Robot megy. A DTPS-javítás magától megvan.</p></div>`}
         <div class="row"><button class="btn" type="button" data-pt="endcancel">Mégse</button><button class="btn rp-ok" type="button" data-pt="endsave"><i data-lucide="check"></i>Mentés</button></div>
       </div>` : ''}
@@ -2442,7 +2451,7 @@ async function renderPtProduct(id) {
           at = new Date(Math.min(tt, Date.now())).toISOString();
         }
         const text = $('#pteText').value, n = text.split('\n').filter((x) => x.trim()).length;
-        const op = { type: 'run_end', rid: live.rid || undefined, at: at || new Date().toISOString(), prep: 0, est: (live.phases || []).length ? undefined : endEst, text, part: $('#ptePart')?.value || null };
+        const op = { type: 'run_end', rid: live.rid || undefined, at: at || new Date().toISOString(), prep: 0, est: workN(live) ? undefined : endEst, text, part: $('#ptePart')?.value || null };
         endOpen = false;
         if (ptLocal(op)) toast(`${runName(p, live)} vége${n ? ` · ${n} pont` : ' · minden tökéletes'}`);
         return;
@@ -2484,7 +2493,7 @@ async function renderPtProduct(id) {
   }, 20000);
   const phTap = (k) => {
     if (noteT) noteFlush();
-    const live = testRun(p); if (!live || phaseNow(live)?.k === k) return;
+    const live = testRun(p); if (!live || phaseNow(live)?.k === k || (k === 'go' && !runClock(live).paused)) return;
     try { navigator.vibrate?.(12); } catch { /* nincs rezgés */ }
     ptLocal({ type: 'run_phase', rid: live.rid || undefined, k, at: new Date().toISOString() });
   };
