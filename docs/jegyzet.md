@@ -213,6 +213,13 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   felül a feladat (kész / folyamatban), alatta kicsiben a szakaszok idővel, mindegyik szerkeszthető.
   Csak megjelenítés (`dayEntriesHtml`), az adat nem változik; a régi bejegyzésekre is működik.
 - Teendőim: új szakasz hozzáadása NEM indítja az órát; a szakaszra kattintva indul.
+
+### Kis javítások (2026. december 3., Alex kérése)
+- „Új bejegyzés” összecsukható (`details#newBox`), alapból csukva; nyitva marad, ha piszkozat van, vagy ha
+  legutóbb nyitva hagytad (`naplo-uj-nyitva` localStorage). A nap „+ Bejegyzés” gombja kinyitja.
+- Feladat-kártya a szakaszok nélküli „Kész: …” bejegyzésnek is: félkövér név + zöld pipa, „kész · idő”;
+  folyamatban lévőnél `timelapse` ikon. Kész feladat bal csíkja zöld.
+- Bal csík (`.entry::before`): a Színes üveg 26 px-es kerekítésén kilógott → beljebb (10 px), lekerekített pálca.
 ## Központ (2026. november 4., 2. változat)
 - A felhasználó kérése: egy hely, ahol minden megvan. **Üveghatású, letisztult, animált**
   dizájn (a felhasználónak az 1. változat – fülek, egyszerű kártyák – „büdös szar” volt).

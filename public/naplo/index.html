@@ -107,7 +107,8 @@ input:hover, textarea:hover { border-color: var(--muted); }
 /* Feladat + szakaszai egy kártyán */
 .task-h { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
 .task-h .nm { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
-.task-h .ck { font-style: normal; color: #1f9d55; margin-right: 6px; }
+.task-h .ck { font-style: normal; color: #1f9d55; margin-right: 6px; font-weight: 800; }
+.task-h .ck.run { color: var(--hot); font-size: 18px; vertical-align: -.22em; }
 .task-h .st { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .task-h .st b { color: var(--text); }
 .task .txt { margin-top: 4px; color: var(--muted); font-size: 14.5px; }
@@ -151,6 +152,17 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .tl .gap td { color: var(--muted); font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .tl-bar i.run { animation: none; } }
 .results .when { font-weight: 700; margin-bottom: 4px; }
+/* Új bejegyzés: összecsukható (2026-12-03, Alex kérése) */
+details.newbox { padding: 0; }
+details.newbox > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: inherit; }
+details.newbox > summary::-webkit-details-marker { display: none; }
+details.newbox > summary h2 { margin: 0; margin-right: auto; }
+details.newbox > summary .hint { color: var(--muted); font-size: 14px; }
+details.newbox > summary .chev { transition: transform .3s var(--ease, ease); color: var(--muted); }
+details.newbox[open] > summary .chev { transform: rotate(180deg); }
+details.newbox[open] > summary .hint { display: none; }
+details.newbox > form { padding: 0 18px 18px; }
+@media (max-width: 560px) { details.newbox > summary .hint { display: none; } }
 
 .gate { max-width: 420px; margin: 8vh auto 0; }
 
@@ -281,6 +293,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--h
 .brand b span { color: var(--hot); }
 .entry { border: 1px solid var(--line); position: relative; padding-left: 18px; transition: border-color .25s; }
 .entry::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--hot); }
+/* 2026-12-03: a Színes üveg 26 px-es kerekítésén a szélre tapadó csík kilógott a sarokból → beljebb, lekerekített pálca */
+.entry { padding-left: 26px; }
+.entry::before { left: 10px; top: 18px; bottom: 18px; width: 4px; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--hot) 70%, #fff), var(--hot)); }
+.entry.fin::before { background: linear-gradient(180deg, #5fd08a, #1f9d55); }
 .entry:hover { border-color: rgba(16, 20, 28, .25); }
 .day { border-color: var(--line); }
 .tag { background: rgba(16, 20, 28, .05); border-color: var(--line); color: var(--text); }
@@ -512,7 +528,7 @@ function createApiAdapter() {
 }
 
 function createDemoAdapter() {
-  const KEY = 'naplo-demo-v4';
+  const KEY = 'naplo-demo-v5';
   let mem = null;
   const save = () => store.set(KEY, JSON.stringify(mem));
   const load = () => {
@@ -540,6 +556,8 @@ function createDemoAdapter() {
       mk(m, '3100.0610 R_ Tesztelése roboton 2. · Robotrol való levétel – kész (3 p)', null, 0.05, 'Alex'),
       mk(m, 'Kész: 3100.0610 R_ Tesztelése roboton 2. (összesen 2 ó 18 p)\nSzakaszok: előkészületek 5 p, program javitas 9 p, felrakás a robotra 14 p, program tesztelése 1 ó 37 p, Program javítás irodában 48 p, Robotrol való levétel 3 p', null, null, 'Alex'),
       mk(m, '3100.0610 R_ Tesztelése roboton 3. · Robotra való felrakas – kész (4 p)', null, 0.07, 'Alex'),
+      // szakaszok nélküli „Kész:” bejegyzés – ez is feladat-kártya (félkövér név + pipa)
+      mk(m, 'Kész: Robot, 1. manipulátor lepakolása – leszerelése, majd átszerelés kádra. (összesen 30 p)\nnem fix az idő', null, null, 'Alex'),
     ];
     if (addDays(m, 1) <= today()) e.push(mk(addDays(m, 1), 'Megrendeltem a pótalkatrészeket (gázfúvóka, áramátadó).', null, null, 'Alex'));
     return { entries: e, hist: [], time: seedTime(m) };
@@ -708,6 +726,7 @@ function checkFields({ entry, name }) {
   return null;
 }
 const DRAFT = 'naplo-piszkozat';
+const NEW_OPEN = 'naplo-uj-nyitva'; // az „Új bejegyzés” nyitva maradjon-e (csak ezen az eszközön)
 
 /* ================================================================
    Heti nézet
@@ -724,14 +743,14 @@ async function renderWeek(monday) {
   const draft = (() => { try { return JSON.parse(store.get(DRAFT)) || {}; } catch { return {}; } })();
   app.innerHTML = `
     <datalist id="areaList">${areaOptions()}</datalist>
-    <section class="panel no-print">
-      <h2><span class="ms" aria-hidden="true">edit_note</span>Új bejegyzés</h2>
+    <details class="panel no-print newbox" id="newBox"${draft.text || store.get(NEW_OPEN) === '1' ? ' open' : ''}>
+      <summary><h2><span class="ms" aria-hidden="true">edit_note</span>Új bejegyzés</h2><span class="hint">kattints a megnyitáshoz</span><span class="ms chev" aria-hidden="true">expand_more</span></summary>
       <form id="newForm" class="stack" novalidate>
         ${entryFields('nw', { text: draft.text || '', date: draft.date && draft.date <= t ? draft.date : (isCurrent || monday > t ? t : monday), area: draft.area || '', hours: draft.hours || null })}
         <p class="err" id="nwErr" hidden></p>
         <div class="row"><button class="btn primary" type="submit" id="nwSave"><span class="ms" aria-hidden="true">save</span>Mentés</button><span class="small muted">A bejegyzés a kiválasztott napnál jelenik meg. Utólag javítható, a korábbi változat megmarad.</span></div>
       </form>
-    </section>
+    </details>
 
     <div class="weekbar">
       <a class="btn" href="${weekHash(addDays(monday, -7))}" aria-label="Előző hét"><span class="ms" aria-hidden="true">chevron_left</span>Előző</a>
@@ -774,6 +793,7 @@ async function renderWeek(monday) {
       b.disabled = false; b.textContent = 'Újrapróbálom';
     }
   });
+  $('#newBox').addEventListener('toggle', (ev) => store.set(NEW_OPEN, ev.target.open ? '1' : '0'));
   $('#searchForm').addEventListener('submit', (ev) => { ev.preventDefault(); search($('#q').value); });
   $('#csv').addEventListener('click', downloadCsv);
 
@@ -818,8 +838,9 @@ async function renderWeek(monday) {
     }, 60000);
   }
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => {
+    $('#newBox').open = true;
     $('#nwDate').value = b.dataset.add; saveDraft();
-    $('#newForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('#nwText').focus({ preventScroll: true });
   }));
   $$('[data-edit]').forEach((b) => b.addEventListener('click', () => openEdit(rows.find((r) => r.id === b.dataset.edit), () => renderWeek(monday))));
@@ -948,7 +969,6 @@ function dayEntriesHtml(list) {
   }
   return out.map((x) => {
     if (x.r) return entryHtml(x.r);
-    if (!x.stages.length) return entryHtml(x.done.r);
     return taskHtml(x);
   }).join('');
 }
@@ -958,18 +978,20 @@ function taskHtml(x) {
   const have = new Set(x.stages.map((s) => s.name));
   const other = d ? (d.rest.find((l) => l.startsWith('Szakaszok: ')) || '').slice(11).split(', ').filter(Boolean)
     .filter((p) => !have.has(p.replace(/ (?:<1 p|\d+ ó(?: \d+ p)?|\d+ p)$/, ''))) : [];
-  const h = x.stages.reduce((a, s) => a + (s.r.hours || 0), 0);
+  const h = x.stages.length ? x.stages.reduce((a, s) => a + (s.r.hours || 0), 0) : (d?.r.hours || 0);
   const last = d ? d.r : x.stages[x.stages.length - 1].r;
+  const lis = x.stages.length + other.length;
   return `
     <article class="entry task${d ? ' fin' : ''}">
-      <div class="task-h"><span class="nm">${d ? '<i class="ck" aria-hidden="true">✓</i>' : ''}${esc(x.name)}</span>
+      <div class="task-h"><span class="nm">${d ? '<i class="ck" aria-hidden="true">✓</i>' : '<span class="ms ck run" aria-hidden="true" title="folyamatban">timelapse</span>'}${esc(x.name)}</span>
         <span class="st">${d ? `kész${d.total ? ` · <b>${esc(d.total)}</b>` : ''}` : 'folyamatban'}</span></div>
       ${rest.length ? `<div class="txt">${esc(rest.join('\n'))}</div>` : ''}
-      <ul class="stages">
+      ${lis ? `<ul class="stages">
         ${x.stages.map((s) => `<li><span class="sn">${esc(s.name)}</span><span class="sd">${esc(s.dur)}</span><span class="sw">${fmtDT(s.r.created_at).split(' ').pop()}</span><button class="lnk no-print" type="button" data-edit="${esc(s.r.id)}" aria-label="${esc(s.name)} szerkesztése">Szerkesztés</button></li>`).join('')}
         ${other.map((p) => `<li class="prev"><span class="sn">${esc(p)}</span><span class="sw">korábbi nap</span></li>`).join('')}
-      </ul>
+      </ul>` : ''}
       <div class="meta">
+        ${d?.r.area ? `<span class="tag">${esc(d.r.area)}</span>` : ''}
         ${h ? `<span class="hrs">${fmtH(h)}</span>` : ''}
         <span>${esc(last.author)} · ${fmtDT(last.created_at)}</span>
         ${d ? `<span class="grow"></span><button class="btn sm no-print" type="button" data-edit="${esc(d.r.id)}"><span class="ms" aria-hidden="true">edit</span>Szerkesztés</button>` : ''}
