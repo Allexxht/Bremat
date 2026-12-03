@@ -426,6 +426,62 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
   .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
+
+/* ================================================================
+   STATISZTIKA (2026. december 3., Alex kérése) – #/stat, #/tulora
+   ================================================================ */
+.vtabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .55); border: 1px solid var(--line); }
+.vtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.vtabs a .ms { font-size: 18px; }
+.vtabs a:hover { background: rgba(255, 255, 255, .9); }
+.vtabs a.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--hot) 35%, transparent); }
+.st-sub { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
+.st-sub a.pill { padding: 7px 16px; border-radius: 999px; background: rgba(255, 255, 255, .6); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; }
+.st-sub a.pill.on { background: var(--text); color: #fff; border-color: var(--text); }
+.st-month { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.st-month b { font-family: var(--font-cond); font-size: 18px; min-width: 9em; text-align: center; }
+.st-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11em, 42%), 1fr)); gap: 12px; margin-bottom: 14px; }
+.st-kpis .panel { padding: 14px 16px; }
+.st-kpis small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.st-kpis .big { font: 700 clamp(26px, 4vw, 34px)/1.05 var(--font-cond); letter-spacing: -.02em; margin-top: 6px; white-space: nowrap; }
+.st-kpis .ot .big { color: #c2410c; }
+.st-kpis .d { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.st-kpis .later { opacity: .75; border-style: dashed; }
+.st-tag { font-size: 12px; font-weight: 700; color: var(--hot-text); background: color-mix(in srgb, var(--hot) 14%, #fff); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+.st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.st-grid .panel, .st-chart { padding: 16px; }
+.st-hb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; font-size: 14px; margin-top: 8px; }
+.st-hb b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-hb i { grid-column: 1 / 3; height: 7px; border-radius: 4px; background: var(--hot); margin-bottom: 4px; }
+.st-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 12.5px; text-align: center; }
+.st-cal i { font-style: normal; color: var(--muted); font-weight: 700; padding-bottom: 2px; }
+.st-cal span { aspect-ratio: 1; border-radius: 9px; display: grid; place-items: center; font-weight: 700; background: rgba(40, 30, 90, .05); color: var(--muted); }
+.st-cal span.work { background: color-mix(in srgb, var(--hot) 28%, #fff); color: var(--text); }
+.st-cal span.ot { background: color-mix(in srgb, #d9542b 40%, #fff); color: var(--text); }
+.st-cal span.miss { background: #fff; outline: 2px solid #d9542b; color: #b0391a; }
+.st-cal span.holiday { background: repeating-linear-gradient(135deg, rgba(40, 30, 90, .08) 0 3px, transparent 3px 6px); }
+.st-cal span.blank, .st-cal span.before, .st-cal span.future { background: none; color: #b9b6c8; }
+.st-cal a { color: inherit; text-decoration: none; display: contents; }
+.st-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.st-legend em { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.st-bars { display: flex; align-items: flex-end; gap: 3px; height: 190px; padding-top: 20px; border-bottom: 1px solid var(--line); }
+.st-bars div { flex: 1 1 0; max-width: 44px; position: relative; border-radius: 5px 5px 0 0; background: #d9542b; min-height: 2px; }
+.st-bars div.z { background: rgba(40, 30, 90, .1); }
+.st-bars div.miss { background: repeating-linear-gradient(135deg, #c9c5d8 0 3px, transparent 3px 6px); height: 100% !important; opacity: .55; }
+.st-bars div.off { background: none; }
+.st-bars div span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: #c2410c; white-space: nowrap; }
+.st-lbl { display: flex; gap: 3px; font-size: 11px; color: var(--muted); }
+.st-lbl span { flex: 1 1 0; max-width: 44px; text-align: center; }
+.st-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.st-tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px 6px 0; }
+.st-tbl td { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); white-space: nowrap; }
+.st-tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
+.st-tbl .o { color: #c2410c; font-weight: 700; }
+.st-scroll { overflow-x: auto; }
+.st-days { max-height: 340px; overflow-y: auto; }
+.st-note { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
+@media (max-width: 760px) { .st-grid { grid-template-columns: minmax(0, 1fr); } .st-month { margin-left: 0; width: 100%; justify-content: space-between; } }
+@media (max-width: 560px) { .vtabs a { padding: 7px 10px; } .vtabs a .ms { display: none; } .st-bars div span { display: none; } .st-lbl.many span:nth-child(even) { visibility: hidden; } }
 </style>
 </head>
 <body>
@@ -434,6 +490,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bt"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
+    <nav class="vtabs no-print" aria-label="Nézet"><a href="#/" data-v="naplo"><span class="ms" aria-hidden="true">view_week</span>Napló</a><a href="#/stat" data-v="stat"><span class="ms" aria-hidden="true">monitoring</span>Statisztika</a></nav>
     <a class="btn ghost" href="/"><span class="ms" aria-hidden="true">grid_view</span>Központ</a>
   </div>
 </header>
@@ -442,6 +499,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 <dialog id="dlg"></dialog>
 
 <script type="module">
+import { STAT_FROM, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
 /* ================================================================
    Adatok: /api/naplo (Cloudflare D1, "naplo" névtér) – külön a Valk
    heti laptól. DEMÓ mód: a cím végére ?demo.
@@ -528,7 +586,7 @@ function createApiAdapter() {
 }
 
 function createDemoAdapter() {
-  const KEY = 'naplo-demo-v5';
+  const KEY = 'naplo-demo-v6';
   let mem = null;
   const save = () => store.set(KEY, JSON.stringify(mem));
   const load = () => {
@@ -560,7 +618,27 @@ function createDemoAdapter() {
       mk(m, 'Kész: Robot, 1. manipulátor lepakolása – leszerelése, majd átszerelés kádra. (összesen 30 p)\nnem fix az idő', null, null, 'Alex'),
     ];
     if (addDays(m, 1) <= today()) e.push(mk(addDays(m, 1), 'Megrendeltem a pótalkatrészeket (gázfúvóka, áramátadó).', null, null, 'Alex'));
-    return { entries: e, hist: [], time: seedTime(m) };
+    const time = seedTime(m);
+    // Statisztikához (2026. dec. 3.): minden hétköznap STAT_FROM-tól, ahol még nincs minta – két kihagyott nappal
+    const have = new Set(time.map((x) => x.date));
+    let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    const NAMES = ['3100.0610 R_ Tesztelése roboton', 'Robot programozás · V3_3100_0611_L', '2950.7510 javítása', 'Műhely', 'Excel · anyaglista.xlsx'];
+    let skip = 0;
+    for (let d = STAT_FROM; d < today(); d = addDays(d, 1)) {
+      if (have.has(d) || wdOf(d) >= 5 || isHoliday(d)) continue;
+      if (++skip === 6 || skip === 13) continue;   // nem voltam bent
+      const end = 15 * 60 + (rnd() < .4 ? -15 : Math.round(rnd() * 100));
+      const hm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+      const at = (min) => Date.parse(`${d}T${hm(min).padStart(5, '0')}:00+01:00`);
+      const n1 = NAMES[Math.floor(rnd() * NAMES.length)], n2 = NAMES[Math.floor(rnd() * NAMES.length)];
+      time.push({ date: d, segments: [
+        { name: n1, kind: 'todo', start: at(362), end: at(480) }, { name: 'Szünet', kind: 'break', start: at(480), end: at(495) },
+        { name: n2, kind: 'todo', start: at(495), end: at(720) }, { name: 'Szünet', kind: 'break', start: at(720), end: at(750) },
+        { name: n1, kind: 'auto', start: at(750), end: at(end) },
+      ] });
+      if (rnd() < .5) e.push(mk(d, `Kész: ${n1} (összesen ${1 + Math.floor(rnd() * 3)} ó)`, null, null, 'Alex'));
+    }
+    return { entries: e, hist: [], time };
   }
   // Mintanapok a Teendőim órájából (hétfő és – ha már eljött – a mai nap)
   function seedTime(m) {
@@ -732,7 +810,7 @@ const NEW_OPEN = 'naplo-uj-nyitva'; // az „Új bejegyzés” nyitva maradjon-e
    Heti nézet
    ================================================================ */
 let allCache = null; // keresés és CSV – módosításkor eldobjuk
-const invalidate = () => { allCache = null; };
+const invalidate = () => { allCache = null; statCache = null; };
 
 async function renderWeek(monday) {
   const sunday = addDays(monday, 6);
@@ -1119,10 +1197,143 @@ async function downloadCsv() {
 }
 
 /* ================================================================
+   Statisztika (2026. dec. 3., Alex): #/stat = áttekintés, #/tulora = túlóra,
+   /YYYY-MM = hónap. Nov. 5-től (45. hét csütörtök) mér. A logika: /naplo-stat.js.
+   ================================================================ */
+let statCache = null;   // { to, rows, entries, byName } – módosításkor eldobjuk
+const MONTHS = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+const fromTxt = () => `${fmtShort(STAT_FROM).replace(/\.$/, '')}-től`;
+const fmtMonth = (ym) => `${ym.slice(0, 4)}. ${MONTHS[Number(ym.slice(5, 7)) - 1]}`;
+const DSHORT = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+async function loadStat() {
+  const t = today();
+  if (statCache && statCache.to === t) return statCache;
+  const parts = await Promise.all(chunks(STAT_FROM, t).map(([a, b]) => call(() => api.timeRange(getCode(), a, b))));
+  const entries = (await loadAll()).filter((r) => r.date >= STAT_FROM);
+  const days = [], byName = new Map();
+  for (const x of parts.flat()) {
+    if (!x.segments?.length) continue;
+    const st = tlStats(x.segments, x.date);
+    days.push({ date: x.date, work: st.work, over: st.over });
+    byName.set(x.date, st.by);
+  }
+  const rows = statDays({ from: STAT_FROM, to: t, today: t, days, entryDates: new Set(entries.map((r) => r.date)) });
+  statCache = { to: t, rows, entries, byName };
+  return statCache;
+}
+async function renderStat(kind, ymArg) {
+  const t = today();
+  const cur = t.slice(0, 7), first = STAT_FROM.slice(0, 7);
+  let ym = ymArg && ymArg >= first && ymArg <= cur ? ymArg : cur;
+  const app = $('#app');
+  const base = kind === 'tulora' ? '#/tulora' : '#/stat';
+  app.innerHTML = `
+    <div class="st-sub">
+      <a class="pill${kind === 'stat' ? ' on' : ''}" href="#/stat/${ym}">Áttekintés</a>
+      <a class="pill${kind === 'tulora' ? ' on' : ''}" href="#/tulora/${ym}">Túlóra</a>
+      <div class="st-month">
+        <a class="btn sm" href="${base}/${shiftMonth(ym, -1)}" aria-label="Előző hónap" ${ym <= first ? 'hidden' : ''}><span class="ms" aria-hidden="true">chevron_left</span></a>
+        <b>${fmtMonth(ym)}</b>
+        <a class="btn sm" href="${base}/${shiftMonth(ym, 1)}" aria-label="Következő hónap" ${ym >= cur ? 'hidden' : ''}><span class="ms" aria-hidden="true">chevron_right</span></a>
+      </div>
+    </div>
+    <div id="stBody"><p class="muted">Betöltés…</p></div>`;
+  let S;
+  try { S = await loadStat(); } catch (e) {
+    if (e instanceof AccessError) return;
+    $('#stBody').innerHTML = `<div class="banner">Nem sikerült betölteni: ${esc(e.message)}</div>`;
+    return;
+  }
+  const mRows = S.rows.filter((r) => r.date.startsWith(ym));
+  const ms = sumDays(mRows);
+  const fromNote = ym === first ? ` (${fromTxt()})` : '';
+  const missTxt = ms.missed.length ? ms.missed.map((d) => `${DSHORT[wdOf(d)]} ${fmtShort(d)}`).join(', ') : 'minden munkanapon bent voltál';
+  $('#stBody').innerHTML = kind === 'tulora' ? overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) : overviewHtml(S, ym, mRows, ms, fromNote, missTxt);
+}
+function calHtml(ym, mRows) {
+  const by = new Map(mRows.map((r) => [r.date, r]));
+  const days = monthDays(ym);
+  const cells = DSHORT.map((d) => `<i>${d}</i>`);
+  for (let i = 0; i < wdOf(days[0]); i++) cells.push('<span class="blank"></span>');
+  for (const d of days) {
+    const r = by.get(d);
+    const st = !r ? 'before' : r.status === 'work' && r.over >= 60000 ? 'ot' : r.status;
+    const tip = !r || r.status === 'before' ? '' : r.status === 'work' ? `munka ${fmtDur(r.work)}${r.over >= 60000 ? `, túlóra ${fmtDur(r.over)}` : ''}` : { miss: 'nem voltál bent', holiday: 'munkaszüneti nap', weekend: 'hétvége', future: '' }[r.status];
+    const inner = `<span class="${st}" title="${esc(tip)}">${Number(d.slice(8))}</span>`;
+    cells.push(r && (r.status === 'work' || r.status === 'miss') ? `<a href="${weekHash(d)}">${inner}</a>` : inner);
+  }
+  return `<div class="st-cal">${cells.join('')}</div>
+    <div class="st-legend"><span><em style="background:color-mix(in srgb,var(--hot) 28%,#fff)"></em>dolgoztam</span><span><em style="background:color-mix(in srgb,#d9542b 40%,#fff)"></em>volt túlóra</span><span><em style="outline:2px solid #d9542b;background:#fff"></em>nem voltam bent</span><span><em style="background:repeating-linear-gradient(135deg,rgba(40,30,90,.15) 0 2px,transparent 2px 4px)"></em>ünnep</span></div>`;
+}
+function overviewHtml(S, ym, mRows, ms, fromNote, missTxt) {
+  const done = S.entries.filter((r) => r.date.startsWith(ym) && /^Kész: /.test(r.text || '')).length;
+  const tot = new Map();
+  for (const r of mRows) for (const [n, d] of S.byName.get(r.date) || []) tot.set(n, (tot.get(n) || 0) + d);
+  const top = [...tot].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const mx = top[0]?.[1] || 1;
+  return `
+    <section class="st-kpis">
+      <div class="panel"><small>Mért munka${fromNote}</small><div class="big">${fmtDur(ms.work)}</div><div class="d">${ms.workDays} munkanap</div></div>
+      <div class="panel"><small>Átlag / nap</small><div class="big">${fmtDur(ms.avgWork)}</div><div class="d">a mért napokon</div></div>
+      <div class="panel"><small>Kész feladat</small><div class="big">${done}</div><div class="d">„Kész:” bejegyzés</div></div>
+      <div class="panel"><small>Nem voltam bent</small><div class="big">${ms.missed.length} nap</div><div class="d">${esc(missTxt)}</div></div>
+    </section>
+    <div class="st-grid">
+      <section class="panel"><h2><span class="ms" aria-hidden="true">donut_small</span>Mire ment az idő</h2>
+        ${top.length ? `<div class="st-hb">${top.map(([n, d]) => `<span>${esc(n)}</span><b>${fmtDur(d)}</b><i style="width:${(d / mx) * 100}%"></i>`).join('')}</div>` : '<p class="muted">Ebben a hónapban nincs mért idő.</p>'}
+        <p class="st-note">A Teendőim órájából és az automatikus naplóból (programonként).</p></section>
+      <section class="panel"><h2><span class="ms" aria-hidden="true">calendar_month</span>Napok</h2>${calHtml(ym, mRows)}</section>
+    </div>`;
+}
+function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
+  const year = ym.slice(0, 4);
+  const ys = sumDays(S.rows.filter((r) => r.date.startsWith(year)));
+  const months = byMonth(S.rows);
+  const shown = mRows.filter((r) => r.status !== 'before' && r.status !== 'future' && !(r.status === 'weekend' && r.work < 60000));
+  const mx = Math.max(60000, ...shown.map((r) => r.over));
+  const bars = shown.map((r) => {
+    const cls = r.status === 'miss' ? 'miss' : r.status === 'holiday' ? 'off' : r.over >= 60000 ? '' : 'z';
+    const tip = `${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)} · ${r.status === 'miss' ? 'nem voltál bent' : r.status === 'holiday' ? 'ünnep' : r.over >= 60000 ? `túlóra ${fmtDur(r.over)}` : 'nincs túlóra'}`;
+    return `<div class="${cls}" style="height:${(r.over / mx) * 100}%" title="${esc(tip)}">${r.over >= 60000 ? `<span>${Math.round(r.over / 60000)}</span>` : ''}</div>`;
+  }).join('');
+  const list = mRows.filter((r) => r.status === 'work' || r.status === 'miss').reverse();
+  return `
+    <section class="st-kpis">
+      <div class="panel ot"><small>Túlóra – ${esc(MONTHS[Number(ym.slice(5, 7)) - 1])}${fromNote}</small><div class="big">${fmtDur(ms.over)}</div><div class="d">${ms.overDays} napon${ym === today().slice(0, 7) ? ', a mai napig' : ''}</div></div>
+      <div class="panel ot"><small>${year} összesen${year === STAT_FROM.slice(0, 4) ? ` (${fromTxt()})` : ''}</small><div class="big">${fmtDur(ys.over)}</div><div class="d">${ys.overDays} napon</div></div>
+      <div class="panel"><small>Átlag / munkanap (hónap)</small><div class="big">${fmtDur(ms.avgOver)}</div><div class="d">15:00 utáni munka</div></div>
+      <div class="panel later"><small>Tarsolyban<span class="st-tag">később</span></small><div class="big">—</div><div class="d">hó végén: kifizetés vagy szabadnap</div></div>
+    </section>
+    <section class="panel st-chart"><h2><span class="ms" aria-hidden="true">bar_chart</span>Túlóra naponta</h2>
+      ${shown.length ? `<div class="st-bars">${bars}</div><div class="st-lbl${shown.length > 16 ? ' many' : ''}">${shown.map((r) => `<span>${Number(r.date.slice(8))}</span>`).join('')}</div>` : '<p class="muted">Ebben a hónapban még nincs adat.</p>'}
+      <p class="st-note">perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
+    <div class="st-grid">
+      <section class="panel"><h2><span class="ms" aria-hidden="true">event_note</span>Hónapok</h2><div class="st-scroll"><table class="st-tbl">
+        <tr><th>Hónap</th><th class="r">Túlóra</th><th class="r">Napok</th><th>Döntés<span class="st-tag">később</span></th></tr>
+        ${months.map((m) => `<tr><td><a href="#/tulora/${m.month}">${esc(fmtMonth(m.month))}</a></td><td class="r o">${fmtDur(m.over)}</td><td class="r">${m.overDays}</td><td class="muted">${m.month === today().slice(0, 7) ? 'még fut' : '—'}</td></tr>`).join('')}
+      </table></div><p class="st-note">Ha kifizetteted: a tarsoly nullázódik, de a hónap túlórája itt megmarad.</p></section>
+      <section class="panel"><h2><span class="ms" aria-hidden="true">list</span>Napok listája</h2><div class="st-scroll st-days"><table class="st-tbl">
+        ${list.length ? list.map((r) => `<tr><td><a href="${weekHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
+      </table></div></section>
+    </div>`;
+}
+
+/* ================================================================
    Útvonal: #/ = ez a hét, #/het/2026-45 = egy adott hét
    ================================================================ */
 function route() {
   if (!DEMO && !getCode()) return renderGate();
+  const sm = (location.hash || '').match(/^#\/(stat|tulora)(?:\/(\d{4}-\d{2}))?$/);
+  $$('.vtabs a').forEach((a) => a.classList.toggle('on', a.dataset.v === (sm ? 'stat' : 'naplo')));
+  if (sm) {
+    clearInterval(renderWeek._tick);
+    window.scrollTo(0, 0);
+    return renderStat(sm[1], sm[2]).catch((e) => {
+      if (e instanceof AccessError) return;
+      console.error(e);
+      $('#app').innerHTML = `<div class="banner">Váratlan hiba történt: ${esc(e.message)}</div><a class="btn" href="#/">Vissza</a>`;
+    });
+  }
   const m = (location.hash || '').match(/^#\/het\/(\d{4})-(\d{1,2})$/);
   let monday = m ? mondayOfIsoWeek(Number(m[1]), Number(m[2])) : null;
   const cur = mondayOf(today());

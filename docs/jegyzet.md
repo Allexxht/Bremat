@@ -220,6 +220,19 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - Feladat-kártya a szakaszok nélküli „Kész: …” bejegyzésnek is: félkövér név + zöld pipa, „kész · idő”;
   folyamatban lévőnél `timelapse` ikon. Kész feladat bal csíkja zöld.
 - Bal csík (`.entry::before`): a Színes üveg 26 px-es kerekítésén kilógott → beljebb (10 px), lekerekített pálca.
+
+### Statisztika fül (2026. december 3., Alex kérése)
+- Fejlécben `Napló` / `Statisztika` (`.vtabs`). Útvonal: `#/stat[/YYYY-MM]` (Áttekintés), `#/tulora[/YYYY-MM]` (Túlóra).
+- **2026. november 5-től (45. hét csütörtök) mér** – Alex kérése (`STAT_FROM`). Korábbi nap nem számít, hiányzónak sem.
+- Logika: `public/naplo-stat.js` (tiszta függvények, teszt: `tests/naplo-stat.test.mjs`). A napi munka/túlóra a lap
+  `tlStats`-ából jön (15:00 utáni munka = túlóra), a szerver nem változott (`time_range` 62 napos szeletekben, `all`).
+- Napok állapota: `work` (≥ 1 perc mért munka vagy van bejegyzés; hétvégi munka is), `miss` (hétköznap, nem voltam bent),
+  `holiday` (magyar munkaszüneti nap, húsvét számolva, dec. 24. is; áthelyezett munkanapot nem ismer), `weekend`, `future` (ma is).
+- Áttekintés: mért munka, átlag/nap, „Kész:” bejegyzések száma, hiányzó napok; „Mire ment az idő” (`tlStats().by`); naptár.
+- Túlóra: hónap, év (nov. 5-től), átlag; napi oszlopok; hónapok táblája; napok listája.
+- **Később (csak terv)**: tarsoly. Hó végi döntés `ot/<YYYY-MM>` { month, over (pillanatkép), choice: `pay` | `bank`, at, by },
+  kivett szabadnap `off/<YYYY-MM-DD>` { date, hours = 8 } – nem hiányzó nap. Tarsoly = Σ `bank` hónapok − Σ kivett szabadnap.
+  Kifizetés nullázza a tarsolyt, a havi statisztika (mindig mért időből) nem változik.
 ## Központ (2026. november 4., 2. változat)
 - A felhasználó kérése: egy hely, ahol minden megvan. **Üveghatású, letisztult, animált**
   dizájn (a felhasználónak az 1. változat – fülek, egyszerű kártyák – „büdös szar” volt).
