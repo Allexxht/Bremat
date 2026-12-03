@@ -175,3 +175,31 @@ test('olvasói kód: naplót lát, írni nem tud, a Teendőim állapotát nem ka
   }
   assert.equal((await c({ action: 'all' }, CODE)).length, 1);
 });
+
+test('túlóra kézi javítása: napi előjeles perc, 0 = törlés, olvasó csak nézi', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code = CODE) => handle(JSON.stringify({ code, ...o }), { ...ctx(s), viewerCode: VIEW });
+  const r = await c({ action: 'ot_adj_set', date: '2026-11-03', min: 60, note: ' kint voltam ', name: 'Alex' });
+  assert.equal(r.min, 60); assert.equal(r.note, 'kint voltam');
+  await c({ action: 'ot_adj_set', date: '2026-11-02', min: -30 });
+  assert.deepEqual((await c({ action: 'ot_adj_list' }, VIEW)).map((x) => [x.date, x.min]), [['2026-11-02', -30], ['2026-11-03', 60]]);
+  await c({ action: 'ot_adj_set', date: '2026-11-02', min: 0 });
+  assert.equal((await c({ action: 'ot_adj_list' })).length, 1);
+  await rejects(c({ action: 'ot_adj_set', date: '2026-11-05', min: 10 }), 400, /dátum/);   // jövő
+  await rejects(c({ action: 'ot_adj_set', date: '2026-11-03', min: 1.5 }), 400);
+  await rejects(c({ action: 'ot_adj_set', date: '2026-11-03', min: 2000 }), 400);
+  await rejects(c({ action: 'ot_adj_set', date: '2026-11-03', min: 10 }, VIEW), 403);
+});
+
+test('túlóra beállítás (órabér, pótlék): csak Alex kódjával, olvasó nem látja', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code = CODE) => handle(JSON.stringify({ code, ...o }), { ...ctx(s), viewerCode: VIEW });
+  assert.equal(await c({ action: 'ot_cfg_get' }), null);
+  const r = await c({ action: 'ot_cfg_set', wage: '3000', pct: 50 });
+  assert.equal(r.wage, 3000); assert.equal(r.pct, 50);
+  assert.equal((await c({ action: 'ot_cfg_get' })).wage, 3000);
+  await rejects(c({ action: 'ot_cfg_get' }, VIEW), 403);
+  await rejects(c({ action: 'ot_cfg_set', wage: 1 }, VIEW), 403);
+  await rejects(c({ action: 'ot_cfg_set', wage: -5 }), 400);
+  await rejects(c({ action: 'ot_cfg_set', wage: 3000, pct: 500 }), 400);
+});

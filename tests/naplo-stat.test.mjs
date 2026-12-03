@@ -1,7 +1,7 @@
 // Munkanapló statisztika (public/naplo-stat.js):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAT_FROM, OT_FROM, otRule, otPay, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, otPay, applyOtAdj, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
 
 const H = 3600000;
 
@@ -70,4 +70,13 @@ test('szeletek, hónap napjai', () => {
   assert.equal(monthDays('2026-02').length, 28);
   assert.equal(shiftMonth('2026-12', 1), '2027-01');
   assert.equal(shiftMonth('2027-01', -1), '2026-12');
+});
+
+test('túlóra kézi javítása: hozzáad, levon (0 alá nem), csak javításos nap is számít', () => {
+  const days = [{ date: '2026-12-01', work: 9 * 3600000, over: 60 * 60000 }, { date: '2026-12-02', work: 9 * 3600000, over: 20 * 60000 }];
+  const out = applyOtAdj(days, [{ date: '2026-12-01', min: 60 }, { date: '2026-12-02', min: -30 }, { date: '2026-12-03', min: 30 }]);
+  assert.deepEqual(out.map((d) => [d.date, d.over / 60000, d.adj / 60000]), [['2026-12-01', 120, 60], ['2026-12-02', 0, -30], ['2026-12-03', 30, 30]]);
+  const rows = statDays({ from: '2026-12-01', to: '2026-12-03', today: '2026-12-03', days: out });
+  assert.equal(rows[2].status, 'work');
+  assert.equal(sumDays(rows).over, 150 * 60000);
 });
