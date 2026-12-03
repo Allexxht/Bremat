@@ -1,7 +1,7 @@
 // Munkanapló statisztika (public/naplo-stat.js):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAT_FROM, OT_FROM, otRule, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, otPay, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
 
 const H = 3600000;
 
@@ -52,6 +52,17 @@ test('túlóra: dec. 1-től, legalább 10 perc, akkor egészben', () => {
   assert.equal(otRule(10 * 60000, '2026-12-03'), 10 * 60000);
   assert.equal(otRule(50 * 60000, '2026-12-03'), 50 * 60000, '15:50 → 50 p');
   assert.equal(otRule(60 * 60000, '2026-12-03'), 60 * 60000, '16:00 → 1 ó');
+  // kerekítés 10 percre
+  assert.equal(otRule(62 * 60000, '2026-12-03'), 60 * 60000, '1 ó 2 p → 1 ó');
+  assert.equal(otRule(67 * 60000, '2026-12-03'), 70 * 60000, '1 ó 7 p → 1 ó 10 p');
+  assert.equal(otRule(65 * 60000, '2026-12-03'), 70 * 60000, '5 percnél felfelé');
+  assert.equal(otRule(12 * 60000, '2026-12-03'), 10 * 60000);
+  assert.equal(otRule(9.9 * 60000, '2026-12-03'), 0, '10 perc alatt semmi');
+  // forintban: 5 óra, 3450 Ft, +50% → 25 875 Ft
+  assert.equal(otPay(5 * 3600000, 3450), 25875);
+  assert.equal(otPay(5 * 3600000, 3450, 0), 17250);
+  assert.equal(otPay(70 * 60000, 3450), 6038);
+  assert.equal(otPay(5 * 3600000, 0), 0);
 });
 
 test('szeletek, hónap napjai', () => {

@@ -19,7 +19,13 @@ export const STAT_FROM = '2026-11-05';
 // akkor viszont egészben (15:50-ig maradtál → 50 p, 16:00-ig → 1 ó; 15:08 → nem túlóra).
 export const OT_FROM = '2026-12-01';
 export const OT_MIN_MS = 10 * 60000;
-export const otRule = (overMs, ymd) => (ymd < OT_FROM || overMs < OT_MIN_MS ? 0 : overMs);
+// Kerekítés (Alex, 2026. dec. 3.): naponta a legközelebbi 10 percre – 1 ó 2 p → 1 ó, 1 ó 7 p → 1 ó 10 p
+// (5 percnél felfelé). Így a havi és az éves összeg is kerek.
+export const OT_ROUND_MS = 10 * 60000;
+export const otRule = (overMs, ymd) => (ymd < OT_FROM || overMs < OT_MIN_MS ? 0 : Math.round(overMs / OT_ROUND_MS) * OT_ROUND_MS);
+// Túlóra forintban: órabér × óra × (1 + pótlék%). Az órabér csak az eszközön van (a repó nyilvános).
+export const OT_PREMIUM_PCT = 50;   // Mt. 143. § (1): rendkívüli munkaidőre 50% bérpótlék (pihenőnapon 100%)
+export const otPay = (overMs, wage, pct = OT_PREMIUM_PCT) => (wage > 0 ? Math.round((overMs / 3600000) * wage * (1 + (pct || 0) / 100)) : 0);
 export const MIN_WORK_MS = 60000;   // ennyi mért munka alatt a nap „nem voltam bent”
 
 const toDate = (ymd) => new Date(ymd + 'T00:00:00Z');
