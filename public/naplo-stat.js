@@ -15,6 +15,11 @@
 // =====================================================================
 
 export const STAT_FROM = '2026-11-05';
+// Túlóra (Alex, 2026. dec. 3.): csak 2026. december 1-től számít, és csak ha legalább 10 perc –
+// akkor viszont egészben (15:50-ig maradtál → 50 p, 16:00-ig → 1 ó; 15:08 → nem túlóra).
+export const OT_FROM = '2026-12-01';
+export const OT_MIN_MS = 10 * 60000;
+export const otRule = (overMs, ymd) => (ymd < OT_FROM || overMs < OT_MIN_MS ? 0 : overMs);
 export const MIN_WORK_MS = 60000;   // ennyi mért munka alatt a nap „nem voltam bent”
 
 const toDate = (ymd) => new Date(ymd + 'T00:00:00Z');

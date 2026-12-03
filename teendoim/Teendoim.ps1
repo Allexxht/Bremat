@@ -138,7 +138,7 @@ function SaveDataNow {
   } catch { Fail "Nem sikerült menteni: $_" }
 }
 
-$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = '' }
+$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = ''; endAt = 0 }
 if (Test-Path $setFile) {
   try {
     $s = ConvertFrom-Json ([IO.File]::ReadAllText($setFile, $utf8))
@@ -1385,11 +1385,14 @@ $script:dayPaintAt = [int64]0
 # semmit nem figyel (automatikus napló, tétlenség, DTPS-idő, elfelejtett teszt). Másnap magától újra figyel;
 # ugyanazon a napon a gombbal visszavonható. Ha kézzel elindítasz egy órát, az megy (csak nem figyel mellette).
 function DayOff { [string]$script:set.endDay -eq (TodayKey) }
+# Túlóra (Alex, 2026. dec. 3.): csak ha legalább 10 perc, akkor egészben (15:08 → 0, 15:50 → 50 p);
+# a „Műszak vége” gomb után semmi nem számít (endAt).
 function TodayOver {
   $mid = Midnight; $t15 = $mid + 15 * 3600000; $now = NowMs; $iv = @()
+  if ((DayOff) -and [int64]$script:set.endAt -gt 0 -and [int64]$script:set.endAt -lt $now) { $now = [int64]$script:set.endAt }
   $l = $script:seg[(TodayKey)]
   if ($l) { foreach ($x in $l) { if ($x.kind -ne 'break' -and $x.kind -ne 'idle') {
-    $e = $(if ($null -ne $x.end) { [int64]$x.end } else { $now }); $a = [Math]::Max([int64]$x.start, $t15)
+    $e = $(if ($null -ne $x.end) { [Math]::Min([int64]$x.end, $now) } else { $now }); $a = [Math]::Max([int64]$x.start, $t15)
     if ($e -gt $a) { $iv += , @($a, $e) } } } }
   # átfedő szakaszok egyszer számítanak
   $sum = [int64]0; $cs = $null; $ce = $null
@@ -1397,11 +1400,12 @@ function TodayOver {
     if ($null -eq $ce -or $p[0] -gt $ce) { if ($null -ne $ce) { $sum += $ce - $cs }; $cs = $p[0]; $ce = $p[1] } elseif ($p[1] -gt $ce) { $ce = $p[1] }
   }
   if ($null -ne $ce) { $sum += $ce - $cs }
+  if ($sum -lt 600000) { $sum = [int64]0 }
   $sum
 }
 function ShiftEnd {
   if (DayOff) {
-    $script:set.endDay = ''; SaveSet; Render
+    $script:set.endDay = ''; $script:set.endAt = 0; SaveSet; SegTouch (TodayKey); SegSave; Render
     ShowNote 'Visszavonva: újra figyelem, mivel dolgozol.'
     return
   }
@@ -1410,7 +1414,8 @@ function ShiftEnd {
   try { AutoClose } catch {}
   if ($script:away.Count -or $U.Away.Visibility -eq 'Visible') { CloseAway }
   $script:rtAwayFrom = $null
-  $script:set.endDay = TodayKey; SaveSet; Commit
+  # a gomb ideje a naplóba is megy (shift_end): utána a napló semmit nem számol munkának / túlórának
+  $script:set.endDay = TodayKey; $script:set.endAt = $now; SaveSet; SegTouch (TodayKey); SegSave; Commit
   ShowNote ('Műszak vége mára (' + (Get-Date -Format 'HH:mm') + '). Mára nem figyelek – szép estét!')
 }
 function DayPaint {
@@ -2042,7 +2047,9 @@ function NaploPump {
       # A legrégebbi elküldetlen nap, egészben (a szerver felülírja)
       $d = @($script:segDirty.Keys | Sort-Object)[0]
       $segs = @(); if ($script:seg[$d]) { foreach ($x in $script:seg[$d]) { $segs += @{ name = $x.name; kind = $x.kind; start = [int64]$x.start; end = $x.end } } }
-      $body = @{ action = 'time_day_set'; code = $code; name = $name; day = @{ date = $d; segments = $segs } }
+      $day = @{ date = $d; segments = $segs }
+      if ($d -eq [string]$script:set.endDay -and [int64]$script:set.endAt -gt 0) { $day.shift_end = [int64]$script:set.endAt }
+      $body = @{ action = 'time_day_set'; code = $code; name = $name; day = $day }
       $op = [pscustomobject]@{ op = 'time'; date = $d; gen = [int]$script:segDirty[$d] }
       $script:segNext = $now + 5000
     } else {
