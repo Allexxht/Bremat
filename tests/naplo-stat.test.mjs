@@ -1,7 +1,7 @@
 // Munkanapló statisztika (public/naplo-stat.js):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAT_FROM, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, huHolidays, isHoliday, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth } from '../public/naplo-stat.js';
 
 const H = 3600000;
 
@@ -43,6 +43,15 @@ test('ünnepnap nem hiányzó; hónapok legújabb elöl', () => {
   assert.deepEqual(s.missed, ['2026-12-23', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
   const m = byMonth(rows);
   assert.deepEqual(m.map((x) => [x.month, x.over]), [['2027-01', 2 * H], ['2026-12', H]]);
+});
+
+test('túlóra: dec. 1-től, legalább 10 perc, akkor egészben', () => {
+  assert.equal(OT_FROM, '2026-12-01');
+  assert.equal(otRule(50 * 60000, '2026-11-30'), 0, 'november: nem számít');
+  assert.equal(otRule(8 * 60000, '2026-12-03'), 0, '15:08 – nem túlóra');
+  assert.equal(otRule(10 * 60000, '2026-12-03'), 10 * 60000);
+  assert.equal(otRule(50 * 60000, '2026-12-03'), 50 * 60000, '15:50 → 50 p');
+  assert.equal(otRule(60 * 60000, '2026-12-03'), 60 * 60000, '16:00 → 1 ó');
 });
 
 test('szeletek, hónap napjai', () => {

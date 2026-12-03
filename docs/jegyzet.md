@@ -519,6 +519,12 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   figyel (`DayOff`: `AutoPump`, tétlenség/`AutoPause`, `DtpsTimePump`, elfelejtett-teszt kérdés). `set.endDay` = mai
   nap; másnap magától újra figyel, aznap a gombbal visszavonható. Kézzel indított óra ilyenkor is megy.
 
+- 2026-12-03, 2. kör (Alex): túlóra csak **≥ 10 perc** esetén, akkor egészben (15:08 → 0, 15:50 → 50 p, 16:00 → 1 ó);
+  a napló és a statisztika csak **2026. december 1-től** számol túlórát (`OT_FROM`, `otRule` a `/naplo-stat.js`-ben; Teendőim
+  `TodayOver` ugyanígy, 10 perc). A gomb ideje `set.endAt` → `time_day_set` `day.shift_end` (szerver: nem kötelező, a napra kell
+  esnie; visszavonáskor eltűnik). A napló (`tlStats(..., cut)`) a gomb utáni időt nem számolja munkának / túlórának; az idősávon
+  piros függőleges vonal, a menetrendben halvány „műszak vége után – nem számít”.
+
 ## Szakaszok egy teendőn belül (2026. november 25., Alex kérése)
 - Cél: egy teendőn (pl. „Robot hegesztés”) belül szakaszok saját idővel (Előkészület 5 p, Hegesztés 1 ó …),
   és a lezárt szakasz bekerül a Munkanaplóba.

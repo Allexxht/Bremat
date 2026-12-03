@@ -154,12 +154,16 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .results .when { font-weight: 700; margin-bottom: 4px; }
 /* „C” elrendezés (2026-12-03, Alex): hét-csík felül (a hét száma + összegző), alatta a kiválasztott nap menetrendként */
 .wk { margin: 18px 0 14px; padding: 14px 16px 12px; }
+/* 2026-12-03, 2. kör (Alex: „az info panel nem fér ki”): szélesebb lap, tömörebb összegző; ha így sem fér, saját sorba kerül balra */
+.wrap { max-width: 1140px; }
+header.top .wrap { max-width: 1108px; }
 .wk-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
 .wk-title { display: flex; flex-direction: column; line-height: 1.15; margin-right: 6px; }
 .wk-title b { font-family: var(--font-cond); font-size: 22px; letter-spacing: -.01em; }
 .wk-title span { color: var(--muted); font-size: 13.5px; }
 .wk-sum { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: flex-end; }
-.wk-sum > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+.wk-sum > span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); font-size: 13.5px; white-space: nowrap; }
+@media (max-width: 1060px) { .wk-sum { margin-left: 0; width: 100%; justify-content: flex-start; } }
 .wk-sum .ms { font-size: 18px; color: var(--hot); }
 .wk-sum .o, .wk-sum .o .ms { color: #c2410c; }
 .wk-sum .k .ms { color: #1f9d55; }
@@ -188,6 +192,8 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .sr.idle .rail, .sr.gap .rail { background: repeating-linear-gradient(180deg, rgba(194, 124, 0, .45) 0 2px, transparent 2px 6px); }
 .sr.auto .rail { opacity: .55; }
 .sr.ov .rail { box-shadow: 0 0 0 2px #d9542b; }
+.sr.after { opacity: .5; }
+.tl-bar .tl-cut { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #c2410c; pointer-events: none; }
 .sr .nm { display: flex; flex-direction: column; min-width: 0; }
 .sr .nm .t { font-weight: 700; overflow-wrap: anywhere; }
 .sr.break .nm .t, .sr.idle .nm .t, .sr.gap .nm { font-weight: 500; color: var(--muted); font-style: italic; }
@@ -558,7 +564,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 <dialog id="dlg"></dialog>
 
 <script type="module">
-import { STAT_FROM, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
 /* ================================================================
    Adatok: /api/naplo (Cloudflare D1, "naplo" névtér) – külön a Valk
    heti laptól. DEMÓ mód: a cím végére ?demo.
@@ -645,7 +651,7 @@ function createApiAdapter() {
 }
 
 function createDemoAdapter() {
-  const KEY = 'naplo-demo-v6';
+  const KEY = 'naplo-demo-v7';
   let mem = null;
   const save = () => store.set(KEY, JSON.stringify(mem));
   const load = () => {
@@ -694,7 +700,7 @@ function createDemoAdapter() {
         { name: n1, kind: 'todo', start: at(362), end: at(480) }, { name: 'Szünet', kind: 'break', start: at(480), end: at(495) },
         { name: n2, kind: 'todo', start: at(495), end: at(720) }, { name: 'Szünet', kind: 'break', start: at(720), end: at(750) },
         { name: n1, kind: 'auto', start: at(750), end: at(end) },
-      ] });
+      ], ...(end > 930 && rnd() < .6 ? { shift_end: at(end - 12) } : {}) });   // Műszak vége gomb, utána még 12 p mérés (nem számít)
       if (rnd() < .5) e.push(mk(d, `Kész: ${n1} (összesen ${1 + Math.floor(rnd() * 3)} ó)`, null, null, 'Alex'));
     }
     return { entries: e, hist: [], time };
@@ -948,7 +954,7 @@ async function renderWeek(monday, want = null) {
   }
   const total = sumH(rows);
   const tdays = new Map(times.filter((x) => x.segments?.length).map((x) => [x.date, x]));
-  const st = new Map([...tdays].map(([d, x]) => [d, tlStats(x.segments, x.date)]));
+  const st = new Map([...tdays].map(([d, x]) => [d, tlStats(x.segments, x.date, x.shift_end)]));
   const worked = [...st.values()].reduce((a, x) => a + x.work, 0);
   const over = [...st.values()].reduce((a, x) => a + x.over, 0);
   const doneNames = new Set(rows.map((r) => String(r.text || '').split('\n')[0].match(DONE_RE)?.[1]).filter(Boolean));
@@ -1054,11 +1060,13 @@ function unionMs(list) {
 // Automatikus napló (2026. dec. 2.): „Excel · árajánlat.xlsx” → „Excel” az összesítésben és a színben
 const tlGroup = (g) => (g.kind === 'auto' ? g.name.split(' · ')[0] : g.name);
 const SHIFT_END = 15 * 60;   // perc: 15:00 után túlóra
-function tlStats(segs, ymd) {
+// cut: a „Műszak vége mára” gomb ideje (a Teendőim küldi, shift_end) – utána semmi nem számít (Alex, 2026. dec. 3.)
+function tlStats(segs, ymd, cut = null) {
   const by = new Map();
   const w = [], br = [], all = [], idl = [], au = [], aw = [];
   for (const g of segs) {
-    const e = segEnd(g, ymd);
+    if (cut != null && g.start >= cut) continue;
+    const e = cut != null ? Math.min(segEnd(g, ymd), cut) : segEnd(g, ymd);
     // megállt az időmérés: se munka, se szünet – külön számoljuk
     if (g.kind === 'idle') { idl.push([g.start, e]); continue; }
     all.push([g.start, e]);
@@ -1076,14 +1084,15 @@ function tlStats(segs, ymd) {
   const covered = unionMs(all), withIdle = unionMs(all.concat(idl));
   // túlóra: a munka 15:00 után (Alex, 2026. dec. 2.: a műszak 6:00–15:00)
   const t15 = (ms) => ms + (SHIFT_END - minOfDay(ms, ymd)) * 60000;
-  const over = w.length ? unionMs(w.map(([s, e]) => [Math.max(s, t15(w[0][0])), e]).filter(([s, e]) => e > s)) : 0;
+  // dec. 1-től, és csak ha legalább 10 perc (15:08 még nem túlóra) – lásd /naplo-stat.js otRule
+  const over = otRule(w.length ? unionMs(w.map(([s, e]) => [Math.max(s, t15(w[0][0])), e]).filter(([s, e]) => e > s)) : 0, ymd);
   return { work, brk, over, idle: withIdle - covered, covered: withIdle, auto: unionMs(au), away: unionMs(aw), by: [...by].sort((a, b) => b[1] - a[1]) };
 }
 function timelineHtml(day, done = null) {
   const ymd = day.date;
   const segs = day.segments.map((g) => ({ ...g, e: segEnd(g, ymd) }));
   const first = segs[0].start, last = Math.max(...segs.map((g) => g.e));
-  const st = tlStats(day.segments, ymd);
+  const st = tlStats(day.segments, ymd, day.shift_end);
   // A napon belül minden név más színt kap (a leghosszabb az első színt)
   const cmap = new Map(st.by.map(([nm], i) => [nm, TL_COLORS[i % TL_COLORS.length]]));
   const col = (nm) => cmap.get(nm) || tlColor(nm);
@@ -1116,11 +1125,11 @@ function timelineHtml(day, done = null) {
     prev = Math.max(prev ?? 0, g.e);
   }
   const span = last - first;
-  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g))) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
+  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g)), { otOn: st.over > 0, cut: day.shift_end ?? null }) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
   return `
     <div class="tl" data-d="${ymd}">
-      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}</div>
-      <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}<b class="tl-end" style="left:${pct(SHIFT_END)}%" title="15:00 – utána túlóra"></b></div>
+      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}${day.shift_end ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">stop_circle</span> műszak vége: ${fmtHM(day.shift_end)}</span>` : ''}</div>
+      <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}<b class="tl-end" style="left:${pct(SHIFT_END)}%" title="15:00 – utána túlóra"></b>${day.shift_end ? `<b class="tl-cut" style="left:${pct(minOfDay(day.shift_end, ymd))}%" title="Műszak vége gomb – utána nem számít"></b>` : ''}</div>
       <div class="tl-axis" aria-hidden="true">${ticks.join('')}</div>
       <div class="tl-sum">${st.by.map(([n, d]) => `<span><em style="background:${col(n)}"></em>${esc(n)} <b>${fmtDur(d)}</b></span>`).join('')}</div>
       ${tail}
@@ -1128,7 +1137,7 @@ function timelineHtml(day, done = null) {
 }
 /* Menetrend (2026. dec. 3., „C” elrendezés): a nap szakaszai időrendben, nagy időponttal, színes sínnel.
    Az egymás utáni azonos nevű szakaszok (2 percnél kisebb szünettel) egy sorba kerülnek; a kész feladat pipát kap. */
-function schedHtml(segs, ymd, done, colOf) {
+function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null } = {}) {
   const rows = [];
   let prevE = null;
   for (const g of [...segs].sort((a, b) => a.start - b.start)) {
@@ -1142,11 +1151,12 @@ function schedHtml(segs, ymd, done, colOf) {
   const row = (r) => {
     if (r.gap) return `<div class="sr gap"><span class="tm">${fmtHM(r.start)}</span><span class="rail"></span><div class="nm">nem mért idő</div><span class="du">${fmtDur(r.e - r.start)}</span></div>`;
     const ok = r.kind !== 'break' && r.kind !== 'idle' && (done.has(r.name) || done.has(r.name.split(' · ')[0]));
-    const ov = minOfDay(r.start, ymd) >= SHIFT_END;
+    const after = cut != null && r.start >= cut;
+    const ov = otOn && !after && minOfDay(r.start, ymd) >= SHIFT_END;
     const lbl = r.kind === 'break' ? 'Szünet' : r.kind === 'idle' ? 'Megállt az időmérés' : esc(r.name);
-    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : ''].filter(Boolean).join(' · ');
+    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : '', after ? 'műszak vége után – nem számít' : ''].filter(Boolean).join(' · ');
     const ic = ok ? '<span class="ms ck" aria-label="kész">check_circle</span>' : r.run && live ? '<span class="ms rn" aria-label="fut">timelapse</span>' : '';
-    return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span></div>`;
+    return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}${after ? ' after' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span></div>`;
   };
   const MAX = 14;
   return `<div class="sched">${rows.slice(0, MAX).map(row).join('')}${rows.length > MAX ? `<details class="more"><summary>Még ${rows.length - MAX} sor</summary>${rows.slice(MAX).map(row).join('')}</details>` : ''}</div>`;
@@ -1335,7 +1345,7 @@ async function loadStat() {
   const days = [], byName = new Map();
   for (const x of parts.flat()) {
     if (!x.segments?.length) continue;
-    const st = tlStats(x.segments, x.date);
+    const st = tlStats(x.segments, x.date, x.shift_end);
     days.push({ date: x.date, work: st.work, over: st.over });
     byName.set(x.date, st.by);
   }
@@ -1411,7 +1421,7 @@ function overviewHtml(S, ym, mRows, ms, fromNote, missTxt) {
 function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
   const year = ym.slice(0, 4);
   const ys = sumDays(S.rows.filter((r) => r.date.startsWith(year)));
-  const months = byMonth(S.rows);
+  const months = byMonth(S.rows).filter((m) => m.month >= OT_FROM.slice(0, 7));
   const shown = mRows.filter((r) => r.status !== 'before' && r.status !== 'future' && !(r.status === 'weekend' && r.work < 60000));
   const mx = Math.max(60000, ...shown.map((r) => r.over));
   const bars = shown.map((r) => {
@@ -1422,14 +1432,14 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
   const list = mRows.filter((r) => r.status === 'work' || r.status === 'miss').reverse();
   return `
     <section class="st-kpis">
-      <div class="panel ot"><small>Túlóra – ${esc(MONTHS[Number(ym.slice(5, 7)) - 1])}${fromNote}</small><div class="big">${fmtDur(ms.over)}</div><div class="d">${ms.overDays} napon${ym === today().slice(0, 7) ? ', a mai napig' : ''}</div></div>
-      <div class="panel ot"><small>${year} összesen${year === STAT_FROM.slice(0, 4) ? ` (${fromTxt()})` : ''}</small><div class="big">${fmtDur(ys.over)}</div><div class="d">${ys.overDays} napon</div></div>
+      <div class="panel ot"><small>Túlóra – ${esc(MONTHS[Number(ym.slice(5, 7)) - 1])}</small><div class="big">${fmtDur(ms.over)}</div><div class="d">${ms.overDays} napon${ym === today().slice(0, 7) ? ', a mai napig' : ''}</div></div>
+      <div class="panel ot"><small>${year} összesen${year === OT_FROM.slice(0, 4) ? ` (${fmtShort(OT_FROM).replace(/\.$/, '')}-től)` : ''}</small><div class="big">${fmtDur(ys.over)}</div><div class="d">${ys.overDays} napon</div></div>
       <div class="panel"><small>Átlag / munkanap (hónap)</small><div class="big">${fmtDur(ms.avgOver)}</div><div class="d">15:00 utáni munka</div></div>
       <div class="panel later"><small>Tarsolyban<span class="st-tag">később</span></small><div class="big">—</div><div class="d">hó végén: kifizetés vagy szabadnap</div></div>
     </section>
     <section class="panel st-chart"><h2><span class="ms" aria-hidden="true">bar_chart</span>Túlóra naponta</h2>
       ${shown.length ? `<div class="st-bars">${bars}</div><div class="st-lbl${shown.length > 16 ? ' many' : ''}">${shown.map((r) => `<span>${Number(r.date.slice(8))}</span>`).join('')}</div>` : '<p class="muted">Ebben a hónapban még nincs adat.</p>'}
-      <p class="st-note">perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
+      <p class="st-note">${ym < OT_FROM.slice(0, 7) ? `<b>A túlóra ${fmtShort(OT_FROM).replace(/\.$/, '')}-től számít.</b> ` : ''}perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra – ha legalább 10 perc (15:08 még nem); a „Műszak vége” gomb után semmi nem számít.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
     <div class="st-grid">
       <section class="panel"><h2><span class="ms" aria-hidden="true">event_note</span>Hónapok</h2><div class="st-scroll"><table class="st-tbl">
         <tr><th>Hónap</th><th class="r">Túlóra</th><th class="r">Napok</th><th>Döntés<span class="st-tag">később</span></th></tr>
