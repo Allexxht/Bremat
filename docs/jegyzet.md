@@ -231,6 +231,11 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   azonos szakaszok összevonva, kész feladat (`Kész:` bejegyzés neve) zöld pipa, 15:00 után „túlóra”. 14 sor fölött „Még N sor”.
   Alatta a bejegyzések kártyái. Gombok eseménye `#app.onclick`-on (a nap újrarajzolásakor sem vész el).
 
+### Keresés a fejlécben (2026. december 3., Alex kérése)
+- A lap alján lévő Keresés panel helyett nagyító gomb a fejlécben (`#srchBtn`); kattintásra a fejléc alatt kinyílik
+  (`#srch`, a `#app`-on kívül, minden nézetben): gépelés közben keres, „CSV” gomb, „/” billentyű megnyitja, Esc bezárja,
+  találatra kattintva a napra ugrik és bezárul. Telefonon a Központ gomb csak ikon.
+
 ### Statisztika fül (2026. december 3., Alex kérése)
 - Fejlécben `Napló` / `Statisztika` (`.vtabs`). Útvonal: `#/stat[/YYYY-MM]` (Áttekintés), `#/tulora[/YYYY-MM]` (Túlóra).
 - **2026. november 5-től (45. hét csütörtök) mér** – Alex kérése (`STAT_FROM`). Korábbi nap nem számít, hiányzónak sem.
