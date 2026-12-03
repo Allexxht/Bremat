@@ -536,7 +536,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 .st-pay .res span { color: var(--muted); font-size: 14px; }
 .st-pay .res b { font: 700 22px/1.1 var(--font-cond); color: #15803d; white-space: nowrap; }
 .st-pay .res .calc b { color: var(--text); }
-html.ro .st-pay, html.ro .st-ft { display: none !important; }
+html.ro .st-pay, html.ro .st-ft, html.ro .st-adj { display: none !important; }
+/* Túlóra kézi javítása */
+.st-adj { margin-bottom: 14px; }
+.st-adj h2 { margin: 0 0 6px; }
+.adj-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; }
+.adj-f label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.adj-f label small { font-weight: 500; }
+.adj-f input { width: 100%; font: 600 16px/1.2 inherit; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .8); color: var(--text); }
+.adj-f .w { grid-column: 1 / 3; }
+.adj-q { display: flex; gap: 6px; flex-wrap: wrap; }
+.adj-l { margin-top: 12px; }
+@media (max-width: 760px) { .adj-f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .adj-f .adj-q, .adj-f .w { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .st-pay { grid-template-columns: minmax(0, 1fr); } }
 .st-tag { font-size: 12px; font-weight: 700; color: var(--hot-text); background: color-mix(in srgb, var(--hot) 14%, #fff); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
 .st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
@@ -604,7 +615,7 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
 <dialog id="dlg"></dialog>
 
 <script type="module">
-import { STAT_FROM, OT_FROM, otRule, otPay, OT_PREMIUM_PCT, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, otPay, OT_PREMIUM_PCT, applyOtAdj, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
 /* ================================================================
    Adatok: /api/naplo (Cloudflare D1, "naplo" névtér) – külön a Valk
    heti laptól. DEMÓ mód: a cím végére ?demo.
@@ -696,6 +707,8 @@ function createApiAdapter() {
     history: (code, id) => call('history', { code, id }),
     remove: (code, id, name) => call('delete', { code, id, name }),
     timeRange: (code, from, to) => call('time_range', { code, from, to }),
+    otAdjList: (code) => call('ot_adj_list', { code }),
+    otAdjSet: (code, date, min, note, name) => call('ot_adj_set', { code, date, min, note, name }),
   };
 }
 
@@ -833,10 +846,19 @@ function createDemoAdapter() {
       mem.entries.splice(i, 1); save(); return delay(true);
     },
     timeRange: (_c, from, to) => delay((load().time || []).filter((x) => x.date >= from && x.date <= to)),
+    otAdjList: () => delay([...(load().oa || [])].sort((a, b) => a.date.localeCompare(b.date))),
+    otAdjSet: (_c, date, min, note, name) => {
+      if (!date || date > today()) return fail('Érvénytelen dátum');
+      if (!Number.isInteger(min) || Math.abs(min) > 960) return fail('A javítás egész perc, legfeljebb ±16 óra');
+      const m = load(); m.oa = (m.oa || []).filter((x) => x.date !== date);
+      const rec = min ? { date, min, note: (note || '').trim() || null, name: (name || '').trim() || null, updated_at: new Date().toISOString() } : null;
+      if (rec) m.oa.push(rec);
+      save(); return delay(rec);
+    },
   };
 }
 
-const api = roApi(DEMO ? createDemoAdapter() : createApiAdapter(), ['ping', 'range', 'all', 'history', 'timeRange']);
+const api = roApi(DEMO ? createDemoAdapter() : createApiAdapter(), ['ping', 'range', 'all', 'history', 'timeRange', 'otAdjList']);
 
 /* ================================================================
    Belépés: ugyanaz a kód, mint a heti lapé (ha az oldalon nincs külön
@@ -1403,8 +1425,9 @@ async function loadStat() {
     days.push({ date: x.date, work: st.work, over: st.over });
     byName.set(x.date, st.by);
   }
-  const rows = statDays({ from: STAT_FROM, to: t, today: t, days, entryDates: new Set(entries.map((r) => r.date)) });
-  statCache = { to: t, rows, entries, byName };
+  const adjs = (await api.otAdjList(getCode()).catch(() => [])).filter((a) => a.date >= STAT_FROM);   // kézi túlóra-javítások
+  const rows = statDays({ from: STAT_FROM, to: t, today: t, days: applyOtAdj(days, adjs), entryDates: new Set(entries.map((r) => r.date)) });
+  statCache = { to: t, rows, entries, byName, adjs };
   return statCache;
 }
 async function renderStat(kind, ymArg) {
@@ -1436,7 +1459,7 @@ async function renderStat(kind, ymArg) {
   const fromNote = ym === first ? ` (${fromTxt()})` : '';
   const missTxt = ms.missed.length ? ms.missed.map((d) => `${DSHORT[wdOf(d)]} ${fmtShort(d)}`).join(', ') : 'minden munkanapon bent voltál';
   $('#stBody').innerHTML = kind === 'tulora' ? overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) : overviewHtml(S, ym, mRows, ms, fromNote, missTxt);
-  if (kind === 'tulora') wirePay(ms, sumDays(S.rows.filter((r) => r.date.startsWith(ym.slice(0, 4)))));
+  if (kind === 'tulora') { wirePay(ms, sumDays(S.rows.filter((r) => r.date.startsWith(ym.slice(0, 4))))); wireAdj(S, kind, ym); }
 }
 function calHtml(ym, mRows) {
   const by = new Map(mRows.map((r) => [r.date, r]));
@@ -1510,6 +1533,47 @@ function wirePay(ms, ys) {
     $$('[data-ft]').forEach((x) => { x.textContent = ftOr(Number(x.dataset.ft)); });
   });
 }
+// Túlóra kézi javítása (2026. dec. 3., Alex): ha a mért nem stimmel, naponta + / − perc. A szerveren van, minden eszközön látszik.
+const adjTxt = (min) => `${min > 0 ? '+' : '−'}${fmtDur(Math.abs(min) * 60000)}`;
+function adjHtml(S, ym) {
+  if (isRO()) return '';
+  const t = today(), list = (S.adjs || []).filter((a) => a.date.startsWith(ym)).reverse();
+  const day0 = ym === t.slice(0, 7) ? t : `${ym}-01` < STAT_FROM ? STAT_FROM : `${ym}-01`;
+  const cur = (S.adjs || []).find((a) => a.date === day0);
+  return `<section class="panel st-adj" id="stAdj">
+    <h2><span class="ms" aria-hidden="true">edit_calendar</span>Túlóra javítása kézzel</h2>
+    <p class="st-note" style="margin:0 0 12px">Ha a mért túlóra nem stimmel: adj hozzá vagy vegyél el. Naponta egy javítás, a nap mért túlórájához adódik (0 alá nem megy).</p>
+    <form id="adjForm" class="adj-f">
+      <label>Nap<input type="date" id="aDate" min="${STAT_FROM}" max="${t}" value="${day0}" required></label>
+      <label>Perc <small>(+ hozzáad, − elvesz)</small><input type="text" id="aMin" inputmode="numeric" placeholder="pl. 60 vagy -30" value="${cur ? cur.min : ''}"></label>
+      <div class="adj-q" role="group" aria-label="Gyors gombok">${[-60, -30, -10, 10, 30, 60].map((m) => `<button type="button" class="btn sm" data-q="${m}">${m > 0 ? '+' : '−'}${Math.abs(m) >= 60 ? `${Math.abs(m) / 60} ó` : `${Math.abs(m)} p`}</button>`).join('')}</div>
+      <label class="w">Megjegyzés<input type="text" id="aNote" maxlength="300" placeholder="pl. a Teendőim nem mérte, kint voltam a robotnál" value="${esc(cur?.note || '')}"></label>
+      <button class="btn primary" type="submit"><span class="ms" aria-hidden="true">save</span>Mentés</button>
+    </form>
+    <p class="err" id="aErr" hidden></p>
+    ${list.length ? `<table class="st-tbl adj-l">${list.map((a) => `<tr><td>${DSHORT[wdOf(a.date)]} ${fmtShort(a.date)}</td><td class="r ${a.min > 0 ? 'o' : ''}"><b>${adjTxt(a.min)}</b></td><td class="muted">${esc(a.note || '')}</td><td class="r"><button class="lnk" type="button" data-adel="${a.date}">Törlés</button></td></tr>`).join('')}</table>` : ''}
+  </section>`;
+}
+function wireAdj(S, kind, ym) {
+  const f = $('#adjForm'); if (!f) return;
+  const err = (m) => { const e = $('#aErr'); e.hidden = !m; e.textContent = m || ''; };
+  const save = async (date, min, note) => {
+    try { await call(() => api.otAdjSet(getCode(), date, min, note, myName())); statCache = null; toast(min ? `Elmentve: ${fmtShort(date)} ${adjTxt(min)}` : 'Javítás törölve.'); renderStat(kind, ym); }
+    catch (e) { if (!(e instanceof AccessError)) err(e.message); }
+  };
+  $('#aDate').addEventListener('change', () => { const a = (S.adjs || []).find((x) => x.date === $('#aDate').value); $('#aMin').value = a ? a.min : ''; $('#aNote').value = a?.note || ''; });
+  f.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-q]'); if (!q) return;
+    $('#aMin').value = String((Number($('#aMin').value.replace('−', '-')) || 0) + Number(q.dataset.q));
+  });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault(); err('');
+    const min = Number(String($('#aMin').value).replace('−', '-').replace(/\s/g, '') || 0);
+    if (!Number.isInteger(min) || Math.abs(min) > 960) return err('Egész perc kell, legfeljebb ±16 óra (pl. 60 vagy -30).');
+    save($('#aDate').value, min, $('#aNote').value);
+  });
+  $('#stAdj').addEventListener('click', (e) => { const d = e.target.closest('[data-adel]'); if (d) save(d.dataset.adel, 0, ''); });
+}
 function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
   const year = ym.slice(0, 4);
   const ys = sumDays(S.rows.filter((r) => r.date.startsWith(year)));
@@ -1530,6 +1594,7 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
       <div class="panel later"><small>Tarsolyban<span class="st-tag">később</span></small><div class="big">—</div><div class="d">hó végén: kifizetés vagy szabadnap</div></div>
     </section>
     ${payHtml(ms, ys, ym)}
+    ${adjHtml(S, ym)}
     <section class="panel st-chart"><h2><span class="ms" aria-hidden="true">bar_chart</span>Túlóra naponta</h2>
       ${shown.length ? `<div class="st-bars">${bars}</div><div class="st-lbl${shown.length > 16 ? ' many' : ''}">${shown.map((r) => `<span>${Number(r.date.slice(8))}</span>`).join('')}</div>` : '<p class="muted">Ebben a hónapban még nincs adat.</p>'}
       <p class="st-note">${ym < OT_FROM.slice(0, 7) ? `<b>A túlóra ${fmtShort(OT_FROM).replace(/\.$/, '')}-től számít.</b> ` : ''}perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra – ha legalább 10 perc (15:08 még nem), naponta 10 percre kerekítve (1 ó 2 p → 1 ó, 1 ó 7 p → 1 ó 10 p); a „Műszak vége” gomb után semmi nem számít.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
@@ -1539,7 +1604,7 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
         ${months.map((m) => `<tr><td><a href="#/tulora/${m.month}">${esc(fmtMonth(m.month))}</a></td><td class="r o">${fmtDur(m.over)}</td><td class="r st-ft" data-ft="${m.over}">${isRO() ? '' : ftOr(m.over)}</td><td class="r">${m.overDays}</td><td class="muted">${m.month === today().slice(0, 7) ? 'még fut' : '—'}</td></tr>`).join('')}
       </table></div><p class="st-note">Ha kifizetteted: a tarsoly nullázódik, de a hónap túlórája itt megmarad.</p></section>
       <section class="panel"><h2><span class="ms" aria-hidden="true">list</span>Napok listája</h2><div class="st-scroll st-days"><table class="st-tbl">
-        ${list.length ? list.map((r) => `<tr><td><a href="${dayHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
+        ${list.length ? list.map((r) => `<tr><td><a href="${dayHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}${r.adj ? ` <small class="muted" title="kézi javítás">(kézzel ${adjTxt(r.adj / 60000)})</small>` : ''}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
       </table></div></section>
     </div>`;
 }

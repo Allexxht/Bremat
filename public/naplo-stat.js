@@ -73,14 +73,27 @@ export function statDays({ from, to, today, days = [], entryDates = new Set() })
     let status;
     if (d < STAT_FROM) status = 'before';
     else if (d > today) status = 'future';
-    else if (work >= MIN_WORK_MS || entryDates.has(d)) status = 'work';
+    else if (work >= MIN_WORK_MS || entryDates.has(d) || x?.adj) status = 'work';
     else if (weekday(d) >= 5) status = 'weekend';
     else if (isHoliday(d)) status = 'holiday';
     else if (d === today) status = 'future';   // ma még nem késő elkezdeni
     else status = 'miss';
-    out.push({ date: d, work: status === 'before' ? 0 : work, over: status === 'before' ? 0 : over, status });
+    out.push({ date: d, work: status === 'before' ? 0 : work, over: status === 'before' ? 0 : over, adj: status === 'before' ? 0 : x?.adj || 0, status });
   }
   return out;
+}
+
+// Túlóra kézi javítása (2026. dec. 3., Alex): adjs = [{ date, min }] – a napi (kerekített) túlórához
+// hozzáadja (vagy levonja) a perceket; 0 alá nem megy. A csak javítással rendelkező nap is bekerül.
+export function applyOtAdj(days, adjs = []) {
+  const by = new Map(days.map((d) => [d.date, { ...d }]));
+  for (const a of adjs) {
+    const ms = Math.round(Number(a.min) || 0) * 60000; if (!ms) continue;
+    const d = by.get(a.date) || { date: a.date, work: 0, over: 0 };
+    d.adj = (d.adj || 0) + ms; d.over = Math.max(0, (d.over || 0) + ms);
+    by.set(a.date, d);
+  }
+  return [...by.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // Összesítő egy napsorra (pl. egy hónap vagy az év eddig).
