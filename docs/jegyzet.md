@@ -718,8 +718,14 @@ Ok: a Netlify Free keret (egy éles deploy 15 kredit) kevés. Cél: Cloudflare W
 - `lib/d1-store.mjs`: ugyanaz a tároló-felület, mint a Blobs adapteré és a `memoryStore()`-é.
   Egy tábla (`blobs`: ns, k, v, etag); a régi Blobs tárolónév az `ns`. A tábla magától létrejön.
 - Fejlécek: `public/_headers` (a `netlify.toml` megfelelője; a Netlify is olvassa, nem zavar).
-- Titkok a Cloudflare felületen: `KM_ACCESS_CODE`, `NAPLO_ACCESS_CODE` (Worker → Settings →
-  Variables and Secrets, típus Secret).
+- Titkok a Cloudflare felületen: `KM_ACCESS_CODE`, `NAPLO_ACCESS_CODE`, `VIEWER_ACCESS_CODE` (Worker →
+  Settings → Variables and Secrets, típus Secret).
+- **Olvasói nézet** (2026. dec. 3.): `VIEWER_ACCESS_CODE` = kollégák kódja. `codeRole()` (km-core) adja a
+  szerepet, `viewerGuard()` 403-at dob mindenre, ami nincs a `KM_READABLE` / `NAPLO_READABLE` /
+  `KOZPONT_READABLE` listában. Olvasó nem kapja: `projects`, `idea_*`, `todo_status`, semmilyen írást.
+  A `ping` `{ role: 'admin' | 'viewer' }`-t ad; a kliens `km-szerep` = `olvaso` → `html.ro` (írógombok
+  rejtve, „Olvasói nézet” címke, Valk fájlok / Ötletek / Projektek ki). Demó: `?demo&olvaso`.
+  Új művelet: ha olvasónak is kell, tedd a `*_READABLE` listába (és a kliens `RO_API` / `roApi` listájába).
 - **Ideiglenes** adatmásolás: Netlify `/api/export` (csak olvas, kód kell) → Cloudflare
   `/koltozes/` lap → `/api/koltozes`. Tárolónként lapoz (Free: 50 D1 lekérdezés / kérés),
   az első lapnál az adott tárolót a D1-ben kiüríti → megismételhető, a végén pontos tükör.

@@ -62,6 +62,10 @@ tárolva, az éles adatokhoz nem nyúl. Kipróbálásra és betanításra.
 - **Új kód**, ha a régi illetéktelen kézbe került: Cloudflare → **Workers & Pages** → `brematkozpont` →
   **Settings** → **Variables and Secrets** → `KM_ACCESS_CODE` szerkesztése → **Deploy**.
   A régi kód ettől kezdve sehol nem működik, minden eszközön (Teendőim is) újra be kell írni.
+- **Olvasói kód** a kollégáknak (2026. dec. 3.): ugyanott **Add** → Key `VIEWER_ACCESS_CODE`, típus
+  **Secret**, legalább 12 betű/szám, más, mint a fő kód. Ezzel a Munkanapló, a Valk heti lap, a Robot
+  programok és a Gyártás **csak nézhető**; minden mentést a szerver elutasít (403). Az Ötletek, a
+  Projektek, a Teendőim állapota és a Valk fájlok nem látszanak. Törlés = nincs olvasói belépés.
 - A szerver minden mezőt újraellenőriz; a böngészőben futó ellenőrzés csak kényelmi.
 
 ## Élesítés – egyszer kell megcsinálni

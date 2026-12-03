@@ -560,6 +560,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 .st-note { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
 @media (max-width: 760px) { .st-grid { grid-template-columns: minmax(0, 1fr); } .st-month { margin-left: 0; width: 100%; justify-content: space-between; } }
 @media (max-width: 560px) { .vtabs a { padding: 7px 10px; } .vtabs a .ms { display: none; } .st-bars div span { display: none; } .st-lbl.many span:nth-child(even) { visibility: hidden; } }
+/* Olvasói nézet: új bejegyzés és szerkesztés nem látszik (a szerver amúgy is elutasítja) */
+html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
+html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !important; }
 </style>
 </head>
 <body>
@@ -604,6 +607,15 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* nincs tárolás */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* nincs tárolás */ } },
 };
+
+// Olvasói nézet (2026. dec. 3.): a kollégák kódja (VIEWER_ACCESS_CODE) csak nézni enged. A szerver dönt (403),
+// a felület csak elrejti az írógombokat. A szerepet a Központ is ugyanígy tárolja. Demóban: ?demo&olvaso
+const RO_KEY = 'km-szerep', RO_MSG = 'Olvasói nézet: ezt csak Alex kódjával lehet.';
+const isRO = () => (DEMO ? new URLSearchParams(location.search).has('olvaso') : store.get(RO_KEY) === 'olvaso');
+const applyRO = () => document.documentElement.classList.toggle('ro', isRO());
+const setRole = (r) => { if (DEMO) return; if (r?.role === 'viewer') store.set(RO_KEY, 'olvaso'); else store.del(RO_KEY); applyRO(); };
+const roApi = (a, ok) => new Proxy(a, { get: (t, k) => (isRO() && typeof t[k] === 'function' && !ok.includes(k) ? () => Promise.reject(new Error(RO_MSG)) : t[k]) });
+applyRO();
 
 // --- Dátum (Europe/Budapest) ------------------------------------------
 const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -780,7 +792,7 @@ function createDemoAdapter() {
     return { date: e.date, iso_year: year, iso_week: week, text, area: (e.area || '').trim() || null, hours };
   };
   return {
-    ping: () => delay(true),
+    ping: () => delay({ role: isRO() ? 'viewer' : 'admin' }),
     range: (_c, from, to) => delay(sort(load().entries.filter((x) => x.date >= from && x.date <= to))),
     all: () => delay(sort([...load().entries])),
     create: (_c, e, name) => {
@@ -811,7 +823,7 @@ function createDemoAdapter() {
   };
 }
 
-const api = DEMO ? createDemoAdapter() : createApiAdapter();
+const api = roApi(DEMO ? createDemoAdapter() : createApiAdapter(), ['ping', 'range', 'all', 'history', 'timeRange']);
 
 /* ================================================================
    Belépés: ugyanaz a kód, mint a heti lapé (ha az oldalon nincs külön
@@ -831,7 +843,7 @@ const getCode = () => store.get('naplo-kod') || store.get('km-kod') || '';
 
 async function call(fn) {
   try { return await fn(); } catch (e) {
-    if (e instanceof AccessError) { store.del('naplo-kod'); renderGate('A hozzáférési kód nem érvényes ehhez a naplóhoz.'); }
+    if (e instanceof AccessError) { store.del('naplo-kod'); store.del(RO_KEY); applyRO(); renderGate('A hozzáférési kód nem érvényes ehhez a naplóhoz.'); }
     throw e;
   }
 }
@@ -852,7 +864,7 @@ function renderGate(msg = '') {
   $('#gateForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const code = $('#gateCode').value.trim();
-    try { await api.ping(code); store.set('naplo-kod', code); route(); }
+    try { const r = await api.ping(code); store.set('naplo-kod', code); setRole(r); route(); }
     catch (e) { renderGate(e instanceof AccessError ? 'Hibás hozzáférési kód.' : e.message); }
   });
 }
@@ -1514,6 +1526,8 @@ $('#demo').hidden = !DEMO;
 codeFromUrl();
 window.addEventListener('hashchange', route);
 route();
+// A szerep (Alex / olvasó) a szervertől jön: indításkor csendben frissíti.
+if (!DEMO && getCode()) api.ping(getCode()).then((r) => { const was = isRO(); setRole(r); if (was !== isRO()) route(); }).catch(() => {});
 </script>
 </body>
 </html>

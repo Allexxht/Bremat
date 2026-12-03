@@ -903,6 +903,10 @@ main {
   .drawer, .scrim, .nav a, body.menu-open .nav a { transition: none; }
 }
 @media (max-width: 480px) { .title { font-size: 17px; } }
+/* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
+html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
+html.ro #gyNew, html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
+html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"] { display: none !important; }
 /* ---------- Gyártás kísérő (#/gyartas, 2026. dec. 3.) ---------- */
 .gy-newbar { display: flex; justify-content: center; }
 .gy-new { display: flex; flex-direction: column; gap: 12px; }
@@ -1031,6 +1035,15 @@ const store = {
 // A fájlok sosem kerülnek fel a netre; a webes Központ csak linket ad rá, és csak azon a gépen,
 // ahol a helyi program egyszer ?helyi=1-gyel megnyitotta (vagy a Beállításokban bekapcsolták).
 const HELYI_URL = 'http://localhost:47801/';
+// Olvasói nézet (2026. dec. 3.): a kollégák kódja (VIEWER_ACCESS_CODE) csak nézni enged. A szerver dönt
+// (403), a felület csak elrejti, ami nem nekik való: Valk fájlok, Ötletek, Projektek, a Teendőim állapota.
+// Demóban: ?demo&olvaso
+const RO_KEY = 'km-szerep', RO_MSG = 'Olvasói nézet: ezt csak Alex kódjával lehet.', RO_HIDE = ['idea', 'proj', 'files'];
+const isRO = () => (DEMO ? new URLSearchParams(location.search).has('olvaso') : store.get(RO_KEY) === 'olvaso');
+const roHidden = (k) => isRO() && RO_HIDE.includes(k);
+const applyRO = () => document.documentElement.classList.toggle('ro', isRO());
+const setRole = (r) => { if (DEMO) return; if (r?.role === 'viewer') store.set(RO_KEY, 'olvaso'); else store.del(RO_KEY); applyRO(); };
+applyRO();
 {
   const q = new URLSearchParams(location.search);
   if (q.get('helyi') === '1') {
@@ -1038,7 +1051,7 @@ const HELYI_URL = 'http://localhost:47801/';
     history.replaceState(null, '', location.href.replace(/([?&])helyi=1(&|(?=#)|$)/, (m, a, z) => (z === '&' ? a : '')).replace(/\?(?=#|$)/, ''));
   }
 }
-const helyiOn = () => store.get('kozpont-helyi') === '1';
+const helyiOn = () => !isRO() && store.get('kozpont-helyi') === '1';
 // Ikonok: a Lucide-jelölésű (<i data-lucide>) ikonok Material Symbols Rounded-ra cserélődnek (Színes üveg,
 // 2026. dec. 2.), ahol van megfelelőjük; a többit a Lucide rajzolja, mint eddig.
 const LMSYM = { 'arrow-left': 'arrow_back', 'arrow-up-right': 'arrow_outward', 'chart-column': 'bar_chart', check: 'check', 'chevron-right': 'chevron_right', 'circle-x': 'cancel',
@@ -1259,7 +1272,7 @@ function demoApi() {
       cur.updated_at = ts; return d(cur);
     },
     ideaDelete: (id) => { ideas = ideas.filter((x) => x.id !== id); return d(true); },
-    ping: () => d(true),
+    ping: () => d({ role: isRO() ? 'viewer' : 'admin' }),
     projects: () => d({ private_index: '#', projects: [
       { key: 'tokmany', name: 'Tokmány vagy lemez', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Lemez vagy tokmány', u: '#', d: '2026-11-04' }, { t: 'Vastag lemez 3D', u: '#', d: '2026-10-29', k: ['3D'] }] },
       { key: 'adapter', name: 'Univerzális adapter és befogó', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Univerzális adapter', u: '#', d: '2026-10-19' }] } ] }),
@@ -1382,7 +1395,9 @@ function demoGyOffice(list) {   // a futónál 20 percig a gépnél volt (iroda:
   if (out['dg-run']) { let o = []; for (let m = 50; m >= 30; m--) o = mergeOffice(o, now - m * 60000); out['dg-run'] = o; }
   return out;
 }
-const api = DEMO ? demoApi() : live;
+// Olvasónál csak a nézéshez kellő hívások mennek ki (a szerver amúgy is 403-mal utasítaná el) – élesben és demóban is.
+const RO_API = ['ping', 'checks', 'idle', 'week', 'ptList', 'gyList'];
+const api = new Proxy(DEMO ? demoApi() : live, { get: (t, k) => (isRO() && typeof t[k] === 'function' && !RO_API.includes(k) ? () => Promise.reject(new Error(RO_MSG)) : t[k]) });
 
 /* =====================================================================
    3. Belépés
@@ -1404,13 +1419,13 @@ function renderGate(msg = '') {
   icons(); $('#gateCode').focus();
   $('#gateForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const code = $('#gateCode').value.trim();
-    try { await api.ping(code); store.set('km-kod', code); route(); }
+    try { const r = await api.ping(code); store.set('km-kod', code); setRole(r); route(); }
     catch (err) { renderGate(err instanceof AccessError ? 'Hibás hozzáférési kód.' : err.message); }
   });
 }
 async function guarded(fn) {
   try { return await fn(); } catch (e) {
-    if (e instanceof AccessError) { store.del('km-kod'); renderGate('A kód nem érvényes. Írd be újra.'); }
+    if (e instanceof AccessError) { store.del('km-kod'); store.del(RO_KEY); applyRO(); renderGate('A kód nem érvényes. Írd be újra.'); }
     throw e;
   }
 }
@@ -1490,7 +1505,7 @@ const HW_SHELL = {
   proj: ['wide', '#/projektek', 'Projektek'],
 };
 function hwShells() {
-  const keys = Object.keys(HW_SHELL).filter((k) => hwVis[k]);
+  const keys = Object.keys(HW_SHELL).filter((k) => hwVis[k] && !roHidden(k));
   const singles = ['valk', 'ae'].filter((k) => hwVis[k]);
   if (!keys.length) return `<div class="hw-empty glass">Minden widget el van rejtve. A <b>Widgetek</b> gombbal visszakapcsolhatod.</div>`;
   return keys.map((k, i) => {
@@ -1533,9 +1548,9 @@ function renderHome() {
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '#/projektek' },
     { t: 'Beállítások', s: 'Megjelenés, név, belépés', k: 'settings', u: '#/beallitasok' },
     ...(helyiOn() ? [{ t: 'Valk fájlok', s: 'Cellák, jigek, adapterek – csak ezen a gépen', k: 'files', u: HELYI_URL }] : []),
-  ];
+  ].filter((x) => !roHidden(x.k));
   const DOCK = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek'], 'sep',
-    ...(helyiOn() ? [['files', HELYI_URL, 'Valk fájlok']] : []), ['settings', '#/beallitasok', 'Beállítások']];
+    ...(helyiOn() ? [['files', HELYI_URL, 'Valk fájlok']] : []), ['settings', '#/beallitasok', 'Beállítások']].filter((d) => d === 'sep' || !roHidden(d[0]));
   document.documentElement.classList.add('hw-on'); silk.pause(document.documentElement.dataset.theme !== 'dark');
   $('#app').innerHTML = `<div class="hw-page">
     <div class="hw-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -1562,7 +1577,7 @@ function renderHome() {
     <div class="hw-scrim" id="hwScrim"></div>
     <aside class="hw-panel glass" id="hwPanel" aria-label="Widgetek" aria-hidden="true" inert>
       <div class="ph"><h2>Mi látszódjon?</h2><button class="icon-btn" type="button" id="hwClose" aria-label="Bezárás">${ms('close')}</button></div>
-      <div class="hw-opts">${HW_DEF.map(([k, title, sub, ic, col]) => `<label class="hw-opt hw-c-${col}"><span class="oi">${ms(ic)}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><input class="hw-tog" type="checkbox" data-k="${k}" ${hwVis[k] ? 'checked' : ''}></label>`).join('')}</div>
+      <div class="hw-opts">${HW_DEF.filter(([k]) => !roHidden(k)).map(([k, title, sub, ic, col]) => `<label class="hw-opt hw-c-${col}"><span class="oi">${ms(ic)}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><input class="hw-tog" type="checkbox" data-k="${k}" ${hwVis[k] ? 'checked' : ''}></label>`).join('')}</div>
       <div class="foot"><span>Ezen az eszközön megjegyzi.</span><button class="btn" type="button" id="hwAll">Mind látszik</button></div>
     </aside>`;
   hwClock();
@@ -1571,10 +1586,10 @@ function renderHome() {
   hwWire();
   if (hwVis.naplo || hwVis.dock) loadNaplo().catch((e) => hwErr('naplo', e));
   if (hwVis.valk || hwVis.dock) loadValk().catch((e) => hwErr('valk', e));
-  if (hwVis.idea) loadIdeasIsland().catch((e) => hwErr('idea', e));
+  if (hwVis.idea && !roHidden('idea')) loadIdeasIsland().catch((e) => hwErr('idea', e));
   loadPtIsland().catch((e) => hwErr('pt', e));   // a kereső a termékeket is ebből kapja
   if (hwVis.gy) loadGyIsland().catch((e) => hwErr('gy', e));
-  if (hwVis.proj) loadProjIsland().catch((e) => hwErr('proj', e));
+  if (hwVis.proj && !roHidden('proj')) loadProjIsland().catch((e) => hwErr('proj', e));
   if (hwVis.ae) loadAeIsland();
 }
 let hwTimer = null, tickTimer = null;
@@ -1751,10 +1766,11 @@ async function intro(hero, force = false) {
 async function loadNaplo() {
   const t = today(), mon = mondayOf(t);
   let rows, st;
-  try { [rows, st] = await Promise.all([api.week(mon, addDays(mon, 6)), api.todo()]); }
+  try { [rows, st] = await Promise.all([api.week(mon, addDays(mon, 6)), isRO() ? null : api.todo()]); }   // a Teendőim állapota csak Alexé
   catch (e) { hwErr('naplo', e); return; }
   const done = rows.filter((r) => /^Kész:/.test(r.text)).length;
-  if (!st) { hwFill('naplo', `<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p><p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>`); return; }
+  const recentList = (n) => { const rc = rows.filter((r) => /^Kész:/.test(r.text)).slice(-n).reverse(); return rc.length ? `<p class="hw-mini" style="margin-top:4px">Legutóbb kész</p><ul class="hw-list hw-done">${rc.map((r) => `<li>${ms('check', 'fill')}<span>${esc(short(r.text.replace(/^Kész:\s*/, ''), 64))}</span></li>`).join('')}</ul>` : ''; };
+  if (!st) { hwFill('naplo', `<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p>${isRO() ? recentList(6) : '<p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>'}`); return; }
   const doing = st.doing || [];
   const run = (x) => `<span class="tab" data-run="${x.started_at || ''}" data-spent="${x.spent_ms}">${fmtDur(x.spent_ms + (x.started_at ? Date.now() - x.started_at : 0))}</span>`;
   const left = st.open + doing.length;
@@ -2751,21 +2767,21 @@ function renderSettings() {
     <div class="card glass"><h2>Megjelenés</h2>
       <label class="switch"><input type="checkbox" id="darkBg" ${dark ? 'checked' : ''}> Sötét háttér a Központban</label>
       <p class="muted" style="margin:8px 0 0">Világosban az üzemben, erős fényben is jól olvasható.</p></div>
-    <form class="card glass" id="nameForm" style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0">Név a naplóban</h2>
+    <form class="card glass" id="nameForm" style="display:flex;flex-direction:column;gap:12px"${isRO() ? ' hidden' : ''}><h2 style="margin:0">Név a naplóban</h2>
       <label class="field"><span>Ezzel a névvel kerülnek be a bejegyzéseid</span><input type="text" id="sName" maxlength="120" value="${esc(store.get('naplo-nev') || '')}"></label>
       <div><button class="btn primary" type="submit"><i data-lucide="check"></i>Mentés</button></div></form>
-    <div class="card glass"><h2>Valk fájlok</h2>
+    ${isRO() ? '' : `<div class="card glass"><h2>Valk fájlok</h2>
       <label class="switch"><input type="checkbox" id="helyiOn" ${helyiOn() ? 'checked' : ''}> Valk fájlok a kezdőlapon (dokk és kereső)</label>
-      <p class="muted" style="margin:8px 0 0">Csak azon a gépen kapcsold be, ahol a helyi BREMAT Központ fut (a Teendőim mellett). A fájlok ott maradnak, a netre nem kerülnek fel.</p></div>
+      <p class="muted" style="margin:8px 0 0">Csak azon a gépen kapcsold be, ahol a helyi BREMAT Központ fut (a Teendőim mellett). A fájlok ott maradnak, a netre nem kerülnek fel.</p></div>`}
     <div class="card glass"><h2>Belépés</h2>
-      <p class="muted" style="margin:0 0 12px">Ezen az eszközön be vagy lépve. Kilépés után a Központ, a napló és a heti lap is újra kéri a kódot.</p>
+      <p class="muted" style="margin:0 0 12px">${isRO() ? '<b>Olvasói nézet:</b> mindent megnézhetsz, de módosítani nem tudsz. ' : ''}Ezen az eszközön be vagy lépve. Kilépés után a Központ, a napló és a heti lap is újra kéri a kódot.</p>
       <button class="btn" type="button" id="logout"><i data-lucide="log-out"></i>Kilépés ezen az eszközön</button></div>
   </div>`;
   icons();
   $('#darkBg').addEventListener('change', (e) => { store.set('kozpont-tema', e.target.checked ? 'sotet' : 'vilagos'); applyTheme(); silk.redraw(); });
-  $('#helyiOn').addEventListener('change', (e) => { if (e.target.checked) store.set('kozpont-helyi', '1'); else store.del('kozpont-helyi'); });
+  $('#helyiOn')?.addEventListener('change', (e) => { if (e.target.checked) store.set('kozpont-helyi', '1'); else store.del('kozpont-helyi'); });
   $('#nameForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#sName').value.trim(); if (v) store.set('naplo-nev', v); else store.del('naplo-nev'); toast('Elmentve.'); });
-  $('#logout').addEventListener('click', () => { store.del('km-kod'); store.del('naplo-kod'); projCache = null; renderGate(); });
+  $('#logout').addEventListener('click', () => { store.del('km-kod'); store.del('naplo-kod'); store.del(RO_KEY); applyRO(); projCache = null; renderGate(); });
 }
 
 /* =====================================================================
@@ -2997,6 +3013,7 @@ function route() {
   document.documentElement.classList.remove('hw-on', 'sg-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
   if (OLD.test(location.hash)) return location.replace('/valk/' + location.search + location.hash);
   if (!DEMO && !kmCode()) return renderGate();
+  if (isRO() && (location.hash === '#/otletek' || location.hash === '#/projektek')) return location.replace('#/');
   $('#menuBtn').hidden = false;
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
@@ -3012,6 +3029,8 @@ $('#demo').hidden = !DEMO;
 icons();
 addEventListener('hashchange', route);
 route();
+// A szerep (Alex / olvasó) a szervertől jön: indításkor csendben frissíti (pl. régebben eltett kódnál).
+if (!DEMO && kmCode()) api.ping(kmCode()).then((r) => { const was = isRO(); setRole(r); if (was !== isRO()) route(); }).catch(() => {});
 </script>
 </body>
 </html>

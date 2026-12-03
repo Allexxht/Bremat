@@ -660,6 +660,9 @@ th { background: color-mix(in srgb, var(--hot) 5%, rgba(255, 255, 255, .4)); }
   .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
+/* Olvasói nézet: kitöltés, jóváhagyás, törlés, „Nem üzemelt” nem látszik (a szerver amúgy is elutasítja) */
+html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
+html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprForm, html.ro #delBtn, html.ro .del { display: none !important; }
 </style>
 </head>
 <body>
@@ -712,6 +715,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch { /* nincs tárolás */ } },
 };
+
+// Olvasói nézet (2026. dec. 3.): a kollégák kódja (VIEWER_ACCESS_CODE) csak nézni enged. A szerver dönt (403),
+// a felület csak elrejti az írógombokat. A szerepet a Központ is ugyanígy tárolja. Demóban: ?demo&olvaso
+const RO_KEY = 'km-szerep', RO_MSG = 'Olvasói nézet: ezt csak Alex kódjával lehet.';
+const isRO = () => (DEMO ? new URLSearchParams(location.search).has('olvaso') : store.get(RO_KEY) === 'olvaso');
+const applyRO = () => document.documentElement.classList.toggle('ro', isRO());
+const setRole = (r) => { if (DEMO) return; if (r?.role === 'viewer') store.set(RO_KEY, 'olvaso'); else store.del(RO_KEY); applyRO(); };
+const roApi = (a, ok) => new Proxy(a, { get: (t, k) => (isRO() && typeof t[k] === 'function' && !ok.includes(k) ? () => Promise.reject(new Error(RO_MSG)) : t[k]) });
 const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' });
 const today = () => ymdFmt.format(new Date());
 const toDate = (ymd) => new Date(ymd + 'T00:00:00Z');
@@ -831,6 +842,7 @@ function openImage(src, cap, ref) {
    és a „Nem üzemelt” hetek: idleList, idleMark, idleUnmark.
    ================================================================ */
 const DEMO = new URLSearchParams(location.search).has('demo');
+applyRO();
 
 class AccessError extends Error {}
 
@@ -921,7 +933,7 @@ function createDemoAdapter() {
   }
   const delay = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 120));
   return {
-    ping: () => delay(true),
+    ping: () => delay({ role: isRO() ? 'viewer' : 'admin' }),
     list: () => delay([...load()].sort((a, b) => b.check_date.localeCompare(a.check_date) || b.created_at.localeCompare(a.created_at))),
     get: (_c, id) => { const r = load().find((x) => x.id === id); if (!r) return Promise.reject(new Error('Nincs ilyen lap')); return delay(r); },
     submit: (_c, c) => {
@@ -952,7 +964,7 @@ function createDemoAdapter() {
   };
 }
 
-const api = DEMO ? createDemoAdapter() : createApiAdapter();
+const api = roApi(DEMO ? createDemoAdapter() : createApiAdapter(), ['ping', 'list', 'get', 'idleList']);
 
 /* ================================================================
    Hozzáférési kód: a linkből (?kod=...) vagy egyszer beírva,
@@ -972,7 +984,7 @@ const getCode = () => store.get('km-kod') || '';
 async function call(fn) {
   try { return await fn(); }
   catch (e) {
-    if (e instanceof AccessError) { store.del('km-kod'); renderGate('A hozzáférési kód nem érvényes. Kérd el az újat.'); throw e; }
+    if (e instanceof AccessError) { store.del('km-kod'); store.del(RO_KEY); applyRO(); renderGate('A hozzáférési kód nem érvényes. Kérd el az újat.'); throw e; }
     throw e;
   }
 }
@@ -996,8 +1008,9 @@ function renderGate(msg = '') {
     const code = $('#gateCode').value.trim();
     const b = ev.submitter; if (b) b.disabled = true;
     try {
-      await api.ping(code);
+      const r = await api.ping(code);
       store.set('km-kod', code);
+      setRole(r);
       route();
     } catch (e) {
       renderGate(e instanceof AccessError ? 'Hibás hozzáférési kód.' : e.message);
@@ -1814,6 +1827,7 @@ async function renderDetail(id) {
 function route() {
   if (!DEMO && !getCode()) return renderGate();
   const h = location.hash || '#/';
+  if (isRO() && h === '#/uj') return location.replace('#/');   // olvasó nem tölt ki lapot
   window.scrollTo(0, 0);
   document.body.classList.remove('drawer-open');
   $('#app').classList.toggle('wide', h === '#/uj');
@@ -1830,6 +1844,8 @@ $('#demo').hidden = !DEMO;
 codeFromUrl();
 window.addEventListener('hashchange', route);
 route();
+// A szerep (Alex / olvasó) a szervertől jön: indításkor csendben frissíti.
+if (!DEMO && getCode()) api.ping(getCode()).then((r) => { const was = isRO(); setRole(r); if (was !== isRO()) route(); }).catch(() => {});
 </script>
 </body>
 </html>
