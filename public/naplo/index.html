@@ -548,10 +548,10 @@ header.top .btn.penz-btn.on { background: linear-gradient(145deg, #4ade80, #16a3
 .pz-calc span { color: var(--muted); font-size: 14px; } .pz-calc b { font: 800 22px/1 var(--font-cond); color: #16a34a; white-space: nowrap; }
 html.ro .penz-btn, html.ro .penz { display: none !important; }
 @media (max-width: 760px) { .st-pay, .pz-res { grid-template-columns: minmax(0, 1fr); } .pz-in { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pz-calc { grid-column: 1 / -1; } }
-html.ro .st-pay, html.ro .st-ft, html.ro .st-adj { display: none !important; }
+html.ro .st-pay, html.ro .st-ft, html.ro .adj-btn, html.ro .adj { display: none !important; }
 /* Túlóra kézi javítása */
-.st-adj { margin-bottom: 14px; }
-.st-adj h2 { margin: 0 0 6px; }
+.adj .srch-row > .ms { color: var(--hot-text); }
+header.top .btn.adj-btn.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); }
 .adj-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; }
 .adj-f label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .adj-f label small { font-weight: 500; }
@@ -609,6 +609,7 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
     <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bt"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
     <button class="btn ghost srch-btn no-print" type="button" id="srchBtn" aria-label="Keresés" aria-expanded="false" aria-controls="srch" title="Keresés (/)"><span class="ms" aria-hidden="true">search</span></button>
     <button class="btn ghost srch-btn penz-btn no-print" type="button" id="penzBtn" aria-label="Túlóra forintban" aria-expanded="false" aria-controls="penz" title="Túlóra forintban"><span class="ms" aria-hidden="true">payments</span></button>
+    <button class="btn ghost srch-btn penz-btn adj-btn no-print" type="button" id="adjBtn" aria-label="Túlóra javítása kézzel" aria-expanded="false" aria-controls="adj" title="Túlóra javítása kézzel"><span class="ms" aria-hidden="true">more_time</span></button>
     <nav class="vtabs no-print" aria-label="Nézet"><a href="#/" data-v="naplo"><span class="ms" aria-hidden="true">view_week</span>Napló</a><a href="#/stat" data-v="stat"><span class="ms" aria-hidden="true">monitoring</span>Statisztika</a></nav>
     <a class="btn ghost kp-btn" href="/" aria-label="Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
@@ -627,6 +628,11 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
 <section class="srch panel penz" id="penz" hidden aria-label="Túlóra forintban">
   <div class="srch-row"><span class="ms" aria-hidden="true">payments</span><b style="flex:1">Túlóra forintban</b><button class="btn sm ghost" type="button" id="penzClose" aria-label="Bezárás"><span class="ms" aria-hidden="true">close</span></button></div>
   <div id="penzBody"></div>
+</section>
+<!-- Túlóra javítása kézzel (2026-12-03, Alex: „a túlóra javítás is csak egy ikon legyen fent”) – olvasónak nincs -->
+<section class="srch panel penz adj" id="adj" hidden aria-label="Túlóra javítása kézzel">
+  <div class="srch-row"><span class="ms" aria-hidden="true">more_time</span><b style="flex:1">Túlóra javítása kézzel</b><button class="btn sm ghost" type="button" id="adjClose" aria-label="Bezárás"><span class="ms" aria-hidden="true">close</span></button></div>
+  <div id="adjBody"></div>
 </section></div>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="toast" role="status"></div>
@@ -1401,9 +1407,11 @@ function srchOpen(open) {
   box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
   if (open) { $('#q').focus(); $('#q').select(); }
 }
-$('#srchBtn').addEventListener('click', () => { penzOpen(false); srchOpen($('#srch').hidden); });
+$('#srchBtn').addEventListener('click', () => { penzOpen(false); adjOpen(false); srchOpen($('#srch').hidden); });
 $('#penzBtn').addEventListener('click', () => penzOpen($('#penz').hidden));
 $('#penzClose').addEventListener('click', () => penzOpen(false));
+$('#adjBtn').addEventListener('click', () => adjOpen($('#adj').hidden));
+$('#adjClose').addEventListener('click', () => adjOpen(false));
 $('#srchClose').addEventListener('click', () => srchOpen(false));
 $('#searchForm').addEventListener('submit', (ev) => { ev.preventDefault(); search($('#q').value); });
 $('#q').addEventListener('input', () => { clearTimeout(srchOpen._t); srchOpen._t = setTimeout(() => search($('#q').value), 250); });
@@ -1412,6 +1420,7 @@ $('#results').addEventListener('click', (ev) => { if (ev.target.closest('a')) sr
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !$('#srch').hidden && !$('#dlg').open) { srchOpen(false); $('#srchBtn').focus(); }
   if (ev.key === 'Escape' && !$('#penz').hidden && !$('#dlg').open) { penzOpen(false); $('#penzBtn').focus(); }
+  if (ev.key === 'Escape' && !$('#adj').hidden && !$('#dlg').open) { adjOpen(false); $('#adjBtn').focus(); }
   if (ev.key === '/' && $('#srch').hidden && !ev.target.closest('input, textarea, select, [contenteditable]') && !$('#dlg').open) { ev.preventDefault(); srchOpen(true); }
 });
 
@@ -1484,7 +1493,6 @@ async function renderStat(kind, ymArg) {
   const fromNote = ym === first ? ` (${fromTxt()})` : '';
   const missTxt = ms.missed.length ? ms.missed.map((d) => `${DSHORT[wdOf(d)]} ${fmtShort(d)}`).join(', ') : 'minden munkanapon bent voltál';
   $('#stBody').innerHTML = kind === 'tulora' ? overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) : overviewHtml(S, ym, mRows, ms, fromNote, missTxt);
-  if (kind === 'tulora') wireAdj(S, kind, ym);
 }
 function calHtml(ym, mRows) {
   const by = new Map(mRows.map((r) => [r.date, r]));
@@ -1601,17 +1609,25 @@ async function penzRender() {
 function penzOpen(open) {
   const box = $('#penz'), btn = $('#penzBtn'); if (!box) return;
   box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
-  if (open) { srchOpen(false); penzRender(); }
+  if (open) { srchOpen(false); adjOpen(false); penzRender(); }
 }
 // Túlóra kézi javítása (2026. dec. 3., Alex): ha a mért nem stimmel, naponta + / − perc. A szerveren van, minden eszközön látszik.
 const adjTxt = (min) => `${min > 0 ? '+' : '−'}${fmtDur(Math.abs(min) * 60000)}`;
-function adjHtml(S, ym) {
-  if (isRO()) return '';
-  const t = today(), list = (S.adjs || []).filter((a) => a.date.startsWith(ym)).reverse();
-  const day0 = ym === t.slice(0, 7) ? t : `${ym}-01` < STAT_FROM ? STAT_FROM : `${ym}-01`;
+// Fejléc-ikon (more_time): lenyíló, mint a nagyító / pénz-gomb.
+function adjOpen(open) {
+  const box = $('#adj'), btn = $('#adjBtn'); if (!box) return;
+  box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
+  if (open) { srchOpen(false); penzOpen(false); adjRender(); }
+}
+async function adjRender(keepDate) {
+  const box = $('#adjBody'); if (!box || isRO()) return;
+  if (!box.innerHTML) box.innerHTML = '<p class="muted">Betöltés…</p>';
+  let S;
+  try { S = await loadStat(); } catch (e) { box.innerHTML = `<p class="err">${esc(e instanceof AccessError ? 'Hibás kód' : e.message)}</p>`; return; }
+  const t = today(), day0 = keepDate || t;
   const cur = (S.adjs || []).find((a) => a.date === day0);
-  return `<section class="panel st-adj" id="stAdj">
-    <h2><span class="ms" aria-hidden="true">edit_calendar</span>Túlóra javítása kézzel</h2>
+  const list = (S.adjs || []).slice().reverse().slice(0, 30);
+  box.innerHTML = `
     <p class="st-note" style="margin:0 0 12px">Ha a mért túlóra nem stimmel: adj hozzá vagy vegyél el. Naponta egy javítás, a nap mért túlórájához adódik (0 alá nem megy).</p>
     <form id="adjForm" class="adj-f">
       <label>Nap<input type="date" id="aDate" min="${STAT_FROM}" max="${t}" value="${day0}" required></label>
@@ -1621,28 +1637,27 @@ function adjHtml(S, ym) {
       <button class="btn primary" type="submit"><span class="ms" aria-hidden="true">save</span>Mentés</button>
     </form>
     <p class="err" id="aErr" hidden></p>
-    ${list.length ? `<table class="st-tbl adj-l">${list.map((a) => `<tr><td>${DSHORT[wdOf(a.date)]} ${fmtShort(a.date)}</td><td class="r ${a.min > 0 ? 'o' : ''}"><b>${adjTxt(a.min)}</b></td><td class="muted">${esc(a.note || '')}</td><td class="r"><button class="lnk" type="button" data-adel="${a.date}">Törlés</button></td></tr>`).join('')}</table>` : ''}
-  </section>`;
-}
-function wireAdj(S, kind, ym) {
-  const f = $('#adjForm'); if (!f) return;
+    ${list.length ? `<table class="st-tbl adj-l">${list.map((a) => `<tr><td>${DSHORT[wdOf(a.date)]} ${fmtShort(a.date)}</td><td class="r ${a.min > 0 ? 'o' : ''}"><b>${adjTxt(a.min)}</b></td><td class="muted">${esc(a.note || '')}</td><td class="r"><button class="lnk" type="button" data-adel="${a.date}">Törlés</button></td></tr>`).join('')}</table>` : '<p class="muted" style="margin:12px 0 0">Még nincs kézi javítás.</p>'}`;
   const err = (m) => { const e = $('#aErr'); e.hidden = !m; e.textContent = m || ''; };
   const save = async (date, min, note) => {
-    try { await call(() => api.otAdjSet(getCode(), date, min, note, myName())); statCache = null; toast(min ? `Elmentve: ${fmtShort(date)} ${adjTxt(min)}` : 'Javítás törölve.'); renderStat(kind, ym); }
-    catch (e) { if (!(e instanceof AccessError)) err(e.message); }
+    try {
+      await call(() => api.otAdjSet(getCode(), date, min, note, myName())); statCache = null;
+      toast(min ? `Elmentve: ${fmtShort(date)} ${adjTxt(min)}` : 'Javítás törölve.');
+      adjRender(date); if (/^#\/(tulora|stat)/.test(location.hash)) route();
+    } catch (e) { if (!(e instanceof AccessError)) err(e.message); }
   };
-  $('#aDate').addEventListener('change', () => { const a = (S.adjs || []).find((x) => x.date === $('#aDate').value); $('#aMin').value = a ? a.min : ''; $('#aNote').value = a?.note || ''; });
-  f.addEventListener('click', (e) => {
-    const q = e.target.closest('[data-q]'); if (!q) return;
-    $('#aMin').value = String((Number($('#aMin').value.replace('−', '-')) || 0) + Number(q.dataset.q));
-  });
-  f.addEventListener('submit', (e) => {
+  $('#aDate').onchange = () => { const a = (S.adjs || []).find((x) => x.date === $('#aDate').value); $('#aMin').value = a ? a.min : ''; $('#aNote').value = a?.note || ''; };
+  box.onclick = (e) => {
+    const q = e.target.closest('[data-q]');
+    if (q) { $('#aMin').value = String((Number($('#aMin').value.replace('−', '-')) || 0) + Number(q.dataset.q)); return; }
+    const d = e.target.closest('[data-adel]'); if (d) save(d.dataset.adel, 0, '');
+  };
+  $('#adjForm').onsubmit = (e) => {
     e.preventDefault(); err('');
     const min = Number(String($('#aMin').value).replace('−', '-').replace(/\s/g, '') || 0);
     if (!Number.isInteger(min) || Math.abs(min) > 960) return err('Egész perc kell, legfeljebb ±16 óra (pl. 60 vagy -30).');
     save($('#aDate').value, min, $('#aNote').value);
-  });
-  $('#stAdj').addEventListener('click', (e) => { const d = e.target.closest('[data-adel]'); if (d) save(d.dataset.adel, 0, ''); });
+  };
 }
 function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
   const year = ym.slice(0, 4);
@@ -1664,7 +1679,6 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
       <div class="panel later"><small>Tarsolyban<span class="st-tag">később</span></small><div class="big">—</div><div class="d">hó végén: kifizetés vagy szabadnap</div></div>
     </section>
     ${payHtml(ms, ys, ym)}
-    ${adjHtml(S, ym)}
     <section class="panel st-chart"><h2><span class="ms" aria-hidden="true">bar_chart</span>Túlóra naponta</h2>
       ${shown.length ? `<div class="st-bars">${bars}</div><div class="st-lbl${shown.length > 16 ? ' many' : ''}">${shown.map((r) => `<span>${Number(r.date.slice(8))}</span>`).join('')}</div>` : '<p class="muted">Ebben a hónapban még nincs adat.</p>'}
       <p class="st-note">${ym < OT_FROM.slice(0, 7) ? `<b>A túlóra ${fmtShort(OT_FROM).replace(/\.$/, '')}-től számít.</b> ` : ''}perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra – ha legalább 10 perc (15:08 még nem), naponta 10 percre kerekítve (1 ó 2 p → 1 ó, 1 ó 7 p → 1 ó 10 p); a „Műszak vége” gomb után semmi nem számít.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
