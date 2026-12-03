@@ -152,6 +152,65 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .tl .gap td { color: var(--muted); font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .tl-bar i.run { animation: none; } }
 .results .when { font-weight: 700; margin-bottom: 4px; }
+/* „C” elrendezés (2026-12-03, Alex): hét-csík felül (a hét száma + összegző), alatta a kiválasztott nap menetrendként */
+.wk { margin: 18px 0 14px; padding: 14px 16px 12px; }
+.wk-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.wk-title { display: flex; flex-direction: column; line-height: 1.15; margin-right: 6px; }
+.wk-title b { font-family: var(--font-cond); font-size: 22px; letter-spacing: -.01em; }
+.wk-title span { color: var(--muted); font-size: 13.5px; }
+.wk-sum { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: flex-end; }
+.wk-sum > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+.wk-sum .ms { font-size: 18px; color: var(--hot); }
+.wk-sum .o, .wk-sum .o .ms { color: #c2410c; }
+.wk-sum .k .ms { color: #1f9d55; }
+.wk-cols { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.wc { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px 10px; border-radius: 18px; border: 1px solid transparent; background: none; cursor: pointer; font: inherit; color: var(--text); transition: background .2s, border-color .2s, transform .25s var(--pop, ease); }
+.wc:hover:not([disabled]) { background: rgba(255, 255, 255, .6); }
+.wc.on { background: #fff; border-color: var(--line); box-shadow: 0 8px 22px rgba(60, 40, 140, .1); }
+.wc.today b { color: var(--hot-text); }
+.wc[disabled] { cursor: default; opacity: .55; }
+.wc b { font: 600 15px var(--font-cond); }
+.wc small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.wc .cb { position: relative; width: 26px; height: 84px; margin: 8px 0 6px; border-radius: 9px; background: rgba(40, 30, 90, .07); overflow: hidden; }
+.wc .cb i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--hot) 75%, #fff), var(--hot)); }
+.wc .cb i.o { background: #d9542b; }
+.wc .h { font-weight: 800; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wc.empty .h { color: var(--muted); font-weight: 600; }
+.wc .ov { color: #c2410c; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.day.sel { border: 0; padding-top: 0; }
+.day.sel .day-head h3 { font-family: var(--font-cond); font-size: 19px; }
+/* Menetrend a nap idősávja alatt */
+.sched { margin-top: 10px; }
+.sr { display: grid; grid-template-columns: 52px 4px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.sr .tm { font: 600 15px var(--font-cond); color: var(--muted); font-variant-numeric: tabular-nums; }
+.sr .rail { align-self: stretch; border-radius: 4px; background: var(--hot); min-height: 20px; }
+.sr.break .rail { background: repeating-linear-gradient(180deg, #b9b6c8 0 4px, transparent 4px 8px); }
+.sr.idle .rail, .sr.gap .rail { background: repeating-linear-gradient(180deg, rgba(194, 124, 0, .45) 0 2px, transparent 2px 6px); }
+.sr.auto .rail { opacity: .55; }
+.sr.ov .rail { box-shadow: 0 0 0 2px #d9542b; }
+.sr .nm { display: flex; flex-direction: column; min-width: 0; }
+.sr .nm .t { font-weight: 700; overflow-wrap: anywhere; }
+.sr.break .nm .t, .sr.idle .nm .t, .sr.gap .nm { font-weight: 500; color: var(--muted); font-style: italic; }
+.sr.auto .nm .t { font-weight: 600; }
+.sr .nm small { color: var(--muted); font-size: 13px; }
+.sr .nm small .o { color: #c2410c; }
+.sr .ms.ck { color: #1f9d55; font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; margin-right: 6px; font-size: 19px; }
+.sr .ms.rn { color: var(--hot); margin-right: 6px; font-size: 19px; }
+.sr .du { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sched details.more summary { cursor: pointer; color: var(--hot-text); font-weight: 700; padding: 8px 0; border-top: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .wk { padding: 12px 10px 10px; }
+  .wk-sum { margin-left: 0; justify-content: flex-start; width: 100%; }
+  .wk-sum > span { font-size: 12.5px; padding: 3px 9px; gap: 4px; }
+  .wk-sum .ms { font-size: 15px; }
+  .wk-cols { gap: 3px; }
+  .wc { padding: 6px 1px 8px; border-radius: 14px; }
+  .wc small { font-size: 11px; }
+  .wc .cb { width: 20px; height: 64px; }
+  .wc .h { font-size: 12px; }
+  .wc .ov { font-size: 11px; }
+  .sr { grid-template-columns: 44px 4px minmax(0, 1fr) auto; gap: 8px; }
+}
 /* Új bejegyzés: összecsukható (2026-12-03, Alex kérése) */
 details.newbox { padding: 0; }
 details.newbox > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: inherit; }
@@ -812,7 +871,8 @@ const NEW_OPEN = 'naplo-uj-nyitva'; // az „Új bejegyzés” nyitva maradjon-e
 let allCache = null; // keresés és CSV – módosításkor eldobjuk
 const invalidate = () => { allCache = null; statCache = null; };
 
-async function renderWeek(monday) {
+const dayHash = (ymd) => `#/nap/${ymd}`;
+async function renderWeek(monday, want = null) {
   const sunday = addDays(monday, 6);
   const { year, week } = isoWeek(monday);
   const t = today();
@@ -830,12 +890,16 @@ async function renderWeek(monday) {
       </form>
     </details>
 
-    <div class="weekbar">
-      <a class="btn" href="${weekHash(addDays(monday, -7))}" aria-label="Előző hét"><span class="ms" aria-hidden="true">chevron_left</span>Előző</a>
-      <div class="title"><b>${year}. ${week}. hét</b><span>${fmtShort(monday)} – ${fmtShort(sunday)}<span id="weekSum"></span></span></div>
-      <a class="btn" href="${weekHash(addDays(monday, 7))}" aria-label="Következő hét" ${monday >= mondayOf(t) ? 'hidden' : ''}>Következő<span class="ms" aria-hidden="true">chevron_right</span></a>
-      ${isCurrent ? '' : `<a class="btn ghost" href="#/"><span class="ms" aria-hidden="true">today</span>Ez a hét</a>`}
-    </div>
+    <section class="wk panel">
+      <div class="wk-head">
+        <a class="btn sm" href="${weekHash(addDays(monday, -7))}" aria-label="Előző hét"><span class="ms" aria-hidden="true">chevron_left</span></a>
+        <div class="wk-title"><b>${year}. ${week}. hét</b><span>${fmtShort(monday)} – ${fmtShort(sunday)}</span></div>
+        <a class="btn sm" href="${weekHash(addDays(monday, 7))}" aria-label="Következő hét" ${monday >= mondayOf(t) ? 'hidden' : ''}><span class="ms" aria-hidden="true">chevron_right</span></a>
+        ${isCurrent ? '' : `<a class="btn sm ghost" href="#/"><span class="ms" aria-hidden="true">today</span>Ez a hét</a>`}
+        <div class="wk-sum" id="weekSum"></div>
+      </div>
+      <div class="wk-cols" id="wkCols"></div>
+    </section>
     <div id="days"><p class="muted">Betöltés…</p></div>
 
     <section class="panel no-print" style="margin-top:28px">
@@ -863,8 +927,7 @@ async function renderWeek(monday) {
       const r = await call(() => api.create(getCode(), f.entry, f.name));
       store.set('naplo-nev', f.name); rememberArea(r.area); store.del(DRAFT); invalidate();
       toast('Elmentve.');
-      const target = mondayOf(r.date);
-      if (target !== monday) location.hash = weekHash(r.date); else renderWeek(monday);
+      if (location.hash === dayHash(r.date)) renderWeek(monday, r.date); else location.hash = dayHash(r.date);
     } catch (e) {
       if (e instanceof AccessError) return;
       er.hidden = false; er.textContent = `Nem sikerült menteni: ${e.message}`;
@@ -884,44 +947,77 @@ async function renderWeek(monday) {
     return;
   }
   const total = sumH(rows);
-  const worked = times.reduce((a, x) => a + tlStats(x.segments, x.date).work, 0);
-  $('#weekSum').textContent = (rows.length ? ` · ${rows.length} bejegyzés${total ? ` · ${fmtH(total)}` : ''}` : '') + (worked ? ` · mért munka: ${fmtDur(worked)}` : '');
-  $('#days').innerHTML = DAYS.map((name, i) => {
-    const d = addDays(monday, i);
+  const tdays = new Map(times.filter((x) => x.segments?.length).map((x) => [x.date, x]));
+  const st = new Map([...tdays].map(([d, x]) => [d, tlStats(x.segments, x.date)]));
+  const worked = [...st.values()].reduce((a, x) => a + x.work, 0);
+  const over = [...st.values()].reduce((a, x) => a + x.over, 0);
+  const doneNames = new Set(rows.map((r) => String(r.text || '').split('\n')[0].match(DONE_RE)?.[1]).filter(Boolean));
+  // Fejléc: a hét összegzője (Alex, 2026. dec. 3.: „jó lenne látni, hányadik hét” – a hét száma mellett)
+  $('#weekSum').innerHTML = [
+    worked ? `<span><span class="ms" aria-hidden="true">schedule</span>munka <b>${fmtDur(worked)}</b></span>` : '',
+    over >= 60000 ? `<span class="o"><span class="ms" aria-hidden="true">more_time</span>túlóra <b>${fmtDur(over)}</b></span>` : '',
+    doneNames.size ? `<span class="k"><span class="ms" aria-hidden="true">task_alt</span><b>${doneNames.size}</b> kész feladat</span>` : '',
+    rows.length ? `<span><span class="ms" aria-hidden="true">edit_note</span><b>${rows.length}</b> bejegyzés${total ? ` · ${fmtH(total)}` : ''}</span>` : '',
+  ].join('') || '<span class="muted">Ezen a héten még nincs adat.</span>';
+  // Hét-csík: H–P mindig, szombat/vasárnap csak ha van rajta valami
+  const has = (d) => st.has(d) || rows.some((r) => r.date === d);
+  const cols = DAYS.map((n, i) => addDays(monday, i)).filter((d, i) => i < 5 || has(d));
+  const scale = Math.max(9 * 3600000, ...[...st.values()].map((x) => x.work));
+  $('#wkCols').style.setProperty('--n', cols.length);
+  $('#wkCols').innerHTML = cols.map((d) => {
+    const x = st.get(d), n = rows.filter((r) => r.date === d).length;
+    const w = x?.work || 0, o = x && x.over >= 60000 ? x.over : 0;
+    const lbl = w ? fmtDur(w) : n ? `${n} bejegyzés` : d > t ? '' : '—';
+    return `<button type="button" class="wc${d === t ? ' today' : ''}${w || n ? '' : ' empty'}${d > t ? ' future' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-label="${DAYS[(toDate(d).getUTCDay() + 6) % 7]} ${fmtShort(d)}">
+      <b>${DSHORT[(toDate(d).getUTCDay() + 6) % 7]}</b><small>${fmtShort(d)}${d === t ? ' · ma' : ''}</small>
+      <span class="cb" aria-hidden="true"><i style="height:${((w - o) / scale) * 100}%"></i>${o ? `<i class="o" style="bottom:${((w - o) / scale) * 100}%;height:${(o / scale) * 100}%"></i>` : ''}</span>
+      <span class="h">${lbl}</span>${o ? `<span class="ov">+${fmtDur(o)}</span>` : ''}</button>`;
+  }).join('');
+  // Kiválasztott nap: amit kértél (#/nap/…), különben ma, különben a hét utolsó napja, amin volt valami
+  const inWeek = (d) => d && d >= monday && d <= sunday && d <= t;
+  let sel = inWeek(want) ? want : inWeek(t) ? t : [...cols].reverse().find((d) => d <= t && has(d)) || monday;
+  const showDay = (d) => {
+    sel = d;
+    $$('#wkCols .wc').forEach((b) => b.classList.toggle('on', b.dataset.day === d));
     const list = rows.filter((r) => r.date === d);
     const h = sumH(list);
-    const future = d > t;
-    const tday = times.find((x) => x.date === d && x.segments.length);
-    return `
-      <section class="day${d === t ? ' today' : ''}${list.length || tday ? '' : ' empty'}">
+    $('#days').innerHTML = `
+      <section class="day sel${d === t ? ' today' : ''}">
         <div class="day-head">
-          <h3>${name}<small>${fmtShort(d)}${d === t ? ' · ma' : ''}</small></h3>
+          <h3>${DAYS[(toDate(d).getUTCDay() + 6) % 7]}<small>${fmtShort(d)}${d === t ? ' · ma' : ''}</small></h3>
           ${h ? `<span class="sum">${fmtH(h)}</span>` : ''}
-          ${future ? '' : `<button class="btn sm ghost no-print" type="button" data-add="${d}"><span class="ms" aria-hidden="true">add</span>Bejegyzés</button>`}
+          <button class="btn sm ghost no-print" type="button" data-add="${d}"><span class="ms" aria-hidden="true">add</span>Bejegyzés</button>
         </div>
-        ${tday ? timelineHtml(tday) : ''}
+        ${tdays.has(d) ? timelineHtml(tdays.get(d), doneNames) : `<p class="muted small">Ezen a napon nincs mért idő${list.length ? '' : ' és bejegyzés sincs'}.</p>`}
         ${dayEntriesHtml(list)}
       </section>`;
-  }).join('');
-  // A mai, még futó szakasz percenként frissül.
+  };
+  showDay(sel);
+  app.onclick = (ev) => {
+    const day = ev.target.closest('[data-day]');
+    if (day && !day.disabled) { history.replaceState(null, '', dayHash(day.dataset.day)); showDay(day.dataset.day); return; }
+    const add = ev.target.closest('[data-add]');
+    if (add) {
+      $('#newBox').open = true;
+      $('#nwDate').value = add.dataset.add; saveDraft();
+      $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('#nwText').focus({ preventScroll: true });
+      return;
+    }
+    const ed = ev.target.closest('[data-edit]');
+    if (ed && $('#days').contains(ed)) openEdit(rows.find((r) => r.id === ed.dataset.edit), () => renderWeek(monday, sel));
+  };
+  // A mai, még futó szakasz percenként frissül (ha a mai nap van kiválasztva).
   clearInterval(renderWeek._tick);
-  if (times.some((x) => x.date === t && x.segments.some((g) => g.end == null))) {
-    const live = times.find((x) => x.date === t);
+  if (tdays.get(t)?.segments.some((g) => g.end == null)) {
     renderWeek._tick = setInterval(() => {
-      const el = document.querySelector(`.tl[data-d="${t}"]`);
-      if (!el) return clearInterval(renderWeek._tick);
-      const open = el.querySelector('details')?.open;
-      el.outerHTML = timelineHtml(live);
-      if (open) document.querySelector(`.tl[data-d="${t}"] details`).open = true;
+      if (!document.querySelector('#wkCols')) return clearInterval(renderWeek._tick);
+      if (sel !== t) return;
+      const more = document.querySelector('#days details.more')?.open;
+      showDay(t);
+      if (more) document.querySelector('#days details.more').open = true;
     }, 60000);
   }
-  $$('[data-add]').forEach((b) => b.addEventListener('click', () => {
-    $('#newBox').open = true;
-    $('#nwDate').value = b.dataset.add; saveDraft();
-    $('#newBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('#nwText').focus({ preventScroll: true });
-  }));
-  $$('[data-edit]').forEach((b) => b.addEventListener('click', () => openEdit(rows.find((r) => r.id === b.dataset.edit), () => renderWeek(monday))));
 }
 
 /* ================================================================
@@ -983,7 +1079,7 @@ function tlStats(segs, ymd) {
   const over = w.length ? unionMs(w.map(([s, e]) => [Math.max(s, t15(w[0][0])), e]).filter(([s, e]) => e > s)) : 0;
   return { work, brk, over, idle: withIdle - covered, covered: withIdle, auto: unionMs(au), away: unionMs(aw), by: [...by].sort((a, b) => b[1] - a[1]) };
 }
-function timelineHtml(day) {
+function timelineHtml(day, done = null) {
   const ymd = day.date;
   const segs = day.segments.map((g) => ({ ...g, e: segEnd(g, ymd) }));
   const first = segs[0].start, last = Math.max(...segs.map((g) => g.e));
@@ -1020,14 +1116,40 @@ function timelineHtml(day) {
     prev = Math.max(prev ?? 0, g.e);
   }
   const span = last - first;
+  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g))) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
   return `
     <div class="tl" data-d="${ymd}">
       <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}</div>
       <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}<b class="tl-end" style="left:${pct(SHIFT_END)}%" title="15:00 – utána túlóra"></b></div>
       <div class="tl-axis" aria-hidden="true">${ticks.join('')}</div>
       <div class="tl-sum">${st.by.map(([n, d]) => `<span><em style="background:${col(n)}"></em>${esc(n)} <b>${fmtDur(d)}</b></span>`).join('')}</div>
-      <details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>
+      ${tail}
     </div>`;
+}
+/* Menetrend (2026. dec. 3., „C” elrendezés): a nap szakaszai időrendben, nagy időponttal, színes sínnel.
+   Az egymás utáni azonos nevű szakaszok (2 percnél kisebb szünettel) egy sorba kerülnek; a kész feladat pipát kap. */
+function schedHtml(segs, ymd, done, colOf) {
+  const rows = [];
+  let prevE = null;
+  for (const g of [...segs].sort((a, b) => a.start - b.start)) {
+    const last = rows[rows.length - 1];
+    if (last && !last.gap && last.name === g.name && last.kind === g.kind && g.start - last.e < 2 * 60000) { last.e = Math.max(last.e, g.e); last.run ||= g.end == null; prevE = Math.max(prevE, g.e); continue; }
+    if (prevE != null && g.start - prevE >= 5 * 60000) rows.push({ gap: true, start: prevE, e: g.start });
+    rows.push({ name: g.name, kind: g.kind, start: g.start, e: g.e, run: g.end == null, col: colOf(g) });
+    prevE = Math.max(prevE ?? 0, g.e);
+  }
+  const live = ymd === today();
+  const row = (r) => {
+    if (r.gap) return `<div class="sr gap"><span class="tm">${fmtHM(r.start)}</span><span class="rail"></span><div class="nm">nem mért idő</div><span class="du">${fmtDur(r.e - r.start)}</span></div>`;
+    const ok = r.kind !== 'break' && r.kind !== 'idle' && (done.has(r.name) || done.has(r.name.split(' · ')[0]));
+    const ov = minOfDay(r.start, ymd) >= SHIFT_END;
+    const lbl = r.kind === 'break' ? 'Szünet' : r.kind === 'idle' ? 'Megállt az időmérés' : esc(r.name);
+    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : ''].filter(Boolean).join(' · ');
+    const ic = ok ? '<span class="ms ck" aria-label="kész">check_circle</span>' : r.run && live ? '<span class="ms rn" aria-label="fut">timelapse</span>' : '';
+    return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span></div>`;
+  };
+  const MAX = 14;
+  return `<div class="sched">${rows.slice(0, MAX).map(row).join('')}${rows.length > MAX ? `<details class="more"><summary>Még ${rows.length - MAX} sor</summary>${rows.slice(MAX).map(row).join('')}</details>` : ''}</div>`;
 }
 
 /* A Teendőim szakaszai a feladatuk alá (Alex, 2026. dec. 1.): a „Feladat · Szakasz – kész (9 p)” és a
@@ -1179,7 +1301,7 @@ async function search(q) {
   try { rows = await loadAll(); } catch (e) { if (!(e instanceof AccessError)) box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   const hit = rows.filter((r) => { const s = `${r.text} ${r.area || ''} ${r.author}`.toLowerCase(); return words.every((w) => s.includes(w)); }).reverse();
   box.innerHTML = `<p class="small muted" style="margin:14px 0 0">${hit.length ? `${hit.length} találat, a legújabb elöl.` : 'Nincs találat.'}</p>` +
-    hit.slice(0, 200).map((r) => `<div style="margin-top:12px"><div class="when"><a href="${weekHash(r.date)}">${fmtLong(r.date)} · ${r.iso_year}. ${r.iso_week}. hét</a></div>${entryHtml(r, false)}</div>`).join('');
+    hit.slice(0, 200).map((r) => `<div style="margin-top:12px"><div class="when"><a href="${dayHash(r.date)}">${fmtLong(r.date)} · ${r.iso_year}. ${r.iso_week}. hét</a></div>${entryHtml(r, false)}</div>`).join('');
 }
 
 async function downloadCsv() {
@@ -1227,6 +1349,7 @@ async function renderStat(kind, ymArg) {
   let ym = ymArg && ymArg >= first && ymArg <= cur ? ymArg : cur;
   const app = $('#app');
   const base = kind === 'tulora' ? '#/tulora' : '#/stat';
+  app.onclick = null;
   app.innerHTML = `
     <div class="st-sub">
       <a class="pill${kind === 'stat' ? ' on' : ''}" href="#/stat/${ym}">Áttekintés</a>
@@ -1260,7 +1383,7 @@ function calHtml(ym, mRows) {
     const st = !r ? 'before' : r.status === 'work' && r.over >= 60000 ? 'ot' : r.status;
     const tip = !r || r.status === 'before' ? '' : r.status === 'work' ? `munka ${fmtDur(r.work)}${r.over >= 60000 ? `, túlóra ${fmtDur(r.over)}` : ''}` : { miss: 'nem voltál bent', holiday: 'munkaszüneti nap', weekend: 'hétvége', future: '' }[r.status];
     const inner = `<span class="${st}" title="${esc(tip)}">${Number(d.slice(8))}</span>`;
-    cells.push(r && (r.status === 'work' || r.status === 'miss') ? `<a href="${weekHash(d)}">${inner}</a>` : inner);
+    cells.push(r && (r.status === 'work' || r.status === 'miss') ? `<a href="${dayHash(d)}">${inner}</a>` : inner);
   }
   return `<div class="st-cal">${cells.join('')}</div>
     <div class="st-legend"><span><em style="background:color-mix(in srgb,var(--hot) 28%,#fff)"></em>dolgoztam</span><span><em style="background:color-mix(in srgb,#d9542b 40%,#fff)"></em>volt túlóra</span><span><em style="outline:2px solid #d9542b;background:#fff"></em>nem voltam bent</span><span><em style="background:repeating-linear-gradient(135deg,rgba(40,30,90,.15) 0 2px,transparent 2px 4px)"></em>ünnep</span></div>`;
@@ -1313,7 +1436,7 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
         ${months.map((m) => `<tr><td><a href="#/tulora/${m.month}">${esc(fmtMonth(m.month))}</a></td><td class="r o">${fmtDur(m.over)}</td><td class="r">${m.overDays}</td><td class="muted">${m.month === today().slice(0, 7) ? 'még fut' : '—'}</td></tr>`).join('')}
       </table></div><p class="st-note">Ha kifizetteted: a tarsoly nullázódik, de a hónap túlórája itt megmarad.</p></section>
       <section class="panel"><h2><span class="ms" aria-hidden="true">list</span>Napok listája</h2><div class="st-scroll st-days"><table class="st-tbl">
-        ${list.length ? list.map((r) => `<tr><td><a href="${weekHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
+        ${list.length ? list.map((r) => `<tr><td><a href="${dayHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
       </table></div></section>
     </div>`;
 }
@@ -1335,11 +1458,13 @@ function route() {
     });
   }
   const m = (location.hash || '').match(/^#\/het\/(\d{4})-(\d{1,2})$/);
-  let monday = m ? mondayOfIsoWeek(Number(m[1]), Number(m[2])) : null;
+  const dm = (location.hash || '').match(/^#\/nap\/(\d{4}-\d{2}-\d{2})$/);
+  const want = dm && /^\d{4}-\d{2}-\d{2}$/.test(dm[1]) && !Number.isNaN(toDate(dm[1]).getTime()) && dm[1] <= today() ? dm[1] : null;
+  let monday = want ? mondayOf(want) : m ? mondayOfIsoWeek(Number(m[1]), Number(m[2])) : null;
   const cur = mondayOf(today());
   if (!monday || monday > cur) monday = cur;
   window.scrollTo(0, 0);
-  renderWeek(monday).catch((e) => {
+  renderWeek(monday, want).catch((e) => {
     if (e instanceof AccessError) return;
     console.error(e);
     $('#app').innerHTML = `<div class="banner">Váratlan hiba történt: ${esc(e.message)}</div><a class="btn" href="#/">Vissza</a>`;

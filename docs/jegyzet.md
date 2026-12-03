@@ -221,6 +221,16 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   folyamatban lévőnél `timelapse` ikon. Kész feladat bal csíkja zöld.
 - Bal csík (`.entry::before`): a Színes üveg 26 px-es kerekítésén kilógott → beljebb (10 px), lekerekített pálca.
 
+### „C” elrendezés (2026. december 3., Alex kérése)
+- Makett: https://claude.ai/artifact/MjEGJV8YyNjKo8XfPuqom6 – Alex az A (hét-csík) és B (menetrend) összevonását kérte, a B
+  oldalsó összegzője nem kell, helyette a hét száma mellé a fejlécbe (munka, túlóra, kész feladat, bejegyzés).
+- Hét-csík (`.wk`, `#wkCols`): H–P mindig, szombat/vasárnap csak ha van adat; oszlop = mért munka, piros sapka = túlóra.
+  Kattintás = az a nap nyílik lent (csak egy nap látszik); cím `#/nap/YYYY-MM-DD` (a statisztika is ide linkel).
+  Alapból a mai nap, más héten az utolsó nap, amin volt valami.
+- A nap: idősáv + **menetrend** (`schedHtml`, a „Mettől meddig” táblázat helyett): időpont, színes sín, név; az egymás utáni
+  azonos szakaszok összevonva, kész feladat (`Kész:` bejegyzés neve) zöld pipa, 15:00 után „túlóra”. 14 sor fölött „Még N sor”.
+  Alatta a bejegyzések kártyái. Gombok eseménye `#app.onclick`-on (a nap újrarajzolásakor sem vész el).
+
 ### Statisztika fül (2026. december 3., Alex kérése)
 - Fejlécben `Napló` / `Statisztika` (`.vtabs`). Útvonal: `#/stat[/YYYY-MM]` (Áttekintés), `#/tulora[/YYYY-MM]` (Túlóra).
 - **2026. november 5-től (45. hét csütörtök) mér** – Alex kérése (`STAT_FROM`). Korábbi nap nem számít, hiányzónak sem.
