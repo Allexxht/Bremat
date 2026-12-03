@@ -525,6 +525,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 .st-kpis .ot .big { color: #c2410c; }
 .st-kpis .d { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .st-kpis .later { opacity: .75; border-style: dashed; }
+/* Túlóra forintban (2026. dec. 3.): órabér + pótlék csak ezen az eszközön; olvasónak nem látszik */
+.st-pay { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 22px; align-items: start; margin-bottom: 14px; }
+.st-pay h2 { grid-column: 1 / -1; margin: 0; }
+.st-pay .in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.st-pay label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.st-pay input { width: 100%; font: 600 16px/1.2 inherit; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .8); color: var(--text); }
+.st-pay .res { display: grid; gap: 8px; }
+.st-pay .res div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.st-pay .res span { color: var(--muted); font-size: 14px; }
+.st-pay .res b { font: 700 22px/1.1 var(--font-cond); color: #15803d; white-space: nowrap; }
+.st-pay .res .calc b { color: var(--text); }
+html.ro .st-pay, html.ro .st-ft { display: none !important; }
+@media (max-width: 760px) { .st-pay { grid-template-columns: minmax(0, 1fr); } }
 .st-tag { font-size: 12px; font-weight: 700; color: var(--hot-text); background: color-mix(in srgb, var(--hot) 14%, #fff); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
 .st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
 .st-grid .panel, .st-chart { padding: 16px; }
@@ -591,7 +604,7 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
 <dialog id="dlg"></dialog>
 
 <script type="module">
-import { STAT_FROM, OT_FROM, otRule, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
+import { STAT_FROM, OT_FROM, otRule, otPay, OT_PREMIUM_PCT, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
 /* ================================================================
    Adatok: /api/naplo (Cloudflare D1, "naplo" névtér) – külön a Valk
    heti laptól. DEMÓ mód: a cím végére ?demo.
@@ -1423,6 +1436,7 @@ async function renderStat(kind, ymArg) {
   const fromNote = ym === first ? ` (${fromTxt()})` : '';
   const missTxt = ms.missed.length ? ms.missed.map((d) => `${DSHORT[wdOf(d)]} ${fmtShort(d)}`).join(', ') : 'minden munkanapon bent voltál';
   $('#stBody').innerHTML = kind === 'tulora' ? overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) : overviewHtml(S, ym, mRows, ms, fromNote, missTxt);
+  if (kind === 'tulora') wirePay(ms, sumDays(S.rows.filter((r) => r.date.startsWith(ym.slice(0, 4)))));
 }
 function calHtml(ym, mRows) {
   const by = new Map(mRows.map((r) => [r.date, r]));
@@ -1459,6 +1473,43 @@ function overviewHtml(S, ym, mRows, ms, fromNote, missTxt) {
       <section class="panel"><h2><span class="ms" aria-hidden="true">calendar_month</span>Napok</h2>${calHtml(ym, mRows)}</section>
     </div>`;
 }
+// Órabér és pótlék: csak ezen az eszközön (localStorage) – a repó nyilvános, és a kollégák (olvasói kód) se lássák.
+const WAGE_KEY = 'naplo-oraber', PCT_KEY = 'naplo-potlek', CALC_KEY = 'naplo-tulora-calc';
+const wage = () => Number(store.get(WAGE_KEY)) || 0;
+const pct = () => { const v = store.get(PCT_KEY); return v === null || v === '' ? OT_PREMIUM_PCT : Number(v) || 0; };
+const fmtFt = (n) => `${n.toLocaleString('hu-HU')} Ft`;
+const ftOr = (msv) => (wage() ? fmtFt(otPay(msv, wage(), pct())) : '—');
+const hrsOf = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
+function payHtml(ms, ys, ym) {
+  if (isRO()) return '';
+  const hrs = store.get(CALC_KEY) || '5';
+  return `<section class="panel st-pay" id="stPay">
+    <h2><span class="ms" aria-hidden="true">payments</span>Túlóra forintban</h2>
+    <div class="in">
+      <label>Órabér (bruttó, Ft)<input type="number" id="pWage" min="0" step="10" inputmode="numeric" value="${wage() || ''}" placeholder="pl. 3450"></label>
+      <label>Pótlék (%)<input type="number" id="pPct" min="0" max="200" step="5" inputmode="numeric" value="${pct()}"></label>
+      <label>Ha ennyi óra<input type="text" id="pHrs" inputmode="decimal" value="${esc(hrs)}"></label>
+      <p class="st-note" style="grid-column:1/-1;margin:0">Csak ezen az eszközön van elmentve, más nem látja. Pótlék alapból 50% (Mt. 143. §; pihenőnapon 100%). Bruttó összeg.</p>
+    </div>
+    <div class="res">
+      <div><span>${esc(MONTHS[Number(ym.slice(5, 7)) - 1])} · ${fmtDur(ms.over)}</span><b id="pMonth">${ftOr(ms.over)}</b></div>
+      <div><span>${ym.slice(0, 4)} összesen · ${fmtDur(ys.over)}</span><b id="pYear">${ftOr(ys.over)}</b></div>
+      <div class="calc"><span id="pHrsL">${esc(hrs)} óra túlóra</span><b id="pCalc">${ftOr(hrsOf(hrs) * 3600000)}</b></div>
+    </div></section>`;
+}
+function wirePay(ms, ys) {
+  const box = $('#stPay'); if (!box) return;
+  box.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'pWage') { const v = Math.max(0, Math.round(Number(t.value) || 0)); if (v) store.set(WAGE_KEY, String(v)); else store.del(WAGE_KEY); }
+    if (t.id === 'pPct') store.set(PCT_KEY, t.value);
+    if (t.id === 'pHrs') store.set(CALC_KEY, t.value);
+    const h = hrsOf($('#pHrs').value);
+    $('#pMonth').textContent = ftOr(ms.over); $('#pYear').textContent = ftOr(ys.over);
+    $('#pHrsL').textContent = `${String(h).replace('.', ',')} óra túlóra`; $('#pCalc').textContent = ftOr(h * 3600000);
+    $$('[data-ft]').forEach((x) => { x.textContent = ftOr(Number(x.dataset.ft)); });
+  });
+}
 function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
   const year = ym.slice(0, 4);
   const ys = sumDays(S.rows.filter((r) => r.date.startsWith(year)));
@@ -1478,13 +1529,14 @@ function overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) {
       <div class="panel"><small>Átlag / munkanap (hónap)</small><div class="big">${fmtDur(ms.avgOver)}</div><div class="d">15:00 utáni munka</div></div>
       <div class="panel later"><small>Tarsolyban<span class="st-tag">később</span></small><div class="big">—</div><div class="d">hó végén: kifizetés vagy szabadnap</div></div>
     </section>
+    ${payHtml(ms, ys, ym)}
     <section class="panel st-chart"><h2><span class="ms" aria-hidden="true">bar_chart</span>Túlóra naponta</h2>
       ${shown.length ? `<div class="st-bars">${bars}</div><div class="st-lbl${shown.length > 16 ? ' many' : ''}">${shown.map((r) => `<span>${Number(r.date.slice(8))}</span>`).join('')}</div>` : '<p class="muted">Ebben a hónapban még nincs adat.</p>'}
-      <p class="st-note">${ym < OT_FROM.slice(0, 7) ? `<b>A túlóra ${fmtShort(OT_FROM).replace(/\.$/, '')}-től számít.</b> ` : ''}perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra – ha legalább 10 perc (15:08 még nem); a „Műszak vége” gomb után semmi nem számít.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
+      <p class="st-note">${ym < OT_FROM.slice(0, 7) ? `<b>A túlóra ${fmtShort(OT_FROM).replace(/\.$/, '')}-től számít.</b> ` : ''}perc · csíkos = nem voltál bent · a műszak 6:00–15:00, ami utána munka, az túlóra – ha legalább 10 perc (15:08 még nem), naponta 10 percre kerekítve (1 ó 2 p → 1 ó, 1 ó 7 p → 1 ó 10 p); a „Műszak vége” gomb után semmi nem számít.${ms.missed.length ? ` Nem voltál bent: ${esc(missTxt)}.` : ''}</p></section>
     <div class="st-grid">
       <section class="panel"><h2><span class="ms" aria-hidden="true">event_note</span>Hónapok</h2><div class="st-scroll"><table class="st-tbl">
-        <tr><th>Hónap</th><th class="r">Túlóra</th><th class="r">Napok</th><th>Döntés<span class="st-tag">később</span></th></tr>
-        ${months.map((m) => `<tr><td><a href="#/tulora/${m.month}">${esc(fmtMonth(m.month))}</a></td><td class="r o">${fmtDur(m.over)}</td><td class="r">${m.overDays}</td><td class="muted">${m.month === today().slice(0, 7) ? 'még fut' : '—'}</td></tr>`).join('')}
+        <tr><th>Hónap</th><th class="r">Túlóra</th><th class="r st-ft">Forintban</th><th class="r">Napok</th><th>Döntés<span class="st-tag">később</span></th></tr>
+        ${months.map((m) => `<tr><td><a href="#/tulora/${m.month}">${esc(fmtMonth(m.month))}</a></td><td class="r o">${fmtDur(m.over)}</td><td class="r st-ft" data-ft="${m.over}">${isRO() ? '' : ftOr(m.over)}</td><td class="r">${m.overDays}</td><td class="muted">${m.month === today().slice(0, 7) ? 'még fut' : '—'}</td></tr>`).join('')}
       </table></div><p class="st-note">Ha kifizetteted: a tarsoly nullázódik, de a hónap túlórája itt megmarad.</p></section>
       <section class="panel"><h2><span class="ms" aria-hidden="true">list</span>Napok listája</h2><div class="st-scroll st-days"><table class="st-tbl">
         ${list.length ? list.map((r) => `<tr><td><a href="${dayHash(r.date)}">${DSHORT[wdOf(r.date)]} ${fmtShort(r.date)}</a></td><td class="r ${r.over >= 60000 ? 'o' : 'muted'}">${r.status === 'miss' ? 'nem voltál bent' : r.over >= 60000 ? fmtDur(r.over) : '—'}</td></tr>`).join('') : '<tr><td class="muted">Nincs adat.</td></tr>'}
