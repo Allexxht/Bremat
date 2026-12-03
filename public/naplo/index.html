@@ -525,17 +525,29 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 .st-kpis .ot .big { color: #c2410c; }
 .st-kpis .d { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .st-kpis .later { opacity: .75; border-style: dashed; }
-/* Túlóra forintban (2026. dec. 3.): órabér + pótlék csak ezen az eszközön; olvasónak nem látszik */
-.st-pay { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 22px; align-items: start; margin-bottom: 14px; }
-.st-pay h2 { grid-column: 1 / -1; margin: 0; }
-.st-pay .in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.st-pay label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.st-pay input { width: 100%; font: 600 16px/1.2 inherit; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .8); color: var(--text); }
-.st-pay .res { display: grid; gap: 8px; }
-.st-pay .res div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
-.st-pay .res span { color: var(--muted); font-size: 14px; }
-.st-pay .res b { font: 700 22px/1.1 var(--font-cond); color: #15803d; white-space: nowrap; }
-.st-pay .res .calc b { color: var(--text); }
+/* Túlóra forintban (2026. dec. 3.): nagy zöld összeg a Túlóra fülön + fejléc pénz-gomb lenyíló számolóval; olvasónak nincs */
+.st-pay { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px 24px; align-items: end; margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(220, 252, 231, .85), rgba(255, 255, 255, .6)); border-color: rgba(34, 197, 94, .35); }
+.st-pay small, .pz-big small { color: #166534; font-size: 13px; font-weight: 700; }
+.pay-big { font: 800 clamp(34px, 6vw, 54px)/1.05 var(--font-cond); color: #16a34a; letter-spacing: -.02em; margin: 4px 0; white-space: nowrap; }
+.pay-mid { font: 800 clamp(24px, 4vw, 34px)/1.1 var(--font-cond); color: #16a34a; margin: 4px 0; white-space: nowrap; }
+.pay-sub { color: var(--muted); font-size: 14px; } .pay-sub b { color: var(--text); }
+.pay-hint { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #166534; } .pay-hint .ms { font-size: 18px; vertical-align: -4px; }
+.penz-btn { margin-left: 6px; }
+header.top .btn.penz-btn.on { background: linear-gradient(145deg, #4ade80, #16a34a); color: #fff; border-color: transparent; }
+.penz .srch-row > .ms { color: #16a34a; }
+.pz-res { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; margin: 6px 0 12px; }
+.pz-big { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: rgba(220, 252, 231, .8); }
+.pz-big b { font: 800 clamp(30px, 5vw, 44px)/1.05 var(--font-cond); color: #16a34a; white-space: nowrap; }
+.pz-big.sm b { font-size: clamp(22px, 3.5vw, 30px); }
+.pz-big span { color: var(--muted); font-size: 14px; }
+.pz-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr); gap: 10px; align-items: end; }
+.pz-in label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.pz-in input { width: 100%; font: 600 16px/1.2 inherit; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .85); color: var(--text); }
+.pz-calc { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(220, 252, 231, .6); }
+.pz-calc span { color: var(--muted); font-size: 14px; } .pz-calc b { font: 800 22px/1 var(--font-cond); color: #16a34a; white-space: nowrap; }
+html.ro .penz-btn, html.ro .penz { display: none !important; }
+@media (max-width: 760px) { .st-pay, .pz-res { grid-template-columns: minmax(0, 1fr); } .pz-in { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pz-calc { grid-column: 1 / -1; } }
 html.ro .st-pay, html.ro .st-ft, html.ro .st-adj { display: none !important; }
 /* Túlóra kézi javítása */
 .st-adj { margin-bottom: 14px; }
@@ -596,6 +608,7 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
   <div class="wrap">
     <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bt"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
     <button class="btn ghost srch-btn no-print" type="button" id="srchBtn" aria-label="Keresés" aria-expanded="false" aria-controls="srch" title="Keresés (/)"><span class="ms" aria-hidden="true">search</span></button>
+    <button class="btn ghost srch-btn penz-btn no-print" type="button" id="penzBtn" aria-label="Túlóra forintban" aria-expanded="false" aria-controls="penz" title="Túlóra forintban"><span class="ms" aria-hidden="true">payments</span></button>
     <nav class="vtabs no-print" aria-label="Nézet"><a href="#/" data-v="naplo"><span class="ms" aria-hidden="true">view_week</span>Napló</a><a href="#/stat" data-v="stat"><span class="ms" aria-hidden="true">monitoring</span>Statisztika</a></nav>
     <a class="btn ghost kp-btn" href="/" aria-label="Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
@@ -609,6 +622,11 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
     <button class="btn sm ghost" type="button" id="srchClose" aria-label="Keresés bezárása"><span class="ms" aria-hidden="true">close</span></button>
   </form>
   <div id="results" class="results"></div>
+</section>
+<!-- Túlóra forintban (2026-12-03, Alex: „pénz ikon a fejlécben, megnyomásra lenyílik”) – olvasónak nincs -->
+<section class="srch panel penz" id="penz" hidden aria-label="Túlóra forintban">
+  <div class="srch-row"><span class="ms" aria-hidden="true">payments</span><b style="flex:1">Túlóra forintban</b><button class="btn sm ghost" type="button" id="penzClose" aria-label="Bezárás"><span class="ms" aria-hidden="true">close</span></button></div>
+  <div id="penzBody"></div>
 </section></div>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="toast" role="status"></div>
@@ -708,6 +726,8 @@ function createApiAdapter() {
     remove: (code, id, name) => call('delete', { code, id, name }),
     timeRange: (code, from, to) => call('time_range', { code, from, to }),
     otAdjList: (code) => call('ot_adj_list', { code }),
+    otCfg: (code) => call('ot_cfg_get', { code }),
+    otCfgSet: (code, wage, pct) => call('ot_cfg_set', { code, wage, pct }),
     otAdjSet: (code, date, min, note, name) => call('ot_adj_set', { code, date, min, note, name }),
   };
 }
@@ -847,6 +867,8 @@ function createDemoAdapter() {
     },
     timeRange: (_c, from, to) => delay((load().time || []).filter((x) => x.date >= from && x.date <= to)),
     otAdjList: () => delay([...(load().oa || [])].sort((a, b) => a.date.localeCompare(b.date))),
+    otCfg: () => delay(load().otCfg || { wage: 3000, pct: 50 }),   // demó: mintaórabér
+    otCfgSet: (_c, wage, pct) => { const m = load(); m.otCfg = { wage: Math.round(Number(wage)) || 0, pct: Number(pct) || 0 }; save(); return delay(m.otCfg); },
     otAdjSet: (_c, date, min, note, name) => {
       if (!date || date > today()) return fail('Érvénytelen dátum');
       if (!Number.isInteger(min) || Math.abs(min) > 960) return fail('A javítás egész perc, legfeljebb ±16 óra');
@@ -1379,7 +1401,9 @@ function srchOpen(open) {
   box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
   if (open) { $('#q').focus(); $('#q').select(); }
 }
-$('#srchBtn').addEventListener('click', () => srchOpen($('#srch').hidden));
+$('#srchBtn').addEventListener('click', () => { penzOpen(false); srchOpen($('#srch').hidden); });
+$('#penzBtn').addEventListener('click', () => penzOpen($('#penz').hidden));
+$('#penzClose').addEventListener('click', () => penzOpen(false));
 $('#srchClose').addEventListener('click', () => srchOpen(false));
 $('#searchForm').addEventListener('submit', (ev) => { ev.preventDefault(); search($('#q').value); });
 $('#q').addEventListener('input', () => { clearTimeout(srchOpen._t); srchOpen._t = setTimeout(() => search($('#q').value), 250); });
@@ -1387,6 +1411,7 @@ $('#csv').addEventListener('click', downloadCsv);
 $('#results').addEventListener('click', (ev) => { if (ev.target.closest('a')) srchOpen(false); });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !$('#srch').hidden && !$('#dlg').open) { srchOpen(false); $('#srchBtn').focus(); }
+  if (ev.key === 'Escape' && !$('#penz').hidden && !$('#dlg').open) { penzOpen(false); $('#penzBtn').focus(); }
   if (ev.key === '/' && $('#srch').hidden && !ev.target.closest('input, textarea, select, [contenteditable]') && !$('#dlg').open) { ev.preventDefault(); srchOpen(true); }
 });
 
@@ -1449,7 +1474,7 @@ async function renderStat(kind, ymArg) {
     </div>
     <div id="stBody"><p class="muted">Betöltés…</p></div>`;
   let S;
-  try { S = await loadStat(); } catch (e) {
+  try { [S] = await Promise.all([loadStat(), kind === 'tulora' ? loadOtCfg() : null]); } catch (e) {
     if (e instanceof AccessError) return;
     $('#stBody').innerHTML = `<div class="banner">Nem sikerült betölteni: ${esc(e.message)}</div>`;
     return;
@@ -1459,7 +1484,7 @@ async function renderStat(kind, ymArg) {
   const fromNote = ym === first ? ` (${fromTxt()})` : '';
   const missTxt = ms.missed.length ? ms.missed.map((d) => `${DSHORT[wdOf(d)]} ${fmtShort(d)}`).join(', ') : 'minden munkanapon bent voltál';
   $('#stBody').innerHTML = kind === 'tulora' ? overtimeHtml(S, ym, mRows, ms, fromNote, missTxt) : overviewHtml(S, ym, mRows, ms, fromNote, missTxt);
-  if (kind === 'tulora') { wirePay(ms, sumDays(S.rows.filter((r) => r.date.startsWith(ym.slice(0, 4))))); wireAdj(S, kind, ym); }
+  if (kind === 'tulora') wireAdj(S, kind, ym);
 }
 function calHtml(ym, mRows) {
   const by = new Map(mRows.map((r) => [r.date, r]));
@@ -1496,42 +1521,87 @@ function overviewHtml(S, ym, mRows, ms, fromNote, missTxt) {
       <section class="panel"><h2><span class="ms" aria-hidden="true">calendar_month</span>Napok</h2>${calHtml(ym, mRows)}</section>
     </div>`;
 }
-// Órabér és pótlék: csak ezen az eszközön (localStorage) – a repó nyilvános, és a kollégák (olvasói kód) se lássák.
-const WAGE_KEY = 'naplo-oraber', PCT_KEY = 'naplo-potlek', CALC_KEY = 'naplo-tulora-calc';
-const wage = () => Number(store.get(WAGE_KEY)) || 0;
-const pct = () => { const v = store.get(PCT_KEY); return v === null || v === '' ? OT_PREMIUM_PCT : Number(v) || 0; };
-const fmtFt = (n) => `${n.toLocaleString('hu-HU')} Ft`;
+// Túlóra forintban (2026. dec. 3., Alex): magától számol. Az órabér + pótlék a szerveren van (ot_cfg, csak Alex
+// kódjával), így minden eszközön ugyanaz; a repóba nem kerül, a kollégák (olvasói kód) nem látják.
+// A régi, csak eszközön tárolt órabért (localStorage) első alkalommal felküldi.
+const OLD_WAGE_KEY = 'naplo-oraber', OLD_PCT_KEY = 'naplo-potlek', CALC_KEY = 'naplo-tulora-calc';
+let otCfg = null;   // { wage, pct }
+async function loadOtCfg() {
+  if (isRO()) return null;
+  if (otCfg) return otCfg;
+  try { otCfg = await api.otCfg(getCode()); } catch { otCfg = null; }
+  const oldWage = Number(store.get(OLD_WAGE_KEY)) || 0;
+  if (!otCfg?.wage && oldWage) {
+    try { otCfg = await api.otCfgSet(getCode(), oldWage, store.get(OLD_PCT_KEY) ?? OT_PREMIUM_PCT); store.del(OLD_WAGE_KEY); store.del(OLD_PCT_KEY); } catch { /* később */ }
+  }
+  return otCfg;
+}
+const wage = () => otCfg?.wage || 0;
+const pct = () => (otCfg?.pct ?? OT_PREMIUM_PCT);
+const fmtFt = (n) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} Ft`;   // 9 000 Ft (a hu-HU 4 jegynél nem tagol)
 const ftOr = (msv) => (wage() ? fmtFt(otPay(msv, wage(), pct())) : '—');
-const hrsOf = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
+const hrsOf = (v) => Number(String(v ?? '').replace(',', '.').replace('−', '-')) || 0;
+const hTxt = (msv) => { const m = Math.round(msv / 60000), h = Math.floor(m / 60); return m % 60 ? `${h} óra ${m % 60} perc` : `${h} óra`; };
+
+// A Túlóra fülön: nagy zöld összeg, ha hó végén pénzben kéred (beállítás a fejléc pénz-gombjánál).
 function payHtml(ms, ys, ym) {
   if (isRO()) return '';
-  const hrs = store.get(CALC_KEY) || '5';
+  const mon = MONTHS[Number(ym.slice(5, 7)) - 1];
   return `<section class="panel st-pay" id="stPay">
-    <h2><span class="ms" aria-hidden="true">payments</span>Túlóra forintban</h2>
-    <div class="in">
-      <label>Órabér (bruttó, Ft)<input type="number" id="pWage" min="0" step="10" inputmode="numeric" value="${wage() || ''}" placeholder="pl. 3450"></label>
-      <label>Pótlék (%)<input type="number" id="pPct" min="0" max="200" step="5" inputmode="numeric" value="${pct()}"></label>
-      <label>Ha ennyi óra<input type="text" id="pHrs" inputmode="decimal" value="${esc(hrs)}"></label>
-      <p class="st-note" style="grid-column:1/-1;margin:0">Csak ezen az eszközön van elmentve, más nem látja. Pótlék alapból 50% (Mt. 143. §; pihenőnapon 100%). Bruttó összeg.</p>
-    </div>
-    <div class="res">
-      <div><span>${esc(MONTHS[Number(ym.slice(5, 7)) - 1])} · ${fmtDur(ms.over)}</span><b id="pMonth">${ftOr(ms.over)}</b></div>
-      <div><span>${ym.slice(0, 4)} összesen · ${fmtDur(ys.over)}</span><b id="pYear">${ftOr(ys.over)}</b></div>
-      <div class="calc"><span id="pHrsL">${esc(hrs)} óra túlóra</span><b id="pCalc">${ftOr(hrsOf(hrs) * 3600000)}</b></div>
-    </div></section>`;
+    <div class="pay-main"><small>Ha hó végén pénzben kéred – ${esc(mon)}</small>
+      <div class="pay-big">${wage() ? `+${fmtFt(otPay(ms.over, wage(), pct()))}` : '—'}</div>
+      <div class="pay-sub"><b>${hTxt(ms.over)}</b> túlóra pluszban${wage() ? ` · ${fmtFt(wage())}/óra + ${pct()}% pótlék, bruttó` : ''}</div></div>
+    <div class="pay-side"><small>${ym.slice(0, 4)} összesen</small><div class="pay-mid">${wage() ? `+${fmtFt(otPay(ys.over, wage(), pct()))}` : '—'}</div><div class="pay-sub">${hTxt(ys.over)}</div></div>
+    ${wage() ? '' : `<p class="pay-hint">Add meg egyszer az órabéred a fejléc <span class="ms" aria-hidden="true">payments</span> gombjánál – utána magától számol, minden eszközön.</p>`}
+  </section>`;
 }
-function wirePay(ms, ys) {
-  const box = $('#stPay'); if (!box) return;
-  box.addEventListener('input', (e) => {
-    const t = e.target;
-    if (t.id === 'pWage') { const v = Math.max(0, Math.round(Number(t.value) || 0)); if (v) store.set(WAGE_KEY, String(v)); else store.del(WAGE_KEY); }
-    if (t.id === 'pPct') store.set(PCT_KEY, t.value);
-    if (t.id === 'pHrs') store.set(CALC_KEY, t.value);
-    const h = hrsOf($('#pHrs').value);
-    $('#pMonth').textContent = ftOr(ms.over); $('#pYear').textContent = ftOr(ys.over);
-    $('#pHrsL').textContent = `${String(h).replace('.', ',')} óra túlóra`; $('#pCalc').textContent = ftOr(h * 3600000);
-    $$('[data-ft]').forEach((x) => { x.textContent = ftOr(Number(x.dataset.ft)); });
-  });
+
+// Fejléc pénz-gomb: lenyíló számoló (mint a nagyító). Mutatja a hónap és az év túlóráját forintban,
+// itt állítod az órabért / pótlékot, és van egy „ha ennyi óra” számoló.
+async function penzRender() {
+  const box = $('#penzBody'); if (!box) return;
+  box.innerHTML = '<p class="muted">Számolom…</p>';
+  let S;
+  try { [S] = await Promise.all([loadStat(), loadOtCfg()]); } catch (e) { box.innerHTML = `<p class="err">${esc(e instanceof AccessError ? 'Hibás kód' : e.message)}</p>`; return; }
+  const t = today(), ym = t.slice(0, 7);
+  const ms = sumDays(S.rows.filter((r) => r.date.startsWith(ym))), ys = sumDays(S.rows.filter((r) => r.date.startsWith(t.slice(0, 4))));
+  const hrs = store.get(CALC_KEY) || '5';
+  box.innerHTML = `
+    <div class="pz-res">
+      <div class="pz-big"><small>Ha hó végén pénzben kéred – ${esc(MONTHS[Number(ym.slice(5, 7)) - 1])}</small><b id="pzMonth">${ftOr(ms.over) === '—' ? '—' : `+${ftOr(ms.over)}`}</b><span>${hTxt(ms.over)} túlóra pluszban</span></div>
+      <div class="pz-big sm"><small>${t.slice(0, 4)} összesen</small><b id="pzYear">${ftOr(ys.over) === '—' ? '—' : `+${ftOr(ys.over)}`}</b><span>${hTxt(ys.over)}</span></div>
+    </div>
+    <div class="pz-in">
+      <label>Órabér (bruttó, Ft)<input type="number" id="pzWage" min="0" step="10" inputmode="numeric" value="${wage() || ''}" placeholder="órabér"></label>
+      <label>Pótlék (%)<input type="number" id="pzPct" min="0" max="200" step="5" inputmode="numeric" value="${pct()}"></label>
+      <label>Ha ennyi óra<input type="text" id="pzHrs" inputmode="decimal" value="${esc(hrs)}"></label>
+      <div class="pz-calc"><span id="pzHrsL">${esc(hrs)} óra</span><b id="pzCalc">${ftOr(hrsOf(hrs) * 3600000) === '—' ? '—' : `+${ftOr(hrsOf(hrs) * 3600000)}`}</b></div>
+    </div>
+    <p class="st-note" style="margin:6px 0 0">Magától számol a mért (és kézzel javított) túlórából. Az órabér a szerveren van, csak a te kódoddal látszik. Pótlék alapból 50% (Mt. 143. §; pihenőnapon 100%). Bruttó. <a href="#/tulora">Túlóra részletesen →</a></p>`;
+  const plus = (v) => (v === '—' ? '—' : `+${v}`);
+  const upd = () => {
+    const h = hrsOf($('#pzHrs').value);
+    $('#pzMonth').textContent = plus(ftOr(ms.over)); $('#pzYear').textContent = plus(ftOr(ys.over));
+    $('#pzHrsL').textContent = `${String(h).replace('.', ',')} óra`; $('#pzCalc').textContent = plus(ftOr(h * 3600000));
+  };
+  let tmr;
+  box.oninput = (e) => {
+    const id = e.target.id;
+    if (id === 'pzHrs') { store.set(CALC_KEY, e.target.value); upd(); return; }
+    if (id !== 'pzWage' && id !== 'pzPct') return;
+    const w = Math.max(0, Math.round(Number($('#pzWage').value) || 0)), p = $('#pzPct').value === '' ? OT_PREMIUM_PCT : Number($('#pzPct').value) || 0;
+    otCfg = { ...(otCfg || {}), wage: w, pct: p }; upd();
+    clearTimeout(tmr);
+    tmr = setTimeout(async () => {
+      try { otCfg = await call(() => api.otCfgSet(getCode(), w, p)); toast('Órabér elmentve.'); if (/^#\/tulora/.test(location.hash)) route(); }
+      catch (er) { if (!(er instanceof AccessError)) toast(er.message, true); }
+    }, 700);
+  };
+}
+function penzOpen(open) {
+  const box = $('#penz'), btn = $('#penzBtn'); if (!box) return;
+  box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.classList.toggle('on', open);
+  if (open) { srchOpen(false); penzRender(); }
 }
 // Túlóra kézi javítása (2026. dec. 3., Alex): ha a mért nem stimmel, naponta + / − perc. A szerveren van, minden eszközön látszik.
 const adjTxt = (min) => `${min > 0 ? '+' : '−'}${fmtDur(Math.abs(min) * 60000)}`;

@@ -190,3 +190,16 @@ test('túlóra kézi javítása: napi előjeles perc, 0 = törlés, olvasó csak
   await rejects(c({ action: 'ot_adj_set', date: '2026-11-03', min: 2000 }), 400);
   await rejects(c({ action: 'ot_adj_set', date: '2026-11-03', min: 10 }, VIEW), 403);
 });
+
+test('túlóra beállítás (órabér, pótlék): csak Alex kódjával, olvasó nem látja', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code = CODE) => handle(JSON.stringify({ code, ...o }), { ...ctx(s), viewerCode: VIEW });
+  assert.equal(await c({ action: 'ot_cfg_get' }), null);
+  const r = await c({ action: 'ot_cfg_set', wage: '3000', pct: 50 });
+  assert.equal(r.wage, 3000); assert.equal(r.pct, 50);
+  assert.equal((await c({ action: 'ot_cfg_get' })).wage, 3000);
+  await rejects(c({ action: 'ot_cfg_get' }, VIEW), 403);
+  await rejects(c({ action: 'ot_cfg_set', wage: 1 }, VIEW), 403);
+  await rejects(c({ action: 'ot_cfg_set', wage: -5 }), 400);
+  await rejects(c({ action: 'ot_cfg_set', wage: 3000, pct: 500 }), 400);
+});
