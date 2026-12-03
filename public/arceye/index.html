@@ -7,7 +7,7 @@
 <!-- BREMAT Központ: ARC-EYE edző (önálló oldal, /arceye/). Az előrehaladás a böngészőben marad (localStorage aeT_*), a Központ kezdőlapja is ebből olvas. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Saira:wght@500;700&family=Inter:wght@400;600&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday learning that plays like a game, technical underneath
    IDEA the ARC-EYE control screen itself: dark graph panel, red bar, three status lamps
@@ -275,9 +275,75 @@ input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;cursor
 .cq .btn.pri:disabled{opacity:1}
 @media(max-width:600px){.sheet dl{grid-template-columns:minmax(0,1fr)}.sheet dd{margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ================================================================
+   SZÍNES ÜVEG (2026. december 2., Alex kérése) – a Központ kinézete itt is:
+   világos alap (sötét háttér nem kell), színes úszó foltok, áttetsző üveg,
+   nagy lekerekítés, lila árnyék, „pop” beúszás. A szenzor-képernyő (.ae)
+   és a grafikonok (.fig) sötétek maradnak, mert a valódi gépen is azok.
+   Csak kinézet: az elrendezés és a működés marad.
+   ================================================================ */
+:root{color-scheme:light;--bg:#eef0f7;--pan:rgba(255,255,255,.55);--pan2:rgba(40,30,90,.07);--line:rgba(40,30,90,.12);--ink:#16142a;--mut:#5d5a78;--red:#e0244a;--grn:#1e9a4e;--amb:#c27c00;
+  --glass-line:rgba(255,255,255,.9);--shadow:0 22px 60px rgba(60,40,140,.13),0 2px 8px rgba(60,40,140,.05);--ease:cubic-bezier(.22,.8,.24,1);--pop:cubic-bezier(.34,1.56,.64,1)}
+body{background:var(--bg);color:var(--ink);font-family:Manrope,Inter,system-ui,sans-serif}
+h1,h2,h3,.lv,.qq,.bxn,.mc .n,.shh{font-family:Sora,Saira,Inter,sans-serif}
+.su-aura{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;filter:blur(50px) saturate(1.5)}
+.su-aura i{position:absolute;border-radius:50%;opacity:.8;animation:su-drift 22s var(--ease) infinite alternate,su-morph 14s var(--ease) infinite alternate}
+.su-aura i:nth-child(1){width:46vmax;height:46vmax;left:8%;top:4%;background:radial-gradient(circle,#ffc2d4,transparent 62%)}
+.su-aura i:nth-child(2){width:52vmax;height:52vmax;right:2%;top:12%;background:radial-gradient(circle,#b8e6ff,transparent 62%);animation-delay:-8s}
+.su-aura i:nth-child(3){width:40vmax;height:40vmax;left:30%;bottom:0;background:radial-gradient(circle,#d6c4ff,transparent 62%);animation-delay:-14s}
+.su-aura i:nth-child(4){width:30vmax;height:30vmax;right:24%;bottom:10%;background:radial-gradient(circle,#ffe0a3,transparent 62%);animation-delay:-4s}
+@keyframes su-drift{to{transform:translate(6vmax,-4vmax) scale(1.12)}}
+@keyframes su-morph{0%,100%{border-radius:50%}33%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%}66%{border-radius:61% 39% 36% 64%/58% 63% 37% 42%}}
+@keyframes su-pop{from{opacity:0;transform:scale(.96);filter:blur(6px)}}
+/* Fejléc: lebegő üveg sáv */
+header{background:transparent;border:0;padding-top:12px}
+header>.wrap{background:rgba(255,255,255,.62);border:1px solid var(--glass-line);border-radius:24px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  max-width:calc(1180px - 2*max(16px,4vw));margin-inline:max(16px,4vw);margin-inline:auto;width:calc(100% - 2*max(16px,4vw));padding-inline:16px;animation:su-pop .8s var(--pop) both}
+.brand{font:400 24px 'Archivo Black','Arial Black',sans-serif;letter-spacing:.01em;display:flex;align-items:center}
+.brand b{color:var(--red)}
+.home{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-family:Manrope,Inter,sans-serif;transition:transform .3s var(--pop),background .3s}
+.home:hover{background:#fff;transform:translateY(-1px)}
+.bar{background:rgba(40,30,90,.08)}
+.bar i{background:linear-gradient(90deg,var(--red),#ff9a3d);border-radius:4px}
+nav a{border-radius:14px;transition:background .25s,color .25s}
+nav a:hover{background:rgba(40,30,90,.06);color:var(--ink)}
+nav a.on{background:linear-gradient(145deg,color-mix(in srgb,var(--red) 80%,#fff),var(--red));box-shadow:0 8px 20px color-mix(in srgb,var(--red) 35%,transparent)}
+/* Felületek: áttetsző üveg */
+.mc,.why,.pane,.lamp,.cr,.bx,.hk,.hint,.cap{background:linear-gradient(145deg,color-mix(in srgb,var(--red) 6%,rgba(255,255,255,.62)),rgba(255,255,255,.5) 60%);border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+.mc,.pane,.why,.hk{border-radius:26px}
+.lamp,.cr,.bx,.hint,.cap{border-radius:18px}
+.mc{transition:transform .35s var(--ease),box-shadow .35s;animation:su-pop .8s var(--pop) both}
+.mc:not([disabled]):hover{transform:translateY(-3px);border-color:var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 28px 70px rgba(60,40,140,.18)}
+.mc[disabled]{opacity:.5}
+.hint{border-color:color-mix(in srgb,var(--amb) 55%,transparent)}
+.win{border-color:color-mix(in srgb,var(--grn) 55%,transparent)}
+main>section>*{animation:su-pop .8s var(--pop) both}
+/* Gombok, mezők */
+.btn{background:rgba(255,255,255,.62);border-color:var(--line);border-radius:14px;color:var(--ink);transition:transform .3s var(--pop),background .3s,box-shadow .3s}
+.btn:hover{background:rgba(255,255,255,.92);border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
+.btn.pri{background:linear-gradient(145deg,color-mix(in srgb,var(--red) 80%,#fff),var(--red));border-color:transparent;color:#fff;box-shadow:0 8px 22px color-mix(in srgb,var(--red) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn.pri:hover{transform:translateY(-1px)}
+.opt.good,.opt.good:disabled{background:color-mix(in srgb,var(--grn) 14%,#fff);border-color:var(--grn);color:#0f5a2e}
+.opt.bad,.opt.bad:disabled{background:color-mix(in srgb,var(--red) 10%,#fff);border-color:var(--red);color:#8f1027}
+.ln{background:rgba(255,255,255,.7);border-radius:12px}
+.ln:hover{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.ln.no{background:color-mix(in srgb,var(--red) 9%,#fff)}
+.hkbar input,.aectl select{background:rgba(255,255,255,.8);border-radius:14px}
+.why a{color:#b0122f}
+.cap.y{color:#137638}.cap.n{color:#b0122f}.cap.a{color:#8a5600}
+.dot{box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 12px currentColor}
+.sheet{border-radius:18px;box-shadow:var(--shadow)}
+.fig{border-color:transparent;border-radius:20px 20px 0 0;box-shadow:var(--shadow)}
+.rb{background:linear-gradient(90deg,var(--red),#ff6a3d);border-radius:0 0 20px 20px}
+.ae{border-radius:18px;box-shadow:0 24px 60px rgba(60,40,140,.22)}
+.toast{background:var(--grn);color:#fff}
+@media(prefers-reduced-motion:reduce){.su-aura i,header>.wrap,.mc,main>section>*{animation:none}}
+/* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
 </head>
 <body>
+<div class="su-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header><div class="wrap">
 <div class="top"><div class="brand"><a class="home" href="/" aria-label="Vissza a Központba">‹ Központ</a>ARC<b>|</b>EYE edző</div>
 <div class="xp"><div><div class="lv" id="lvl">Tanonc</div><div class="xpt" id="xpn">0 XP</div></div><div class="bar"><i id="xpb"></i></div></div></div>
