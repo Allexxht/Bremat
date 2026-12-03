@@ -651,6 +651,8 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   idősáv, szakasz-tábla ceruzával és törléssel), `#/gyartas/most` (QR a robotnál → a futó gyártás), `#/gyartas/stat`
   (Hónap / Év: darab, robotnál, átlag/db, javítás %, MEO elsőre jó %, termékenként). A gomb helyben azonnal vált
   (`gyOp` a böngészőben), a küldés a háttérben. Menü + dokk + kereső: „Gyártás”.
+- Kezdőlap widget „Gyártás” (`loadGyIsland`, Widgetek alatt ki-be kapcsolható): mi megy most (szakasz, mióta, eddig),
+  Vár / Folyamatban / MEO-nál, e havi lezárt + darab; jelvény = MEO-nál lévők. (Alex, dec. 3.: „nem látom a főoldalon”.)
 - Teendőim (`GyPump`, a `Tick`-ből): percenként `gy_pc ping`, ha 2 percen belül nyúlt a géphez (nem `DayOff`). A „Hol
   voltál?” kártyán (`ShowWhere`, ≥ 5 p gép nélkül) futó gyártásnál elöl „Gyártás · Előkészület / Hegesztés / Utómunka /
   Javítás”; a választás `gy_pc away`, más gomb = `off`. Windows nélkül itt nem tesztelhető.
