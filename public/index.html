@@ -162,6 +162,40 @@ main {
 .skeleton { height: 14px; border-radius: 7px; background: var(--hover); animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes shimmer { 50% { opacity: .45; } }
 
+/* ---------- Aloldalak „Színes üveg” (html.sg-on, 2026. dec. 2.): Robot programok, Ötletek, Projektek, Beállítások ----------
+   A kezdőlap színei, háttérfoltjai (.sg-aura), lebegő fejléc BREMAT logóval, nagyobb lekerekítés, „pop” beúszás.
+   Csak kinézet: az elrendezés és a működés marad. */
+:root.sg-on:not([data-theme="dark"]) {
+  --bg: #eef0f7; --glass: rgba(255, 255, 255, .5); --glass-strong: rgba(255, 255, 255, .84); --glass-line: rgba(255, 255, 255, .9);
+  --line: rgba(40, 30, 90, .1); --text: #16142a; --muted: #5d5a78; --accent: #7b3fe4; --hover: rgba(40, 30, 90, .06); --active: rgba(40, 30, 90, .14);
+  --naplo: #0a9bb0; --valk: #e0244a; --pt: #3366ff; --ae: #ff6a3d; --idea: #e39400; --proj: #8a4dff;
+  --shadow: 0 22px 60px rgba(60, 40, 140, .14), 0 2px 8px rgba(60, 40, 140, .05);
+}
+:root.sg-on:not([data-theme="dark"]) #silk { display: none; }
+.sg-aura { display: none; }
+:root.sg-on .sg-aura { display: block; }
+.sg-on .topbar { border-radius: 22px; animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
+.sg-on .title a { font: 400 21px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; }
+.sg-on .title span { color: var(--accent); font-weight: 400; }
+.sg-on .card, .sg-on .pcard { border-radius: 30px; animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.sg-on .greet { animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes sgPop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
+.ms.lc { font-size: 1.2em; vertical-align: -.22em; }
+.icon-btn .ms.lc { font-size: 24px; vertical-align: 0; }
+.nav a .ms.lc { font-size: 22px; color: var(--muted); transition: color .25s, font-variation-settings .45s var(--ease); }
+.nav a:hover .ms.lc, .nav a[aria-current="page"] .ms.lc { color: var(--accent); }
+.pcard .ico .ms.lc { font-size: 22px; }
+.search-wrap .ms.lc { position: absolute; left: 13px; top: 13px; font-size: 22px; color: var(--muted); vertical-align: 0; z-index: 1; }
+.btn .ms.lc, .tm-go button .ms.lc, .rp-ptdel .ms.lc, .pte-ok .ms.lc, .rp-acch .i .ms.lc, .rp-panel .x .ms.lc { font-size: 20px; }
+.idea-row .tick .ms.lc { font-size: 20px; opacity: 0; font-variation-settings: 'FILL' 0, 'wght' 700, 'opsz' 24; vertical-align: 0; }
+.idea-row.kesz .tick .ms.lc { opacity: 1; }
+.idea-row .acts button .ms.lc, .rp-psg button .ms.lc, .tm-tabs a .ms.lc, .tm-log button .ms.lc, .pt-del .ms.lc { font-size: 17px; }
+.rp-prod.ps-auto .ps .ms.lc, .n-tm .ms.lc { font-size: 15px; }
+.rp-pn > .ms.lc { font-size: 20px; flex: none; margin-top: 1px; color: var(--st-tweak); }
+.nav a:hover .ms, a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+@media (max-width: 480px) { .sg-on .title a { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .sg-on .topbar, .sg-on .card, .sg-on .pcard, .sg-on .greet { animation: none; } }
+
 /* ---------- Kezdőlap „Színes üveg”: kereső, óra + műszak, színezett widgetek, dokk, Widgetek panel ---------- */
 /* A kezdőlapon (html.hw-on) a makett színei és háttere: a selyemszalag-canvas és a felső sáv nem kell
    (a canvas a homályos üveg mögött minden képkockán újrarajzolna – ettől akadt a dokk). */
@@ -871,6 +905,7 @@ main {
 </head>
 <body>
 <canvas id="silk" aria-hidden="true"></canvas>
+<div class="hw-aura sg-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ – mintaadatok</div>
 
 <header class="topbar glass">
@@ -925,7 +960,23 @@ const HELYI_URL = 'http://localhost:47801/';
   }
 }
 const helyiOn = () => store.get('kozpont-helyi') === '1';
-const icons = () => { if (window.lucide) lucide.createIcons(); };
+// Ikonok: a Lucide-jelölésű (<i data-lucide>) ikonok Material Symbols Rounded-ra cserélődnek (Színes üveg,
+// 2026. dec. 2.), ahol van megfelelőjük; a többit a Lucide rajzolja, mint eddig.
+const LMSYM = { 'arrow-left': 'arrow_back', 'arrow-up-right': 'arrow_outward', 'chart-column': 'bar_chart', check: 'check', 'chevron-right': 'chevron_right', 'circle-x': 'cancel',
+  cog: 'settings_suggest', copy: 'content_copy', flag: 'flag', 'flask-conical': 'science', house: 'home', list: 'list', lock: 'lock', 'log-in': 'login', 'log-out': 'logout', menu: 'menu',
+  'message-square-text': 'chat', 'monitor-play': 'smart_display', moon: 'dark_mode', pause: 'pause', pencil: 'edit', 'pencil-line': 'edit_note', play: 'play_arrow', plus: 'add',
+  printer: 'print', 'scan-line': 'center_focus_strong', search: 'search', 'send-horizontal': 'send', settings: 'settings', timer: 'timer', 'trash-2': 'delete', 'undo-2': 'undo',
+  wrench: 'build', x: 'close', box: 'package_2', circle: 'circle', 'circle-check-big': 'check_circle', page: 'description', cylinder: 'adjust', puzzle: 'extension', flame: 'local_fire_department',
+  folder: 'folder', 'file-text': 'description' };
+const icons = () => {
+  document.querySelectorAll('i[data-lucide]').forEach((i) => {
+    const n = LMSYM[i.dataset.lucide]; if (!n) return;
+    const sp = document.createElement('span'); sp.className = `ms lc ${i.className}`.trim(); sp.setAttribute('aria-hidden', 'true'); sp.textContent = n;
+    const w = parseFloat(i.style.width); if (w) sp.style.fontSize = `${Math.round(w * 1.15)}px`;
+    i.replaceWith(sp);
+  });
+  if (window.lucide) lucide.createIcons();
+};
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
 
 // Téma: alapból világos; a Beállításokban sötétre váltható (eszközönként megjegyzi)
@@ -1272,13 +1323,13 @@ const HW_DEF = [
 const hwVis = (() => { const v = Object.fromEntries(HW_DEF.map(([k]) => [k, k !== 'intro'])); try { Object.assign(v, JSON.parse(store.get('kozpont-widgetek') || '{}')); } catch { /* alap */ } return v; })();
 const hwSave = () => store.set('kozpont-widgetek', JSON.stringify(hwVis));
 
-/* Műszak: 7:00–15:00, szünetek 8:00–8:15, 10:15–10:30, 12:00–12:30 (ugyanaz, mint a Teendőimben). */
-const SHIFT = { from: 420, to: 900, breaks: [[480, 495], [615, 630], [720, 750]] };
+/* Műszak: 6:00–15:00 (utána túlóra), szünetek 8:00–8:15, 10:15–10:30, 12:00–12:30 (ugyanaz, mint a Teendőimben). */
+const SHIFT = { from: 360, to: 900, breaks: [[480, 495], [615, 630], [720, 750]] };
 function shiftState() {
   const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
   const left = SHIFT.to - n, pct = Math.min(1, Math.max(0, (n - SHIFT.from) / (SHIFT.to - SHIFT.from)));
   if (n < SHIFT.from) return { pct: 0, big: `${SHIFT.from / 60}:00`, label: 'A műszak kezdete', sub: `még ${fmtMin(SHIFT.from - n)}` };
-  if (n >= SHIFT.to) return { pct: 1, big: 'Vége', label: 'A műszak véget ért', sub: 'Szép estét!' };
+  if (n >= SHIFT.to) return { pct: 1, big: 'Vége', label: 'A műszak véget ért', sub: '15 után túlóra · Szép estét!' };
   const br = SHIFT.breaks.find(([a, b]) => n >= a && n < b), nx = SHIFT.breaks.find(([a]) => n < a);
   const sub = br ? `Szünet ${hm(br[1])}-ig` : nx ? `Következő szünet ${hm(nx[0])} (${nx[1] - nx[0]} perc)` : `Vége ${hm(SHIFT.to)}-kor`;
   return { pct, big: fmtMin(left), label: 'Hátra a műszakból', sub };
@@ -2572,12 +2623,14 @@ function renderSettings() {
 const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats };
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
 function route() {
-  document.documentElement.classList.remove('hw-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
+  document.documentElement.classList.remove('hw-on', 'sg-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
   if (OLD.test(location.hash)) return location.replace('/valk/' + location.search + location.hash);
   if (!DEMO && !kmCode()) return renderGate();
   $('#menuBtn').hidden = false;
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : '#/';
+  // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
+  if (key !== '#/') { document.documentElement.classList.add('sg-on'); silk.pause(document.documentElement.dataset.theme !== 'dark'); }
   $$('.nav a[data-view]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.view === key));
   $$('.nav a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
   clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0);

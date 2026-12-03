@@ -331,6 +331,19 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   beúszás (`#app > *`). A saját szín marad: Valk = fehér-fekete-piros, napló = kékeszöld.
   A rögzített fejléc és a Beküldés-sáv majdnem tömör (`.97`), hogy a szöveg ne lássék át.
   A működéshez nem nyúl – kinézet-változásnál ezt a blokkot szerkeszd.
+- **2026. december 2. (Alex kérése): „Színes üveg”** – a Központ kezdőlapjának kinézete a
+  Munkanaplón, a Valk heti lapon és a helyi Valk fájlokon (`helyi/web/index.html`) is. Mindhárom
+  `<style>` végén egy **„SZÍNES ÜVEG”** blokk (felülírja az ÜVEG RÉTEG-et): négy színes, úszó-alakváltó
+  folt (`.backdrop`, 4 `<i>`), áttetszőbb üveg, nagy lekerekítés, lila árnyék, lebegő fejléc kerek
+  ikon-gombbal, „pop” beúszás, forgó fénykeret a kártyákon (`::after`, `--su-ang`). Ikonok: Material
+  Symbols Rounded (`<span class="ms">név</span>`). A helyi oldalon az `ic()` adja; a `data-i` a régi
+  Lucide-név, és ha a betűkészlet nem tölt be (nincs net), visszavált a helyi Lucide-ra. Az elrendezés nem változott.
+- **Központ aloldalai** (Robot programok, Ötletek, Projektek, Beállítások; 2026. dec. 2.): `html.sg-on` (a `route()` teszi
+  rá, ha nem a kezdőlap) – a kezdőlap színei, `.sg-aura` háttérfoltok, selyem-canvas áll, BREMAT logó a fejlécben.
+  Az `icons()` a `<i data-lucide>` ikonokat `LMSYM` szerint Material Symbols-ra cseréli (`.ms.lc`); ami nincs benne, Lucide marad.
+- **ARC-EYE edző és „Megnyitás DTPS-ben” ablak** (2026. dec. 2.): szintén világos Színes üveg (`public/arceye/index.html`
+  `<style>` végén „SZÍNES ÜVEG” blokk + `.su-aura`; `helyi/web/dtps.html` `.aura` + üvegkártya). Az ARC-EYE szenzor-képernyője
+  (`.ae`) és grafikonjai (`.fig`) szándékosan sötétek maradnak, mert a valódi gépen is azok.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
@@ -446,6 +459,35 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   fenti szabály szerint; a megváltozott napokat a Teendőim újraküldi a naplóba (21 nap).
 - Szerver: `TIME_KINDS` + `idle`. Napló oldal: az `idle` se munka, se szünet; a fejlécben „megállt: X”,
   a sávon narancs csíkos, a listában „megállt az időmérés (nem voltál a gépnél)”.
+
+## Automatikus napló (2026. december 2., Alex kérése)
+- Gond: csak a futó óra számított munkának (kedd: 2 ó 51 p, valójában 06:07–16:48), és macerás minden előtt
+  órát indítani. Alex elvetette a „jelenlét = munka” számolást; azt kérte, figyelje, mit csinál.
+- Teendőim (`AutoPump`, 5 mp-enként, ha a `set.auto` be van kapcsolva – alapból igen, menü: Munkanapló →
+  „Automatikus napló”): ha **nem fut óra**, az elöl lévő ablakból `auto` szakasz lesz (`AutoLabel`): DTPS →
+  „Robot programozás · program”, Excel/Word/PowerPoint/PDF → fájlnév, Outlook, Teams, Fájlkezelő → mappa,
+  böngésző → oldal címe (e-mail címek kivágva), más program → a leírása. Váltás csak 1 perc után (`cand`),
+  az utolsó szakasz 5 percen belül folytatódik. Vége = utolsó egér/billentyű; 30 mp-enként ment (`AutoMark`).
+- Gép nélkül (≥ 5 perc, ugyanazon a napon): `away` „Gép nélkül” (munka), szünetidőben `break`; visszatéréskor
+  a kártyán „Hol voltál?” gombok (`ShowWhere`): Robotnál · utolsó DTPS program / Műhely / Megbeszélés / Szünet /
+  Nem dolgoztam (`idle`). A megállt-óra kártyán (`ShowAway`) is ott vannak (választás = az óra megy tovább), és
+  automatikus naplóval a „Folytatás” / „Maradjon megállítva” is „Gép nélkül”-t ír `idle` helyett.
+- Robot teszt óra nélkül: „Robot teszt · program” (`away`) a teszt kezdetétől.
+- A „ma” összegbe az `auto` és `away` is beleszámít.
+- Kijelzés (2026-12-02, 2. kör, Alex: „nem írja, mit csinálok”): a nap csíkja alatt „Magától mérem: … · idő”
+  (`AutoShow`), összecsukva a fülön a program neve; menü → Munkanapló alatt állapotsor (`AutoInfo`, hibát is mutat).
+- Két monitor: mindig az **előtérben lévő** ablak számít (amibe utoljára kattintott / gépelt), nem ami látszik.
+- Szerver: `TIME_KINDS` + `auto`, `away`; `MAX_SEGMENTS` 800. Napló: mindkettő munka; az `auto` halványabb,
+  az `away` vonalkázott; az összesítés az `auto`-t programonként csoportosítja (`tlGroup`); fejlécben „ebből
+  magától / gép nélkül”. Demó: a múlt heti kedd.
+
+## Műszak vége mára, munkaidő 6–15 (2026. december 2., Alex kérése)
+- Munkaidő **6:00–15:00**, ami 15 után munka, az **túlóra**. Teendőim: a nap csíkja 6-tól, `TodayOver`, a csík alatt
+  „túlóra: X”. Napló: a sáv 6-tól, szaggatott vonal 15:00-nál, fejlécben „túlóra” (`SHIFT_END`, `tlStats().over`).
+  Központ: `SHIFT.from` = 360.
+- „⏹ Műszak vége mára” gomb a tevékenység-gombok sorában (és a menüben): leállítja az órákat, és aznap semmit nem
+  figyel (`DayOff`: `AutoPump`, tétlenség/`AutoPause`, `DtpsTimePump`, elfelejtett-teszt kérdés). `set.endDay` = mai
+  nap; másnap magától újra figyel, aznap a gombbal visszavonható. Kézzel indított óra ilyenkor is megy.
 
 ## Szakaszok egy teendőn belül (2026. november 25., Alex kérése)
 - Cél: egy teendőn (pl. „Robot hegesztés”) belül szakaszok saját idővel (Előkészület 5 p, Hegesztés 1 ó …),

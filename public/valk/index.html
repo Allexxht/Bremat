@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eef0f3">
+<meta name="theme-color" content="#eef0f7">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Valk robot – heti karbantartás</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block">
 <style>
 /* ================================================================
    Színek – minden szín token. Sötét, ipari: fekete + Valk-piros (a Munkanapló kékeszöld, hogy ne keveredjen).
@@ -525,18 +525,153 @@ details.howto[open] > summary { margin-bottom: 8px; }
   .item .todo { font-size: 18px; }
 }
 @media print { .drawer { display: none !important; } }
+/* ================================================================
+   SZÍNES ÜVEG (2026. december 2., Alex kérése) – a Központ kezdőlapjának
+   kinézete: színes, úszó-alakváltó háttérfoltok, áttetsző üveg, nagy
+   lekerekítés, lila árnyék, Material Symbols ikonok (egér alatt kitöltődnek),
+   „pop” beúszás, forgó fénykeret. A korábbi ÜVEG RÉTEG után jön, ezért felülírja.
+   Az elrendezéshez és a működéshez nem nyúl. Az oldal saját színe: --hot.
+   ================================================================ */
+:root {
+  --bg: #eef0f7;
+  --panel: rgba(255, 255, 255, .5);
+  --panel-2: rgba(255, 255, 255, .86);
+  --line: rgba(40, 30, 90, .11);
+  --text: #16142a;
+  --muted: #5d5a78;
+  --radius: 18px;
+  --shadow: 0 22px 60px rgba(60, 40, 140, .13), 0 2px 8px rgba(60, 40, 140, .05);
+  --pop: cubic-bezier(.34, 1.56, .64, 1);
+  --glass-line: rgba(255, 255, 255, .9);
+}
+body { background: var(--bg); color: var(--text); }
+
+/* Háttér: négy színes, elmosott folt (rózsa, égkék, levendula, borostyán), úsznak és alakot váltanak */
+.backdrop { position: fixed; inset: -20vmax; z-index: 0; overflow: visible; pointer-events: none; filter: blur(50px) saturate(1.5); }
+.backdrop i { position: absolute; border-radius: 50%; filter: none; opacity: .8; animation: su-drift 22s var(--ease) infinite alternate, su-morph 14s var(--ease) infinite alternate; }
+.backdrop i:nth-child(1) { width: 46vmax; height: 46vmax; left: 8%; top: 4%; right: auto; bottom: auto; background: radial-gradient(circle, #ffc2d4, transparent 62%); }
+.backdrop i:nth-child(2) { width: 52vmax; height: 52vmax; right: 2%; top: 12%; left: auto; bottom: auto; background: radial-gradient(circle, #b8e6ff, transparent 62%); animation-delay: -8s; opacity: .8; }
+.backdrop i:nth-child(3) { width: 40vmax; height: 40vmax; left: 30%; bottom: 0; top: auto; right: auto; background: radial-gradient(circle, #d6c4ff, transparent 62%); animation-delay: -14s; opacity: .8; }
+.backdrop i:nth-child(4) { width: 30vmax; height: 30vmax; right: 24%; bottom: 10%; top: auto; left: auto; background: radial-gradient(circle, #ffe0a3, transparent 62%); animation-delay: -4s; }
+@keyframes su-drift { to { transform: translate(6vmax, -4vmax) scale(1.12); } }
+@keyframes su-morph { 0%, 100% { border-radius: 50%; } 33% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; } 66% { border-radius: 61% 39% 36% 64% / 58% 63% 37% 42%; } }
+
+/* Ikonok: Material Symbols Rounded, mint a kezdőlapon */
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+  display: inline-block; width: 1em; overflow: hidden; flex: none; vertical-align: -.2em; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
+.btn:hover .ms, .ms.fill, a:hover > .ms, h2:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+h2 .ms, h1 .ms { color: var(--hot); font-size: 1.1em; margin-right: 8px; }
+h2 { display: flex; align-items: center; }
+
+/* Fejléc: lebegő üveg sáv, mint a kezdőlap kereső-sávja; logó Archivo Black */
+.top { background: transparent; border: 0; box-shadow: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.top .wrap { max-width: 948px; background: rgba(255, 255, 255, .62); border: 1px solid var(--glass-line); border-radius: 22px; box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); padding: 8px 10px 8px 12px; animation: su-pop .8s var(--pop) both; }
+.brand { flex-direction: row; align-items: center; gap: 12px; }
+.brand .bi { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 82%, #fff), var(--hot)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hot) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5);
+  transition: transform .35s var(--pop); }
+.brand .bi .ms { font-size: 25px; vertical-align: 0; }
+.brand:hover .bi { transform: scale(1.08) rotate(-4deg); }
+.brand:hover .bi .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+.brand .bt { display: flex; flex-direction: column; line-height: 1.15; }
+.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; text-transform: none; }
+.brand b span { color: var(--hot); }
+.brand small { margin-top: 2px; }
+
+/* Felületek: áttetszőbb üveg, az oldal színével árnyalva */
+.panel, .card, .entry, .table-wrap, .howto, .col, .tl, .item {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 9%, rgba(255, 255, 255, .62)), rgba(255, 255, 255, .5) 60%);
+  border: 1px solid var(--glass-line); border-radius: 26px;
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--shadow);
+}
+.table-wrap { border-radius: 22px; }
+dialog { background: rgba(255, 255, 255, .9); border: 1px solid var(--glass-line); border-radius: 28px; box-shadow: 0 30px 80px rgba(60, 40, 140, .25);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+dialog::backdrop { background: rgba(30, 24, 60, .22); }
+dialog[open] { animation: su-pop .55s var(--pop); }
+
+/* Kártyák: egér alatt felemelkednek, forgó fénykeret (mint a kezdőlap widgetjei) */
+.card, .entry { position: relative; transition: transform .35s var(--ease), box-shadow .35s, border-color .25s; }
+.card:hover, .entry:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 28px 70px rgba(60, 40, 140, .18), 0 2px 8px rgba(60, 40, 140, .06); }
+.card::after, .entry::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: conic-gradient(from var(--su-ang, 0deg), transparent 0 60%, var(--hot) 75%, #fff 80%, var(--hot) 85%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card:hover::after, .entry:hover::after { opacity: 1; animation: su-spin 2.4s linear infinite; }
+@property --su-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes su-spin { to { --su-ang: 360deg; } }
+
+/* Gombok: üveg; a fő gomb színátmenetes, színes fénnyel (mint a dokk gombjai) */
+.btn { border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .62); color: var(--text);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform .3s var(--pop), background .3s var(--ease), border-color .25s, box-shadow .3s; }
+.btn:hover { background: rgba(255, 255, 255, .9); border-color: color-mix(in srgb, var(--hot) 35%, var(--line)); transform: translateY(-1px); }
+.btn:active { transform: scale(.96); }
+.btn.ghost { background: rgba(255, 255, 255, .45); }
+.btn.primary, .btn.naplo, .btn.valk { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); border-color: transparent; color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--hot) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.btn.primary:hover { filter: brightness(1.05); transform: translateY(-2px) scale(1.02); box-shadow: 0 12px 28px color-mix(in srgb, var(--hot) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.btn.danger { background: rgba(255, 255, 255, .62); }
+.btn.danger.fill { background: linear-gradient(145deg, color-mix(in srgb, var(--bad) 80%, #fff), var(--bad)); color: #fff; border-color: transparent; }
+.btn .ms { font-size: 20px; }
+.btn.sm .ms { font-size: 18px; }
+
+/* Mezők */
+input[type=text], input[type=date], input[type=number], input[type=search], input[type=password], select, textarea {
+  background: rgba(255, 255, 255, .78); border: 1px solid var(--line); border-radius: 14px; }
+input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 16%, transparent); background: #fff; }
+
+/* Megjelenés: „pop” + elmosódásból élesedés, egymás után (mint a kezdőlap) */
+#app > * { animation: su-pop .8s var(--pop) both; }
+#app > *:nth-child(2) { animation-delay: .07s; } #app > *:nth-child(3) { animation-delay: .14s; }
+#app > *:nth-child(4) { animation-delay: .21s; } #app > *:nth-child(5) { animation-delay: .28s; }
+#app > *:nth-child(n+6) { animation-delay: .35s; }
+@keyframes su-pop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
+
+.tag, .badge { border-radius: 999px; }
+td.del, tr.missing td.del, tr.idle td.del { background: rgba(255, 255, 255, .55); }
+th { background: color-mix(in srgb, var(--hot) 5%, rgba(255, 255, 255, .4)); }
+.submitbar { background: rgba(255, 255, 255, .72); border-top: 1px solid var(--glass-line); box-shadow: 0 -12px 40px rgba(60, 40, 140, .12); }
+.drawer { background: rgba(255, 255, 255, .9); border: 1px solid var(--glass-line); border-radius: 28px; box-shadow: 0 30px 80px rgba(60, 40, 140, .25); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); animation: su-pop .55s var(--pop); }
+@media (max-width: 760px) { .drawer { border-radius: 0; border: 0; box-shadow: none; background: #f3f2f9; -webkit-backdrop-filter: none; backdrop-filter: none; } .drawer .dn { background: linear-gradient(rgba(243, 242, 249, 0), #f3f2f9 30%); } }
+.col .ch .n { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); box-shadow: 0 4px 10px color-mix(in srgb, var(--hot) 30%, transparent); }
+.row.sel { background: color-mix(in srgb, var(--hot) 9%, rgba(255, 255, 255, .7)); }
+.tabs button[aria-selected=true] { color: var(--hot-text); }
+#toast { border-radius: 999px; padding-left: 22px; padding-right: 22px; box-shadow: 0 14px 34px rgba(60, 40, 140, .28); }
+.demo-bar { background: linear-gradient(90deg, #f2b84b, #ff9a3d); }
+
+@media (max-width: 560px) {
+  .top .wrap { border-radius: 20px; }
+  .brand .bi { width: 38px; height: 38px; }
+  .brand .bi .ms { font-size: 22px; }
+  .brand b { font-size: 18px; }
+  .nav { width: 100%; gap: 6px; }
+  .nav .btn { flex: 1 1 auto; padding: 0 10px; gap: 6px; }
+}
+@media (max-width: 440px) { .nav .btn .ms { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i, #app > *, dialog[open], .top .wrap, .card:hover::after, .entry:hover::after { animation: none; }
+  .card, .entry, .btn, .brand .bi, .ms { transition: none; }
+}
+@media print {
+  .backdrop { display: none; }
+  .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
+}
+/* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ mód – mintaadatok, csak ebben a böngészőben tárolva. Az éles lapokhoz nyisd meg a címet ?demo nélkül.</div>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/"><b>BREMAT <span>·</span> Valk robot</b><small>Heti karbantartási lap</small></a>
+    <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">assignment_turned_in</span></span><span class="bt"><b>BREMAT <span>Valk robot</span></b><small>Heti karbantartási lap</small></span></a>
     <nav class="nav" id="nav" hidden>
-      <a class="btn ghost" href="/" title="BREMAT Központ">Központ</a>
-      <a class="btn ghost" href="#/">Áttekintés</a>
-      <a class="btn primary" href="#/uj">Új heti lap</a>
+      <a class="btn ghost" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span>Központ</a>
+      <a class="btn ghost" href="#/"><span class="ms" aria-hidden="true">dashboard</span>Áttekintés</a>
+      <a class="btn primary" href="#/uj"><span class="ms" aria-hidden="true">add_task</span>Új heti lap</a>
     </nav>
   </div>
 </header>
@@ -680,7 +815,7 @@ function moreHtml(t) {
 function openImage(src, cap, ref) {
   const dlg = $('#imgdlg');
   dlg.innerHTML = `
-    <div class="imgbar"><span>${esc(cap)} <span class="ref">${esc(ref)}</span></span><button class="btn" type="button" id="imgClose">Bezárás</button></div>
+    <div class="imgbar"><span>${esc(cap)} <span class="ref">${esc(ref)}</span></span><button class="btn" type="button" id="imgClose"><span class="ms" aria-hidden="true">close</span>Bezárás</button></div>
     <div class="imgwrap"><img src="${esc(src)}" alt="${esc(cap)}" class="fit"></div>
     <p class="small muted" style="margin:6px 0 0">Koppints a képre a nagyításhoz.</p>`;
   const img = $('img', dlg);
@@ -852,7 +987,7 @@ function renderGate(msg = '') {
       <form id="gateForm" class="field" style="gap:12px">
         <label for="gateCode">Hozzáférési kód</label>
         <input id="gateCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
-        <button class="btn primary big" type="submit">Belépés</button>
+        <button class="btn primary big" type="submit"><span class="ms" aria-hidden="true">login</span>Belépés</button>
       </form>
     </div>`;
   $('#gateCode').focus();
@@ -950,7 +1085,7 @@ async function renderOverview() {
          <a href="#" data-unidle="${esc(thisWeek.key)}">Visszavonás</a></div>`
     : `<div class="card warn"><span class="lbl">Ez a hét · ${cur.year}. ${cur.week}. hét</span><span class="val">Még nincs kitöltve</span>
          <span class="small muted">Esedékes: hétfő, ${fmtDate(thisWeek.monday)}</span>
-         <a class="btn primary" href="#/uj" style="margin-top:6px">Kitöltés most</a>
+         <a class="btn primary" href="#/uj" style="margin-top:6px"><span class="ms" aria-hidden="true">edit_square</span>Kitöltés most</a>
          <a href="#" data-idle="${esc(thisWeek.key)}">A robot ezen a héten nem üzemel</a></div>`;
   const periodicCard = `<div class="card ${overdue.length ? 'bad' : dueNow.length ? 'warn' : 'ok'}"><span class="lbl">Ritkább feladatok</span>
       <span class="val">${overdue.length ? `${overdue.length} lejárt` : dueNow.length ? `${dueNow.length} esedékes ezen a héten` : 'Nincs esedékes'}</span>
@@ -962,7 +1097,7 @@ async function renderOverview() {
       <span class="small muted">${[...todoBits.slice(1), `Jóváhagyásra vár: ${unapproved.length}`].join(' · ')}</span></div>`;
 
   const skipPanel = skips.length || overdue.length ? `
-    <h2>Elmaradt feladatok</h2>
+    <h2><span class="ms" aria-hidden="true">assignment_late</span>Elmaradt feladatok</h2>
     <div class="panel openlist">
       ${skips.map(({ t, x }) => `<div class="openrow"><span class="badge bad">Elmaradt</span>
          <div><b>${esc(t.title)}</b><span class="small muted"> · ${fmtDate(x.date)} · <a href="#/lap/${esc(x.id)}">lap</a></span><br><span class="small">Ok: ${esc(x.note)}</span></div></div>`).join('')}
@@ -981,13 +1116,13 @@ async function renderOverview() {
           <td><b>${w.week}.</b> hét</td><td>${fmtShort(w.monday)}</td>
           <td><span class="badge neutral">Nem üzemelt</span></td>
           <td colspan="4" class="muted">${esc(idleText(w.idle))}</td>
-          <td class="del no-print"><button class="btn sm" type="button" data-unidle="${esc(w.key)}">Visszavonás</button></td></tr>`;
+          <td class="del no-print"><button class="btn sm" type="button" data-unidle="${esc(w.key)}"><span class="ms" aria-hidden="true">undo</span>Visszavonás</button></td></tr>`;
       }
       return `<tr class="${w.status === 'missing' ? 'missing' : ''}">
         <td><b>${w.week}.</b> hét</td><td>${fmtShort(w.monday)}</td>
         <td>${w.status === 'missing' ? '<span class="badge bad">Hiányzik</span>' : '<span class="badge warn">Esedékes</span>'}</td>
         <td colspan="4" class="muted">${w.status === 'missing' ? 'Erre a hétre nincs kitöltött lap.' : '<a href="#/uj">Kitöltés most</a>'}</td>
-        <td class="del no-print"><button class="btn sm" type="button" data-idle="${esc(w.key)}">Nem üzemelt</button></td></tr>`;
+        <td class="del no-print"><button class="btn sm" type="button" data-idle="${esc(w.key)}"><span class="ms" aria-hidden="true">power_off</span>Nem üzemelt</button></td></tr>`;
     }
     return w.rows.filter(matches).map((r) => `
       <tr class="link" data-href="#/lap/${esc(r.id)}" tabindex="0">
@@ -997,7 +1132,7 @@ async function renderOverview() {
         <td>${r.action_count ? `<span class="badge warn">${r.action_count} beav.</span> ` : ''}${r.skip_count ? `<span class="badge bad">${r.skip_count} elmaradt</span>` : ''}${!r.action_count && !r.skip_count ? '<span class="muted">—</span>' : ''}</td>
         <td>${r.escalate ? `<span class="badge bad">Igen</span> <span class="small">${esc(r.escalate_to)}</span>` : '<span class="muted">Nem</span>'}</td>
         <td>${r.approved_by ? esc(r.approved_by) : '<span class="badge neutral">Nincs</span>'}</td>
-        <td class="del no-print"><button class="btn danger sm" type="button" data-del="${esc(r.id)}">Törlés</button></td>
+        <td class="del no-print"><button class="btn danger sm" type="button" data-del="${esc(r.id)}"><span class="ms" aria-hidden="true">delete</span>Törlés</button></td>
       </tr>`).join('');
   }).join('');
 
@@ -1005,7 +1140,7 @@ async function renderOverview() {
     <div class="toolbar no-print">
       <label class="field" style="width:130px"><span>Év</span><select id="yearSel">${years.map((y) => `<option ${y === view.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <label class="field" style="flex:1;min-width:200px"><span>Keresés</span><input id="q" type="search" placeholder="Név, megjegyzés, alkatrész…" value="${esc(view.q)}"></label>
-      <button class="btn" id="csv" type="button">Letöltés (CSV)</button>
+      <button class="btn" id="csv" type="button"><span class="ms" aria-hidden="true">download</span>Letöltés (CSV)</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -1235,9 +1370,9 @@ async function renderForm(reuse = false) {
     ${colHtml('E', '5', 'col-e')}
     <aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
       <div class="dh"><div class="dt"><b id="drawerTitle"></b><span id="drawerIntro"></span></div><span class="pos" id="drawerPos"></span>
-        <button type="button" class="btn sm" id="drawerClose">✕ Bezár</button></div>
+        <button type="button" class="btn sm" id="drawerClose"><span class="ms" aria-hidden="true">close</span>Bezár</button></div>
       <div id="cards">${cardsHtml}</div>
-      <div class="dn"><button type="button" class="btn" id="dPrev">← Előző</button><button type="button" class="btn primary" id="dNext">Következő →</button></div>
+      <div class="dn"><button type="button" class="btn" id="dPrev"><span class="ms" aria-hidden="true">arrow_back</span>Előző</button><button type="button" class="btn primary" id="dNext">Következő<span class="ms" aria-hidden="true">arrow_forward</span></button></div>
     </aside>`;
 
   app.innerHTML = `
@@ -1270,7 +1405,7 @@ async function renderForm(reuse = false) {
     </div>
     <div id="items">${boardHtml}</div>
 
-    <h2>Összegzés</h2>
+    <h2><span class="ms" aria-hidden="true">summarize</span>Összegzés</h2>
     <div class="panel" style="display:flex;flex-direction:column;gap:14px">
       <label class="field"><span>Észlelt hiba / megjegyzés</span><textarea id="f_remarks" maxlength="4000" rows="4">${esc(d.remarks)}</textarea></label>
       <label class="field"><span>Alkatrész vagy anyag felhasználva</span><textarea id="f_parts" maxlength="2000" rows="2">${esc(d.parts_used)}</textarea></label>
@@ -1287,7 +1422,7 @@ async function renderForm(reuse = false) {
 
     <div class="submitbar no-print"><div class="wrap">
       <div class="progress"><span id="progTxt" class="small"></span><div class="bar"><i id="progBar"></i></div></div>
-      <button class="btn primary big" id="submitBtn" type="button">Beküldés</button>
+      <button class="btn primary big" id="submitBtn" type="button"><span class="ms" aria-hidden="true">send</span>Beküldés</button>
     </div></div>`;
 
   // --- állapot → felület
@@ -1458,7 +1593,7 @@ async function renderForm(reuse = false) {
       <p>${cnt('ok')} rendben, <b>${cnt('action')}</b> beavatkozással, <b>${cnt('skip')}</b> elmaradt.${d.escalate ? ` Továbbjelzés: <b>${esc(d.escalate_to.trim())}</b>.` : ''}</p>
       <p class="small muted">Beküldés után a lap nem módosítható.</p>
       <p class="err" id="dlgErr" hidden></p>
-      <div class="actions"><button class="btn" type="button" id="dlgNo">Vissza</button><button class="btn primary" type="button" id="dlgYes">Beküldés</button></div>`;
+      <div class="actions"><button class="btn" type="button" id="dlgNo">Vissza</button><button class="btn primary" type="button" id="dlgYes"><span class="ms" aria-hidden="true">send</span>Beküldés</button></div>`;
     dlg.showModal();
     $('#dlgNo').onclick = () => dlg.close();
     $('#dlgYes').onclick = async () => {
@@ -1499,7 +1634,7 @@ function confirmDelete(r, done) {
     <form id="delForm" class="field" style="gap:12px">
       <label class="field"><span>Ki törli?</span><input type="text" id="delName" maxlength="120" autocomplete="off" required></label>
       <p class="err" id="delErr" hidden></p>
-      <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="delNo">Mégse</button><button class="btn danger fill" type="submit" id="delYes">Törlés</button></div>
+      <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="delNo">Mégse</button><button class="btn danger fill" type="submit" id="delYes"><span class="ms" aria-hidden="true">delete</span>Törlés</button></div>
     </form>`;
   dlg.showModal();
   $('#delName').focus();
@@ -1542,7 +1677,7 @@ function confirmIdle(w, robot, done) {
       <label class="field"><span>Miért? (nem kötelező)</span><input type="text" id="idleReason" maxlength="300" autocomplete="off" placeholder="pl. nem volt gyártás, szabadság, javításra vár"></label>
       <label class="field"><span>Ki jelöli?</span><input type="text" id="idleName" maxlength="120" autocomplete="off" required></label>
       <p class="err" id="idleErr" hidden></p>
-      <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="idleNo">Mégse</button><button class="btn primary" type="submit" id="idleYes">Megjelölöm</button></div>
+      <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="idleNo">Mégse</button><button class="btn primary" type="submit" id="idleYes"><span class="ms" aria-hidden="true">power_off</span>Megjelölöm</button></div>
     </form>`;
   dlg.showModal();
   $('#idleReason').focus();
@@ -1575,7 +1710,7 @@ function confirmUnidle(w, done) {
     <p class="small muted">${esc(idleText(w.idle))}</p>
     <p class="small">Utána a hét újra kitöltendő (vagy hiányzó) lesz.</p>
     <p class="err" id="unidleErr" hidden></p>
-    <div class="actions"><button class="btn" type="button" id="unidleNo">Mégse</button><button class="btn primary" type="button" id="unidleYes">Visszavonom</button></div>`;
+    <div class="actions"><button class="btn" type="button" id="unidleNo">Mégse</button><button class="btn primary" type="button" id="unidleYes"><span class="ms" aria-hidden="true">undo</span>Visszavonom</button></div>`;
   dlg.showModal();
   $('#unidleNo').onclick = () => dlg.close();
   $('#unidleYes').onclick = async () => {
@@ -1618,7 +1753,7 @@ async function renderDetail(id) {
       <div><span>Beküldve</span><b>${fmtDT(r.created_at)}</b></div>
     </div>
 
-    <h2>Feladatok</h2>
+    <h2><span class="ms" aria-hidden="true">checklist</span>Feladatok</h2>
     <div class="table-wrap"><table>
       <thead><tr><th>#</th><th>Feladat</th><th>Eredmény</th><th>Megjegyzés</th></tr></thead>
       <tbody>${rows.map(({ title, x }, i) => `
@@ -1627,7 +1762,7 @@ async function renderDetail(id) {
         <td class="pre">${esc(x.note || '')}</td></tr>`).join('')}
       </tbody></table></div>
 
-    <h2>Összegzés</h2>
+    <h2><span class="ms" aria-hidden="true">summarize</span>Összegzés</h2>
     <div class="panel kv">
       <div><span>Hűtővíz-csere</span><b>${r.cooling_water_changed ? `Igen – ${fmtDate(r.cooling_water_changed)}` : 'Nem'}</b></div>
       <div><span>Mért gázáramlás</span><b>${r.gas_flow_lpm != null ? `${String(r.gas_flow_lpm).replace('.', ',')} l/min` : '—'}</b></div>
@@ -1636,13 +1771,13 @@ async function renderDetail(id) {
     <div class="panel" style="margin-top:10px"><span class="muted small" style="text-transform:uppercase;letter-spacing:.06em;font-weight:600">Észlelt hiba / megjegyzés</span><p class="pre" style="margin:6px 0 0">${esc(r.remarks) || '—'}</p></div>
     <div class="panel" style="margin-top:10px"><span class="muted small" style="text-transform:uppercase;letter-spacing:.06em;font-weight:600">Alkatrész vagy anyag felhasználva</span><p class="pre" style="margin:6px 0 0">${esc(r.parts_used) || '—'}</p></div>
 
-    <h2>Műszakvezetői jóváhagyás</h2>
+    <h2><span class="ms" aria-hidden="true">verified_user</span>Műszakvezetői jóváhagyás</h2>
     <div class="panel" id="appr">
       ${r.approved_by
         ? `<div class="kv"><div><span>Jóváhagyta</span><b>${esc(r.approved_by)}</b></div><div><span>Időpont</span><b>${fmtDT(r.approved_at)}</b></div></div>`
         : `<form id="apprForm" class="grid-2 no-print" style="align-items:end">
              <label class="field"><span>Műszakvezető neve</span><input type="text" id="apprName" maxlength="120" autocomplete="off" required></label>
-             <button class="btn primary" type="submit">Jóváhagyom</button>
+             <button class="btn primary" type="submit"><span class="ms" aria-hidden="true">verified</span>Jóváhagyom</button>
            </form>
            <p class="err" id="apprErr" hidden></p>
            <p class="small muted" style="margin:8px 0 0">A jóváhagyás egyszer írható be, utána nem módosítható.</p>`}
@@ -1650,8 +1785,8 @@ async function renderDetail(id) {
 
     <div class="actions no-print">
       <a class="btn" href="#/">Vissza az áttekintéshez</a>
-      <button class="btn" type="button" id="printBtn">Nyomtatás / PDF</button>
-      <button class="btn danger" type="button" id="delBtn" style="margin-left:auto">Lap törlése</button>
+      <button class="btn" type="button" id="printBtn"><span class="ms" aria-hidden="true">print</span>Nyomtatás / PDF</button>
+      <button class="btn danger" type="button" id="delBtn" style="margin-left:auto"><span class="ms" aria-hidden="true">delete</span>Lap törlése</button>
     </div>`;
 
   $('#printBtn').addEventListener('click', () => window.print());

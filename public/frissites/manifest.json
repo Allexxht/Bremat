@@ -1,11 +1,11 @@
 {
-  "version": "95fe4eab9eca",
+  "version": "24f4125359b7",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
-      "sha256": "11808dadddc82da1b6f86f8a14dee62612c7f0204d83a6cf78089c13a51b9d70",
-      "size": 180388,
-      "u": "f/11808dadddc82da1b6f86f8a14dee62612c7f0204d83a6cf78089c13a51b9d70"
+      "sha256": "2cdf6a62582bc36841db5a426a3fe8e3cb8fdb181ee74815c74cfc52177e9cc6",
+      "size": 198640,
+      "u": "f/2cdf6a62582bc36841db5a426a3fe8e3cb8fdb181ee74815c74cfc52177e9cc6"
     },
     {
       "p": "Teendoim/Teendoim.bat",
@@ -39,15 +39,15 @@
     },
     {
       "p": "BrematKozpont/web/index.html",
-      "sha256": "197f602dd6c17ee2bfd956df43696ad32dbb60170fd109ea0931f3fc7246a1c4",
-      "size": 111851,
-      "u": "f/197f602dd6c17ee2bfd956df43696ad32dbb60170fd109ea0931f3fc7246a1c4"
+      "sha256": "9fb2882894f39f3f212e4da1f199a2c6f9ce7f9ab24bfab4250b1bc2fbfee150",
+      "size": 122987,
+      "u": "f/9fb2882894f39f3f212e4da1f199a2c6f9ce7f9ab24bfab4250b1bc2fbfee150"
     },
     {
       "p": "BrematKozpont/web/dtps.html",
-      "sha256": "912a982c403afdf26e1cc3c4a66dee30a2b30ecbb703da7c511ad33e84b7ee83",
-      "size": 2733,
-      "u": "f/912a982c403afdf26e1cc3c4a66dee30a2b30ecbb703da7c511ad33e84b7ee83"
+      "sha256": "34669412e8c68ab3ce0f0e4e5a67400e3ea115b0ea834b34f6191d3e34b8c633",
+      "size": 5191,
+      "u": "f/34669412e8c68ab3ce0f0e4e5a67400e3ea115b0ea834b34f6191d3e34b8c633"
     }
   ]
 }

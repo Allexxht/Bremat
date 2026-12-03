@@ -138,7 +138,7 @@ function SaveDataNow {
   } catch { Fail "Nem sikerült menteni: $_" }
 }
 
-$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = '' }
+$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = '' }
 if (Test-Path $setFile) {
   try {
     $s = ConvertFrom-Json ([IO.File]::ReadAllText($setFile, $utf8))
@@ -228,6 +228,7 @@ function SegClose($it, $at) {
 # (pl. otthagytad a gépet, és elfelejtetted megállítani). A Szünet gomb mindig szünet marad.
 $script:breakWins = @(@(8, 0, 8, 15), @(10, 15, 10, 30), @(12, 0, 12, 30))
 $idleName = 'Megállt az időmérés'
+$awayName = 'Gép nélkül'   # automatikus napló: a gép nélküli idő munka (lásd lent)
 function AwaySegs($from, $to) {
   $from = [int64]$from; $to = [int64]$to
   $out = @()
@@ -253,10 +254,18 @@ function AwaySegs($from, $to) {
   return ,$out
 }
 function AwayName($kind) { if ($kind -eq 'break') { 'Szünet' } else { $idleName } }
-# A távollét az idősávba: szünetidőben „Szünet”, azon kívül „Megállt az időmérés”
-function AddAway($from, $to) {
-  foreach ($p in (AwaySegs $from $to)) { SegAdd '' (AwayName $p[0]) $p[0] $p[1] $p[2] }
+# A távollét az idősávba: szünetidőben „Szünet”, azon kívül „Megállt az időmérés” – automatikus naplóval
+# „Gép nélkül” (munka), vagy amit választottál (Robotnál, Műhely …)
+function AddAway($from, $to, $label = $null, $lkind = $null) {
+  foreach ($p in (AwaySegs $from $to)) {
+    if ($p[0] -eq 'break') { SegAdd '' 'Szünet' 'break' $p[1] $p[2] }
+    elseif ($label) { SegAdd '' $(if ($lkind -eq 'break') { 'Szünet' } elseif ($lkind -eq 'idle') { $idleName } else { $label }) $lkind $p[1] $p[2] }
+    elseif ($script:set.auto) { SegAdd '' $awayName 'away' $p[1] $p[2] }
+    else { SegAdd '' $idleName 'idle' $p[1] $p[2] }
+  }
 }
+# A távollét vége: ha közben már a gépnél dolgoztál (automatikus szakasz indult), addig
+function AwayTo { $t = NowMs; $x = $script:au.seg; if ($x -and $script:awayFrom -and [int64]$x.start -gt [int64]$script:awayFrom) { $t = [int64]$x.start }; $t }
 # Egyszeri átírás: a korábbi automatikus „Szünet” szakaszok (item nélkül) a fenti szabály szerint,
 # és a napló is megkapja őket újra (a megváltozott napokat a Teendőim egészben újraküldi).
 if (-not $script:set.idleMig) {
@@ -290,6 +299,9 @@ function Elapsed($it) { [int64]$it.spent + $(if ($it.state -eq 'doing' -and $it.
 function TodayMs {
   $base = $(if ($script:set.today -eq (TodayKey)) { [int64]$script:set.todayMs } else { 0 })
   foreach ($r in @(RunningAll)) { if ($r.startedAt -and $r.kind -ne 'brk') { $base += [Math]::Max(0, (NowMs) - [Math]::Max([int64]$r.startedAt, (Midnight))) } }
+  # automatikus napló: a magától mért és a gép nélküli idő is munka
+  $l = $script:seg[(TodayKey)]
+  if ($l) { foreach ($x in $l) { if (($x.kind -eq 'auto' -or $x.kind -eq 'away') -and $null -ne $x.end) { $base += [Math]::Max(0, [int64]$x.end - [int64]$x.start) } } }
   $base
 }
 # ---------- Szakaszok egy teendőn belül ----------
@@ -491,7 +503,7 @@ $xaml = @'
             </Border>
           </Grid>
 
-          <!-- A nap csíkja: mennyi telt el a műszakból (7–15 óra), és mi ment eddig (idősáv) -->
+          <!-- A nap csíkja: mennyi telt el a műszakból (6–15 óra), és mi ment eddig (idősáv) -->
           <StackPanel Margin="0,10,0,0">
             <Border x:Name="DayTrack" Height="8" CornerRadius="4" Background="{{line}}" ClipToBounds="True">
               <Canvas x:Name="DayBar" ClipToBounds="True"/>
@@ -501,6 +513,10 @@ $xaml = @'
               <TextBlock x:Name="DayInfo" Foreground="{{muted}}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DayTo" Foreground="{{muted}}" FontSize="11" HorizontalAlignment="Right"/>
             </Grid>
+            <!-- Automatikus napló: mit mér most magától (ha nem fut óra) -->
+            <Border x:Name="AutoNowBox" CornerRadius="8" Margin="0,8,0,0" Padding="10,5" Background="{{line}}" Visibility="Collapsed">
+              <TextBlock x:Name="AutoNow" Foreground="{{fg}}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+            </Border>
           </StackPanel>
 
           <!-- „Most” kártya: a futó teendő és az órája -->
@@ -521,6 +537,10 @@ $xaml = @'
                   <TextBlock Text="Maradjon megállítva" Foreground="{{fg}}" FontWeight="SemiBold" FontSize="13"/>
                 </Border>
               </WrapPanel>
+              <StackPanel x:Name="AwayWhereBox" Visibility="Collapsed" Margin="0,4,0,0">
+                <TextBlock x:Name="AwayWhereHint" FontSize="12.5" Foreground="{{muted}}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <WrapPanel x:Name="AwayWhere"/>
+              </StackPanel>
             </StackPanel>
           </Border>
 
@@ -629,8 +649,8 @@ foreach ($k in $C.Keys) { $xaml = $xaml.Replace("{{$k}}", $C[$k]) }
 try { $win = [Windows.Markup.XamlReader]::Parse($xaml) } catch { Fail "A felület nem töltődött be: $_"; exit }
 $U = @{}
 foreach ($n in 'Tab', 'TabStop', 'TabRing', 'TabDot', 'Badge', 'BadgeText', 'TabTimer', 'TabTimerText', 'Chevron', 'Panel', 'Head', 'DateText',
-               'PinBtn', 'PinIcon', 'MenuBtn', 'Focus', 'FocusDot', 'FocusLabel', 'RunList', 'Away', 'AwayTitle', 'AwaySub', 'AwayGo', 'AwayCount', 'AwayKeep', 'Count', 'TodayText', 'Body', 'FocusBody', 'Track', 'Fill', 'Cheer', 'InputBox', 'Input', 'Ph', 'AddBtn', 'Scroll', 'List',
-               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtHead', 'RtPh', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo') { $U[$n] = $win.FindName($n) }
+               'PinBtn', 'PinIcon', 'MenuBtn', 'Focus', 'FocusDot', 'FocusLabel', 'RunList', 'Away', 'AwayTitle', 'AwaySub', 'AwayGo', 'AwayCount', 'AwayKeep', 'AwayWhereBox', 'AwayWhereHint', 'AwayWhere', 'Count', 'TodayText', 'Body', 'FocusBody', 'Track', 'Fill', 'Cheer', 'InputBox', 'Input', 'Ph', 'AddBtn', 'Scroll', 'List',
+               'Empty', 'DoneHead', 'DoneArrow', 'DoneHeadText', 'DoneList', 'Undo', 'UndoText', 'UndoBtn', 'Fx', 'ActsHead', 'Acts', 'RtBar', 'RtHead', 'RtPh', 'RtTitle', 'RtSub', 'RtTime', 'DayTrack', 'DayBar', 'DayFrom', 'DayInfo', 'DayTo', 'AutoNowBox', 'AutoNow') { $U[$n] = $win.FindName($n) }
 $script:renderedDay = ''
 $U.DayTrack.add_SizeChanged({ DayPaint })
 
@@ -1265,6 +1285,7 @@ function RenderRun {
       $U.TabTimer.Visibility = 'Visible'; $U.TabTimerText.Text = '❚❚  szünet'
       $U.TabTimer.Background = Brush $C.star; $U.TabTimerText.Foreground = Brush '#1C1F24'
     } else { $U.TabTimer.Visibility = 'Collapsed' }
+    try { AutoShow } catch {}
     $U.TabStop.Visibility = 'Collapsed'
     $U.TabDot.Fill = Brush '#6B7280'
     if ($script:focusOn) {
@@ -1319,6 +1340,15 @@ function RenderActs {
   Hoverable $add
   $add.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ActAdd })
   [void]$U.Acts.Children.Add($add)
+  # Műszak vége mára: utána aznap nem figyel semmit (újra kattintva visszavonható)
+  $off = DayOff
+  $se = New-Object Windows.Controls.Border; $se.Style = $win.Resources['Chip']; $se.Margin = '0,0,6,6'; $se.Padding = '11,6'
+  if ($off) { $se.Background = Brush $C.line }
+  $se.Child = Txt $(if ($off) { '✓ Műszak vége  ·  visszavonás' } else { '⏹ Műszak vége mára' }) 13 $(if ($off) { $C.muted } else { $C.fg }) 'SemiBold'
+  $se.ToolTip = $(if ($off) { 'Mára nem figyelek. Kattints, ha mégis dolgozol.' } else { 'Leállítja az órákat, és mára nem figyel semmit (holnap magától újra).' })
+  Hoverable $se
+  $se.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ShiftEnd })
+  [void]$U.Acts.Children.Add($se)
 }
 function AskText($q, $def = '') {
   Add-Type -AssemblyName Microsoft.VisualBasic
@@ -1347,16 +1377,49 @@ function ActDelete($id) {
 }
 
 # ---------- A nap csíkja ----------
-# Alapból 7:00–15:00 (műszak), ha korábban kezdtél / tovább maradtál, kitágul. Halvány = eltelt idő,
+# Alapból 6:00–15:00 (műszak; 15 után túlóra), ha korábban kezdtél / tovább maradtál, kitágul. Halvány = eltelt idő,
 # színes = mért szakaszok (teendő narancs, tevékenység kék, szünet szürke, megállt sárga), vonal = most.
 $script:dayPaintAt = [int64]0
+# ---------- Műszak vége mára (Alex, 2026. dec. 2.) ----------
+# A munkaidő 6:00–15:00, ami 15 után munka, az túlóra. A „Műszak vége mára” gomb leállítja az órákat, és aznap
+# semmit nem figyel (automatikus napló, tétlenség, DTPS-idő, elfelejtett teszt). Másnap magától újra figyel;
+# ugyanazon a napon a gombbal visszavonható. Ha kézzel elindítasz egy órát, az megy (csak nem figyel mellette).
+function DayOff { [string]$script:set.endDay -eq (TodayKey) }
+function TodayOver {
+  $mid = Midnight; $t15 = $mid + 15 * 3600000; $now = NowMs; $iv = @()
+  $l = $script:seg[(TodayKey)]
+  if ($l) { foreach ($x in $l) { if ($x.kind -ne 'break' -and $x.kind -ne 'idle') {
+    $e = $(if ($null -ne $x.end) { [int64]$x.end } else { $now }); $a = [Math]::Max([int64]$x.start, $t15)
+    if ($e -gt $a) { $iv += , @($a, $e) } } } }
+  # átfedő szakaszok egyszer számítanak
+  $sum = [int64]0; $cs = $null; $ce = $null
+  foreach ($p in @($iv | Sort-Object { $_[0] })) {
+    if ($null -eq $ce -or $p[0] -gt $ce) { if ($null -ne $ce) { $sum += $ce - $cs }; $cs = $p[0]; $ce = $p[1] } elseif ($p[1] -gt $ce) { $ce = $p[1] }
+  }
+  if ($null -ne $ce) { $sum += $ce - $cs }
+  $sum
+}
+function ShiftEnd {
+  if (DayOff) {
+    $script:set.endDay = ''; SaveSet; Render
+    ShowNote 'Visszavonva: újra figyelem, mivel dolgozol.'
+    return
+  }
+  $now = NowMs
+  foreach ($r in @(RunningAll)) { StopRun $r $now; $r.state = 'open' }
+  try { AutoClose } catch {}
+  if ($script:away.Count -or $U.Away.Visibility -eq 'Visible') { CloseAway }
+  $script:rtAwayFrom = $null
+  $script:set.endDay = TodayKey; SaveSet; Commit
+  ShowNote ('Műszak vége mára (' + (Get-Date -Format 'HH:mm') + '). Mára nem figyelek – szép estét!')
+}
 function DayPaint {
   $cv = $U.DayBar; if (-not $cv) { return }
   $w = [double]$U.DayTrack.ActualWidth; if ($w -le 0) { return }
   $script:dayPaintAt = NowMs
   $cv.Children.Clear()
   $now = NowMs; $mid = Midnight
-  $t0 = $mid + 7 * 3600000; $t1 = $mid + 15 * 3600000
+  $t0 = $mid + 6 * 3600000; $t1 = $mid + 15 * 3600000
   $segs = @($script:seg[(TodayKey)] | Where-Object { $_ })
   foreach ($x in $segs) {
     if ([int64]$x.start -lt $t0) { $t0 = [int64]$x.start }
@@ -1375,6 +1438,8 @@ function DayPaint {
     $rc = New-Object Windows.Shapes.Rectangle; $rc.Height = 8; $rc.Width = [Math]::Max(1.0, $x1 - $x0)
     switch ([string]$x.kind) {
       'activity' { $rc.Fill = Brush '#3B82F6' }
+      'auto'     { $rc.Fill = Brush '#3B82F6'; $rc.Opacity = 0.45 }
+      'away'     { $rc.Fill = Brush '#14B8A6'; $rc.Opacity = 0.7 }
       'break'    { $rc.Fill = Brush $C.muted; $rc.Opacity = 0.45 }
       'idle'     { $rc.Fill = Brush $C.star; $rc.Opacity = 0.55 }
       default    { $rc.Fill = Brush $C.accent }
@@ -1385,10 +1450,13 @@ function DayPaint {
   [Windows.Controls.Canvas]::SetLeft($mk, [Math]::Max(0.0, $nx - 1)); [void]$cv.Children.Add($mk)
   $U.DayFrom.Text = '{0}:00' -f [int](($t0 - $mid) / 3600000)
   $U.DayTo.Text = '{0}:00' -f [int](($t1 - $mid) / 3600000)
-  $end = $mid + 15 * 3600000; $beg = $mid + 7 * 3600000
-  $U.DayInfo.Text = $(if ($now -lt $beg) { 'a műszak 7:00-kor kezdődik' }
+  $end = $mid + 15 * 3600000; $beg = $mid + 6 * 3600000
+  $ov = TodayOver
+  $U.DayInfo.Text = $(if (DayOff) { 'műszak vége mára – nem figyelek' + $(if ($ov -ge 60000) { '  ·  túlóra ' + (FmtDur $ov) } else { '' }) }
+                      elseif ($now -lt $beg) { 'a műszak 6:00-kor kezdődik' }
                       elseif ($now -lt $end) { 'eltelt ' + [int](100 * ($now - $beg) / ($end - $beg)) + '%  ·  még ' + (FmtDur ($end - $now)) }
-                      else { 'műszak vége' })
+                      elseif ($ov -ge 60000) { 'túlóra: ' + (FmtDur $ov) }
+                      else { 'műszak vége (15 után túlóra)' })
 }
 
 function Render {
@@ -1453,7 +1521,7 @@ function Tick {
   if ($script:open -and $now - $script:dayPaintAt -gt 30000) { DayPaint }
   if ($runs.Count -or $gap -gt 60000) { $U.TodayText.Text = 'ma ' + (FmtDur (TodayMs)) }
   if ($script:dirty -and -not $script:drag) { SaveData; $script:dirty = $false }
-  if ($script:idleOk -and [int]$script:set.idleMin -gt 0) {
+  if ($script:idleOk -and [int]$script:set.idleMin -gt 0 -and -not (DayOff)) {
     $idle = [TeendoimIdle]::IdleMs()
     # szünet közben nem kérdez – akkor épp az a cél, hogy ne nyúlj a géphez
     $work = @($runs | Where-Object { $_.kind -ne 'brk' })
@@ -1466,6 +1534,7 @@ function Tick {
   try { UpdPump } catch { UpdLog "$_" }
   try { DtpsPump } catch { NaploLog "DTPS: $_" }
   try { DtpsTimePump } catch { NaploLog "DTPS idő: $_" }
+  try { AutoPump; $script:au.err = '' } catch { $script:au.err = "$_"; NaploLog "Automatikus napló: $_" }
   try { RtPump } catch { NaploLog "Robot teszt: $_" }
 }
 
@@ -1488,7 +1557,11 @@ function ShowAway {
   if (-not $names.Count) { $script:away = @(); Render; return }
   $at = [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$script:awayFrom).LocalDateTime.ToString('HH:mm')
   $U.AwayTitle.Text = "$mins percig nem nyúltál a géphez – megállt az időmérés."
-  $U.AwaySub.Text = "Az órát $at-kor megállítottam, a közben eltelt időt nem számoltam bele: " + ($names -join ', ') + '. A naplóban szünetidőben (8:00, 10:15, 12:00) Szünet, azon kívül Megállt az időmérés lesz.'
+  $U.AwaySub.Text = "Az órát $at-kor megállítottam, a közben eltelt időt nem számoltam bele: " + ($names -join ', ') + '. A naplóban szünetidőben (8:00, 10:15, 12:00) Szünet, azon kívül ' + $(if ($script:set.auto) { "$awayName (munka)" } else { 'Megállt az időmérés' }) + ' lesz.'
+  $script:awayMode = 'todo'
+  foreach ($b in $U.AwayGo, $U.AwayCount, $U.AwayKeep) { $b.Visibility = 'Visible' }
+  if ($script:set.auto) { $U.AwayWhereHint.Text = 'Vagy mondd meg, hol voltál (az óra megy tovább):'; WhereFill { param($name, $kind) AwayWherePick $name $kind } }
+  else { $U.AwayWhereBox.Visibility = 'Collapsed' }
   $U.Away.Visibility = 'Visible'
   Anim $U.Away.LayoutTransform $SY 0 1 420; Anim $U.Away $OP 0 1 380
   if (-not $script:open) { Expand $true }
@@ -1500,7 +1573,7 @@ function CloseAway {
 }
 function ResumeAway($count) {
   # Ha nem számolom bele, a távollét az idősávba kerül: szünetidőben Szünet, azon kívül Megállt az időmérés
-  if (-not $count -and $script:awayFrom) { AddAway ([int64]$script:awayFrom) (NowMs) }
+  if (-not $count -and $script:awayFrom) { AddAway ([int64]$script:awayFrom) (AwayTo) }
   foreach ($id in $script:away) {
     $x = FindItem $id
     if ($x -and $x.state -eq 'open') {
@@ -1514,7 +1587,7 @@ function ResumeAway($count) {
 $U.AwayGo.add_MouseLeftButtonUp({ ResumeAway $false })
 $U.AwayCount.add_MouseLeftButtonUp({ ResumeAway $true })
 $U.AwayKeep.add_MouseLeftButtonUp({
-  if ($script:awayFrom) { AddAway ([int64]$script:awayFrom) (NowMs) }
+  if ($script:awayFrom) { AddAway ([int64]$script:awayFrom) (AwayTo) }
   CloseAway; Render })
 
 # ---------- Műveletek ----------
@@ -2273,6 +2346,7 @@ function DtpsMatch($title) {
 }
 function DtpsTimePump {
   if (-not $script:fgOk -or -not $script:idleOk) { return }
+  if (DayOff) { DtpsTimeSend (NowMs); return }   # műszak vége mára: nem mér, csak a maradékot küldi el
   $now = NowMs
   if ($now -ge $script:tmNext) {
     $script:tmNext = $now + 5000
@@ -2353,6 +2427,220 @@ function DtpsTimeInfo {
   if ($cur -and (NowMs) - $cur.last -lt 180000) { return "Programozás mérése: $($cur.program -replace '^R\d{1,3}_', '' -replace '\.rp4$', '') – $([math]::Floor(($cur.last - $cur.from) / 60000)) perc" }
   $n = @($script:tmQ.Values | Where-Object { $_.last - $_.from -gt $_.sent }).Count
   $(if ($n) { "Programozás mérése: $n munkamenet vár küldésre" } else { 'Programozás mérése: a DTPS-t figyeli' }) + $(if ($script:tmStatus) { " ($script:tmStatus)" } else { '' })
+}
+
+# ---------- Automatikus napló (Alex, 2026. dec. 2.) ----------
+# Ha nem fut óra, a Teendőim magától méri, mivel dolgozol: 5 mp-enként megnézi, melyik program van elöl
+# (DTPS → a program neve, Excel/Word/PDF → a fájl neve, Outlook, böngésző → az oldal neve). Ebből „auto”
+# szakasz lesz a napi idősávban (munka). Másik programra csak akkor vált, ha az legalább 1 percig elöl van
+# (egy rövid átkattintás nem darabolja). Ha egy óra fut (teendő, tevékenység, szünet), az számít helyette.
+# Ha 5 percnél tovább nem voltál a gépnél: az idő „Gép nélkül” (munka; szünetidőben Szünet), és visszatéréskor
+# egy kattintással megmondhatod, hol voltál (Robotnál / Műhely / Megbeszélés / Szünet / Nem dolgoztam).
+# Robot teszt közben (óra nélkül) a teszt ideje „Robot teszt · program”. Online csak a név megy, képernyőkép nem.
+$script:au = @{ err = ''; next = [int64]0; seg = $null; label = ''; cand = ''; candAt = [int64]0; lastAct = [int64]0; saved = [int64]0; goneSegs = @(); desc = @{} }
+function AutoCut($t, $n = 50) { $t = (([string]$t) -replace '\S+@\S+\.\S+', '' -replace '\s+', ' ').Trim([char[]]' -|'); if ($t.Length -gt $n) { $t.Substring(0, $n - 1) + '…' } else { $t } }
+# A cím végéről levágja a program nevét: „ajánlat.xlsx - Excel” → „ajánlat.xlsx”
+function AutoStrip($t, $app) { (([string]$t) -replace ('\s+[-–—]\s+[^-–—]*(' + $app + ')[^-–—]*$'), '').Trim() }
+function AutoLabel($fp) {
+  if (-not $script:tmProc.ContainsKey($fp)) {
+    $nm = ''; try { $nm = [Diagnostics.Process]::GetProcessById($fp).ProcessName } catch {}
+    if ($script:tmProc.Count -gt 200) { $script:tmProc.Clear() }
+    $script:tmProc[$fp] = $nm
+  }
+  $p = ([string]$script:tmProc[$fp]).ToLowerInvariant(); if (-not $p) { return $null }
+  $t = [string][TeendoimFg]::Title()
+  if ($p -like 'dtps*') {
+    $cur = $script:tmCur
+    if ($cur -and (NowMs) - [int64]$cur.last -lt 180000) { return 'Robot programozás · ' + (RtProg $cur.program) }
+    return 'Robot programozás'
+  }
+  # zárolt képernyő, Start menü, keresés, feladatváltó: marad az előző
+  if ($p -in 'lockapp', 'searchhost', 'searchapp', 'startmenuexperiencehost', 'shellexperiencehost', 'logonui', 'idle') { return $null }
+  if ($p -eq 'excel') { return 'Excel · ' + (AutoCut (AutoStrip $t 'Excel')) }
+  if ($p -eq 'winword') { return 'Word · ' + (AutoCut (AutoStrip $t 'Word')) }
+  if ($p -eq 'powerpnt') { return 'PowerPoint · ' + (AutoCut (AutoStrip $t 'PowerPoint')) }
+  if ($p -in 'outlook', 'olk') { return 'Outlook' }
+  if ($p -in 'teams', 'ms-teams') { return 'Teams' }
+  if ($p -like 'acro*' -or $p -like 'foxit*' -or $p -like 'sumatra*' -or $p -like 'pdf*') { return 'PDF · ' + (AutoCut (AutoStrip $t 'Acrobat|Reader|Foxit|PDF|Sumatra')) }
+  if ($p -eq 'explorer') { if (-not $t) { return $null }; return 'Fájlkezelő · ' + (AutoCut $t 40) }
+  if ($p -in 'chrome', 'msedge', 'firefox', 'opera', 'brave') {
+    $s = AutoStrip $t 'Chrome|Firefox|Edge|Opera|Brave'
+    if (-not $s) { return 'Böngésző' }
+    if ($s -match '(?i)\.pdf\b') { return 'PDF · ' + (AutoCut $s) }
+    if ($s -match '(?i)bremat|központ|munkanapl') { return 'Böngésző · BREMAT Központ' }
+    return 'Böngésző · ' + (AutoCut $s 40)
+  }
+  # más program: a neve (a fájl leírásából, pl. „SolidWorks”), cím nélkül, hogy ne daraboljon
+  if (-not $script:au.desc.ContainsKey($p)) {
+    $ds = ''; try { $ds = [string][Diagnostics.Process]::GetProcessById($fp).MainModule.FileVersionInfo.FileDescription } catch {}
+    $script:au.desc[$p] = $(if ($ds.Trim()) { AutoCut $ds 40 } else { [string]$script:tmProc[$fp] })
+  }
+  [string]$script:au.desc[$p]
+}
+# A futó automatikus szakasz vége: legfeljebb 30 mp-enként menti / küldi (a JSON-írás lassú)
+function AutoMark { $x = $script:au.seg; if ($x) { SegTouch (DayOf $x.start); SegSave; $script:au.saved = [int64]$x.end } }
+function AutoTo($t) {
+  $x = $script:au.seg; if (-not $x) { return }
+  $t = [int64]$t; if ($t -le [int64]$x.end) { return }
+  $x.end = $t
+  if ($t - $script:au.saved -ge 30000) { AutoMark }
+}
+function AutoOpen($lab, $kind, $at) {
+  $at = [int64]$at
+  # ugyanaz folytatódik (pl. rövid megszakítás után): a nap utolsó szakaszát hosszabbítja, nem darabol
+  $l = $script:seg[(DayOf $at)]
+  if ($l -and $l.Count) {
+    $y = $l[$l.Count - 1]
+    if ($y.item -eq 'auto' -and $y.name -eq $lab -and $y.kind -eq $kind -and $null -ne $y.end -and $at -ge [int64]$y.end -and $at - [int64]$y.end -lt 300000) {
+      $script:au.seg = $y; $script:au.label = $lab; $script:au.cand = ''; $script:au.saved = [int64]$y.end; return
+    }
+  }
+  SegAdd 'auto' $lab $kind $at $at
+  $l = $script:seg[(DayOf $at)]
+  $script:au.seg = $l[$l.Count - 1]; $script:au.label = $lab; $script:au.cand = ''; $script:au.saved = $at
+}
+function AutoClose {
+  $x = $script:au.seg
+  if ($x) {
+    $d = DayOf $x.start
+    # 5 mp-nél rövidebb darab nem kell (pl. épp elindítottál egy órát)
+    if ([int64]$x.end - [int64]$x.start -lt 5000 -and $script:seg[$d]) { $script:seg[$d].Remove($x); SegTouch $d; SegSave } else { AutoMark }
+  }
+  $script:au.seg = $null; $script:au.label = ''; $script:au.cand = ''
+}
+function AutoStep($lab, $act) {
+  $a = $script:au
+  if ($a.seg -and (DayOf $a.seg.start) -ne (DayOf $act)) { AutoClose }
+  if (-not $a.seg) { AutoOpen $lab 'auto' $act; return }
+  if ($lab -eq $a.label) { $a.cand = ''; AutoTo $act; return }
+  if ($lab -ne $a.cand) { $a.cand = $lab; $a.candAt = [int64]$act; AutoTo $act; return }
+  if ($act - $a.candAt -ge 60000) {
+    # legalább 1 perce a másik program van elöl: onnantól az számít
+    $at = [int64]$a.candAt; $x = $a.seg
+    $x.end = [int64][Math]::Max([int64]$x.start, $at); AutoClose
+    AutoOpen $lab 'auto' $at; AutoTo $act
+  } else { AutoTo $act }
+}
+function AutoPump {
+  if (-not $script:set.auto -or -not $script:fgOk -or -not $script:idleOk -or $script:modal) { return }
+  if (DayOff) { if ($script:au.seg) { AutoClose; AutoShow }; return }   # műszak vége mára: nem figyel
+  $now = NowMs
+  if ($now -lt $script:au.next) { return }
+  $script:au.next = $now + 5000
+  $a = $script:au
+  $idle = [TeendoimIdle]::IdleMs(); $act = [int64]($now - $idle)
+  $prev = [int64]$a.lastAct
+  $runs = @(RunningAll)
+  # robot teszt óra nélkül: kint vagy a robotnál, a teszt ideje munka
+  if (-not $runs.Count -and $script:rt -and $script:rt.run) {
+    $lab = 'Robot teszt · ' + (RtLabel $script:rt.run.folder $script:rt.run.program)
+    if (-not $a.seg -or $a.label -ne $lab) { AutoClose; AutoOpen $lab 'away' ([Math]::Min($now, [Math]::Max([int64]$script:rt.run.from, $prev))) }
+    AutoTo $now; $a.lastAct = $now; return
+  }
+  # fut egy óra: az idősávba az kerül
+  if ($runs.Count) { AutoClose; $a.lastAct = $now; return }
+  # nem nyúlsz a géphez: a szakasz az utolsó mozdulatnál áll (5 percen belül visszajössz → folytatódik)
+  if ($idle -ge 120000) { AutoShow; return }
+  $a.lastAct = $act
+  # visszajöttél: ha 5 percnél tovább nem voltál itt (ugyanazon a napon), megkérdezi, hol voltál.
+  # Ha egy megállított óra miatt már kérdez (lásd ShowAway), az intézi.
+  if ($prev -gt 0 -and $act - $prev -ge 300000 -and (DayOf $prev) -eq (DayOf $act)) {
+    AutoClose
+    if (-not $script:awayFrom) { AutoGone $prev $act }
+  }
+  $fp = [TeendoimFg]::Pid()
+  $lab = $null
+  if ($fp -gt 0 -and $fp -ne $PID) { $lab = AutoLabel $fp }
+  if (-not $lab) { $lab = $(if ($a.label) { $a.label } else { 'Általános munka' }) }
+  AutoStep $lab $act
+  AutoShow
+}
+# Látszik, mit mér most magától: a kártyán a nap csíkja alatt, összecsukva a fülön (Alex, 2026. dec. 2.)
+function AutoShow {
+  $x = $script:au.seg
+  $idle = $(if ($script:idleOk) { [TeendoimIdle]::IdleMs() } else { 0 })
+  $on = $script:set.auto -and $x -and -not @(RunningAll).Count -and -not $script:away.Count
+  if ($on) {
+    $nm = [string]$script:au.label
+    $U.AutoNow.Text = $(if ($idle -ge 120000) { 'Magától mérem (most nem vagy a gépnél): ' } else { 'Magától mérem: ' }) + $nm + '  ·  ' + (FmtDur ([int64]$x.end - [int64]$x.start))
+    $U.AutoNow.ToolTip = 'Az elöl lévő ablakot nézi (amibe utoljára kattintottál). Ha egy teendő órája fut, az számít.'
+    $U.AutoNowBox.Visibility = 'Visible'
+    $U.TabTimer.Visibility = 'Visible'; $app = @($nm -split ' · ')[0]; $U.TabTimerText.Text = AutoCut $app 16
+    $U.TabTimer.Background = Brush $C.line; $U.TabTimerText.Foreground = Brush $C.fg
+  } else {
+    $U.AutoNowBox.Visibility = 'Collapsed'
+    if (-not @(RunningAll).Count -and -not $script:away.Count) { $U.TabTimer.Visibility = 'Collapsed' }
+  }
+}
+function AutoInfo {
+  if (-not $script:set.auto) { return 'Automatikus napló: kikapcsolva' }
+  if (DayOff) { return 'Automatikus napló: műszak vége mára, nem figyel' }
+  if (-not $script:fgOk -or -not $script:idleOk) { return 'Automatikus napló: ezen a gépen nem megy' }
+  if ($script:au.err) { return 'Automatikus napló hiba: ' + (AutoCut $script:au.err 80) }
+  if (@(RunningAll).Count) { return 'Automatikus napló: most a futó óra számít' }
+  if ($script:au.seg) { return 'Automatikus napló: ' + $script:au.label }
+  'Automatikus napló: vár (még nem mért semmit)'
+}
+# Távollét: szünetidőben Szünet, a többi „Gép nélkül” – és ha ez legalább 5 perc, megkérdezi, hol voltál
+function AutoGone($from, $to) {
+  $segs = @(); $work = [int64]0
+  foreach ($p in (AwaySegs $from $to)) {
+    $brk = $p[0] -eq 'break'
+    SegAdd '' $(if ($brk) { 'Szünet' } else { $awayName }) $(if ($brk) { 'break' } else { 'away' }) $p[1] $p[2]
+    $l = $script:seg[(DayOf $p[1])]; $x = $l[$l.Count - 1]; $segs += $x
+    if (-not $brk) { $work += [int64]$p[2] - [int64]$p[1] }
+  }
+  if ($work -lt 300000) { return }
+  $script:au.goneSegs = $segs
+  ShowWhere $from $to
+}
+# A „Hol voltál?” gombjai (a megállt-óra kártyán is)
+function WhereOpts {
+  $o = @()
+  $cur = $script:tmCur
+  $o += , @($(if ($cur) { 'Robotnál · ' + (RtProg $cur.program) } else { 'Robotnál' }), 'away')
+  $o += , @('Műhely', 'away'); $o += , @('Megbeszélés', 'away'); $o += , @('Szünet', 'break'); $o += , @('Nem dolgoztam', 'idle')
+  $o
+}
+function WhereFill([scriptblock]$pick) {
+  $U.AwayWhere.Children.Clear()
+  foreach ($w in (WhereOpts)) {
+    $b = New-Object Windows.Controls.Border; $b.Style = $win.Resources['Chip']; $b.Margin = '0,0,6,6'; $b.Padding = '11,6'
+    $b.Tag = @{ name = $w[0]; kind = $w[1]; pick = $pick }
+    $b.Child = Txt $w[0] 13 $C.fg 'SemiBold'
+    Hoverable $b
+    $b.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; & $s.Tag.pick $s.Tag.name $s.Tag.kind })
+    [void]$U.AwayWhere.Children.Add($b)
+  }
+  $U.AwayWhereBox.Visibility = 'Visible'
+}
+function ShowWhere($from, $to) {
+  $script:awayMode = 'auto'
+  $hm = { param($ms) [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$ms).LocalDateTime.ToString('HH:mm') }
+  $U.AwayTitle.Text = "Nem voltál a gépnél: $(& $hm $from)–$(& $hm $to). Hol voltál?"
+  $U.AwaySub.Text = "Ha nem választasz, $awayName marad (munkaidőnek számít). Szünetidőben Szünet."
+  foreach ($b in $U.AwayGo, $U.AwayCount, $U.AwayKeep) { $b.Visibility = 'Collapsed' }
+  WhereFill { param($name, $kind) WherePick $name $kind }
+  $U.AwayWhereHint.Text = ''
+  $U.Away.Visibility = 'Visible'
+  Anim $U.Away.LayoutTransform $SY 0 1 420; Anim $U.Away $OP 0 1 380
+  if (-not $script:open) { Expand $true }
+}
+# Automatikus távollét átnevezése a választás szerint
+function WherePick($name, $kind) {
+  foreach ($x in @($script:au.goneSegs)) {
+    if ($x.kind -eq 'break') { continue }
+    $x.kind = $kind; $x.name = $(if ($kind -eq 'break') { 'Szünet' } elseif ($kind -eq 'idle') { $idleName } else { $name })
+    SegTouch (DayOf $x.start)
+  }
+  SegSave; $script:au.goneSegs = @()
+  CloseAway; Render
+}
+# Megállt óra után: a távollét a választás szerint, és az óra megy tovább (mint a Folytatás)
+function AwayWherePick($name, $kind) {
+  if ($script:awayFrom) { AddAway ([int64]$script:awayFrom) (AwayTo) $name $kind }
+  foreach ($id in $script:away) { $x = FindItem $id; if ($x -and $x.state -eq 'open') { StartRun $x; $script:fresh += $x.id } }
+  CloseAway; Commit
 }
 
 # ---------- Robot teszt: Teszt indul / Teszt vége (Alex, 2026. dec. 1.) ----------
@@ -2672,7 +2960,7 @@ function RtPump {
   if ($cur -and ($cur.folder -ne $script:rt.folder -or $cur.program -ne $script:rt.program)) { $script:rt.folder = $cur.folder; $script:rt.program = $cur.program; RtSave; RtPaint }
   if ($script:rt.run) { $U.RtTime.Text = RtTimeTxt $script:rt.run $now; $U.RtSub.Text = RtSubTxt $script:rt.run $now; RtPhMin }
   # elfelejtett indítás: hosszú távollét a DTPS után → visszakérdez
-  if ($script:idleOk -and -not $script:rt.run -and -not $script:modal) {
+  if ($script:idleOk -and -not $script:rt.run -and -not $script:modal -and -not (DayOff)) {
     $idle = [TeendoimIdle]::IdleMs()
     if ($idle -ge 900000) { if (-not $script:rtAwayFrom) { $script:rtAwayFrom = [int64]($now - $idle) } }
     elseif ($script:rtAwayFrom -and $idle -lt 5000) {
@@ -2955,6 +3243,7 @@ function AddMenu($header, [scriptblock]$click) {
 $singleMenu = AddMenu 'Egyszerre csak egy óra fusson (váltás)' { $script:set.single = -not $script:set.single; SaveSet
   if ($script:set.single) { $r = @(RunningAll | Sort-Object @{ Expression = { $_.startedAt } } -Descending); for ($i = 1; $i -lt $r.Count; $i++) { StopRun $r[$i]; $r[$i].state = 'open' }; Commit } }
 $singleMenu.IsCheckable = $true
+[void](AddMenu 'Műszak vége mára (nem figyel tovább)' { ShiftEnd })
 [void](AddMenu 'Új tevékenység-gomb…' { ActAdd })
 [void](AddMenu 'Kész tételek törlése' { ClearDone })
 [void](AddMenu 'Hátralévők idejének nullázása' { ResetTime })
@@ -2964,12 +3253,15 @@ $nmOn = New-Object Windows.Controls.MenuItem; $nmOn.Header = 'Beírás a naplób
 $nmOn.add_Click({ NaploToggle })
 $nmSetup = New-Object Windows.Controls.MenuItem; $nmSetup.Header = 'Név és belépési kód…'
 $nmSetup.add_Click({ [void](NaploSetup) })
+$nmAuto = New-Object Windows.Controls.MenuItem; $nmAuto.Header = 'Automatikus napló (magától méri, mivel dolgozol)'; $nmAuto.IsCheckable = $true
+$nmAuto.add_Click({ $script:set.auto = -not $script:set.auto; if (-not $script:set.auto) { AutoClose }; SaveSet })
+$nmAutoInfo = New-Object Windows.Controls.MenuItem; $nmAutoInfo.IsEnabled = $false
 $nmBack = New-Object Windows.Controls.MenuItem; $nmBack.Header = 'Korábbi kész teendők beküldése…'
 $nmBack.add_Click({ NaploBackfill })
 $nmOpen = New-Object Windows.Controls.MenuItem; $nmOpen.Header = 'Napló megnyitása a böngészőben'
 $nmOpen.add_Click({ try { Start-Process $naploPage } catch {} })
 $nmInfo = New-Object Windows.Controls.MenuItem; $nmInfo.IsEnabled = $false
-foreach ($m in $nmOn, $nmSetup, $nmBack, $nmOpen, (New-Object Windows.Controls.Separator), $nmInfo) { [void]$naploMenu.Items.Add($m) }
+foreach ($m in $nmOn, $nmAuto, $nmAutoInfo, $nmSetup, $nmBack, $nmOpen, (New-Object Windows.Controls.Separator), $nmInfo) { [void]$naploMenu.Items.Add($m) }
 [void]$script:menu.Items.Add($naploMenu)
 $kozMenu = New-Object Windows.Controls.MenuItem; $kozMenu.Header = 'BREMAT Központ'
 $kmWeb = New-Object Windows.Controls.MenuItem; $kmWeb.Header = 'Központ megnyitása'
@@ -3005,6 +3297,8 @@ $script:menu.add_Opened({ param($s, $e)
   foreach ($m in $s.Items) { if ($m.Header -eq 'Indítás a Windows-zal') { $m.IsCheckable = $true; $m.IsChecked = [bool]$script:set.autostart } }
   foreach ($m in $idleMenu.Items) { $m.IsChecked = ([int]$m.Tag -eq [int]$script:set.idleMin) }
   $nmOn.IsChecked = [bool]$script:set.naplo
+  $nmAuto.IsChecked = [bool]$script:set.auto; $nmAuto.IsEnabled = [bool]($script:fgOk -and $script:idleOk)
+  $nmAutoInfo.Header = $(try { AutoInfo } catch { 'Automatikus napló: –' })
   $singleMenu.IsChecked = [bool]$script:set.single
   $ust = UpdRead
   $umInfo.Header = $(if ($ust -and $ust.at) { "Utolsó frissítés: $(([datetime]$ust.at).ToString('yyyy.MM.dd. HH:mm'))" } else { 'Még nem frissült magától.' }) + $(if ($script:upd.msg) { " $($script:upd.msg)" } else { '' })
@@ -3028,6 +3322,7 @@ $win.Left = $x - 16; $win.Top = $y - 16          # 16 = az árnyék körüli mar
 $script:ax = $win.Left; $script:ay = $win.Top
 # Kilépéskor a futó óra megáll, az idő megmarad
 $win.add_Closing({
+  try { AutoMark } catch {}
   # frissítés miatti újraindítás: a futó órák nem állnak meg, az új példány folytatja őket
   if ($script:updRestart) { SaveData; $script:set.lastSeen = NowMs; SaveSet; FlushNow; return }
   foreach ($r in @(RunningAll)) { StopRun $r; $r.state = 'open' }
