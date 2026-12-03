@@ -211,7 +211,9 @@ main {
   display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
 .ms.fill, .hw:hover .hw-tt .ms, .hw-dock a:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); } .hw-c-gy { --c: #0e8ea3; }
+.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); } .hw-c-gy, .hw-gy { --c: #0e8ea3; }
+.hw-gy-now { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--c) 10%, transparent); margin-bottom: 10px; }
+.hw-gy-now b { font-family: var(--display); }
 .hw-c-ae, .hw-ae { --c: var(--ae); } .hw-c-idea, .hw-idea { --c: var(--idea); } .hw-c-proj, .hw-proj, .hw-c-settings { --c: var(--proj); }
 .hw-page { width: min(1180px, 100%); display: flex; flex-direction: column; gap: 0; padding-bottom: 110px; }
 .hw-aura { position: fixed; inset: -20vmax; z-index: -1; pointer-events: none; filter: blur(50px) saturate(1.5); }
@@ -1438,6 +1440,7 @@ const HW_DEF = [
   ['shift', 'Műszak', 'Mennyi van hátra, következő szünet', 'shift', 'naplo'],
   ['naplo', 'Munkanapló', 'Futó teendő, fontosak, hátralévők', 'naplo', 'naplo'],
   ['pt', 'Robot programok', 'Tesztre vár, javítani kell, kész', 'pt', 'pt'],
+  ['gy', 'Gyártás', 'Mi megy most, MEO, havi darab', 'gy', 'gy'],
   ['valk', 'Valk heti lap', 'E heti lap, jóváhagyás', 'valk', 'valk'],
   ['ae', 'ARC-EYE edző', 'Szint és XP', 'ae', 'ae'],
   ['idea', 'Ötletek', 'Ami folyamatban van', 'idea', 'idea'],
@@ -1480,6 +1483,7 @@ function hwClock() {
 const HW_SHELL = {
   naplo: ['wide tall', '/naplo/', 'Munkanapló'],
   pt: ['wide', '#/teszt', 'Robot programok'],
+  gy: ['wide', '#/gyartas', 'Gyártás'],
   valk: ['', '/valk/', 'Valk heti lap'],
   ae: ['', '/arceye/', 'ARC-EYE edző'],
   idea: ['wide', '#/otletek', 'Ötletek'],
@@ -1569,6 +1573,7 @@ function renderHome() {
   if (hwVis.valk || hwVis.dock) loadValk().catch((e) => hwErr('valk', e));
   if (hwVis.idea) loadIdeasIsland().catch((e) => hwErr('idea', e));
   loadPtIsland().catch((e) => hwErr('pt', e));   // a kereső a termékeket is ebből kapja
+  if (hwVis.gy) loadGyIsland().catch((e) => hwErr('gy', e));
   if (hwVis.proj) loadProjIsland().catch((e) => hwErr('proj', e));
   if (hwVis.ae) loadAeIsland();
 }
@@ -2054,6 +2059,26 @@ async function loadPtIsland() {
   const segs = rows.map((x) => { const v = x.n / n; const out = v ? `<circle cx="62" cy="62" r="${r}" stroke-width="14" style="stroke:${x.color}" stroke-dasharray="${Math.max(0, c * v - 3)} ${c}" stroke-dashoffset="${-c * acc}"/>` : ''; acc += v; return out; }).join('');
   hwFill('pt', `<div class="hw-donut"><div class="ring"><svg viewBox="0 0 124 124" aria-hidden="true"><circle class="tr" cx="62" cy="62" r="${r}" stroke-width="14"/>${segs}</svg><div class="lab"><b>${t.ok + t.auto}</b><span>kész</span></div></div>
     <ul class="hw-legend">${rows.map((x) => `<li style="--k:${x.color}"><b class="tab">${x.n}</b> ${esc(x.t)}</li>`).join('')}</ul></div>`, t.wait);
+}
+
+// --- Gyártás widget (2026. dec. 3., Alex): mi megy most, hány vár / MEO-nál, e havi darab ---
+async function loadGyIsland() {
+  const r = await api.gyList(); gyCache = r;
+  const now = Date.now(), items = r.items || [];
+  for (const g of items) hwIndex.push({ t: `${g.sku} gyártás`, s: `${GY_STATES[gyState(g)].t} · ${gyItemsText(g)}`, k: 'gy', u: `#/gyartas/${g.id}` });
+  const by = (s) => items.filter((g) => gyState(g) === s);
+  const month = ymdFmt.format(new Date()).slice(0, 7);
+  const done = by('done').filter((g) => ymdFmt.format(new Date(g.done_at)).slice(0, 7) === month);
+  const pcs = done.reduce((a, g) => a + gyPieces(g), 0);
+  const live = [...by('run'), ...by('meo')];
+  const nowHtml = live.slice(0, 2).map((g) => {
+    const st = gyStats(g, gyOffice(g.id), now), e = gyNow(g);
+    const what = e.k === 'off' && e.info ? e.info : GY_PHASES[e.k].t;
+    return `<div class="hw-gy-now"><span><b>${esc(g.sku)}</b> · <b style="color:${gyC(e.k)}">${esc(what)}</b> ${hhmm(e.at)} óta</span>${gyMini(st)}<span class="hw-mini" style="margin:0">${esc(gyItemsText(g))} · eddig ${gyMin(st.total)}</span></div>`;
+  }).join('');
+  const rows = [['Vár', GY_STATES.wait.c, by('wait').length], ['Folyamatban', GY_STATES.run.c, by('run').length], ['MEO-nál', GY_STATES.meo.c, by('meo').length], [`Lezárva e hónapban · ${pcs} db`, GY_STATES.done.c, done.length]];
+  hwFill('gy', `${nowHtml || '<p class="hw-lead">Most nem megy gyártás.</p>'}
+    <ul class="hw-legend">${rows.map(([t, c, n]) => `<li style="--k:${c}"><b class="tab">${n}</b> ${esc(t)}</li>`).join('')}</ul>`, by('meo').length);
 }
 
 // --- ARC-EYE edző widget: a szint és az XP, a /arceye/ oldal böngészőben tárolt állapotából ---
