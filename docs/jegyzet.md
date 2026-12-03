@@ -631,6 +631,31 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   - Teszt tábla: ≤820 px-en kártyás (3 oszlop), nincs vízszintes görgetés.
 - **Megállít / Folytat** (Alex, dec. 1. 11:03): a teszt órája mellett gomb (oldal + Teendőim). Megállít = `pause` szakasz, Folytat = `go` (a szünet előtti szakasz megy tovább; ha nem volt, csak „megy”). `phaseList` oldja fel a `go`-t, `runClock` = idő szünet nélkül (szünetben áll). Ha csak Megállít / Folytat volt, a végén kell a becslés (`run_end est`).
 
+## Gyártás kísérő (2026. december 3., Alex kérése)
+- Cél: a tesztelt, **automatizált** termékek gyártásának követése (Robot működési napló 1. lépés). Pl. a lakatos
+  összerakott 10 konténer csövet (3100.0610: 5 jobb, 5 bal) → Alex felveszi → kint a robotnál szakaszokban dolgozik
+  → MEO átnézi → jó: lezárva, nem jó: újra javítás → MEO → lezárva. A végén összesítő, és globál statisztika.
+- Fő elv (Alex félelme: macerás óra start/stop, ha behívják az irodába): **nincs óra, csak állapot.** A szakasz addig
+  megy, amíg át nem vált. Az idő = a szakaszok ideje MÍNUSZ: a gépnél töltött idő (Teendőim jel, ≥ 3 perc egyben =
+  iroda), a műszak szünetei (8:00–8:15, 10:15–10:30, 12:00–12:30, `BREAKS`), a „MEO-nál” és az „Áll” szakasz.
+  Gyártáskor a laptop az irodában marad (Alex) → gépnél = iroda, gép nélkül = robot.
+- Közös logika: `public/gyartas.js` (`GY_PHASES` ele/heg/uto/jav/meo/off, `gyNew`, `gyOp`, `gyStats`, `mergeOffice`,
+  `breakWins`, `gyByProduct`) – a böngésző, a demó és a szerver is ezt tölti. Műveletek (`gyOp`): `phase {k, at?, info?}`,
+  `meo {ok, text}` (nem jó → `off` „javításra vár”; jó → `done_at`), `reopen`, `ev_move {i, at}`, `ev_delete {i}`,
+  `info`, `items`, `away {k, from, to}` (Teendőim; csak ha közben nem váltott; `off` = „mást csináltam”, utána az előző megy).
+- Szerver (`/api/kozpont`): `gy_list` ({items, office}), `gy_add {pid, items, info}`, `gy_op {id, op}`, `gy_delete` (másolat
+  `dg/<id>`), `gy_pc {op: ping | away}` (a Munkanapló kódjával is). Tárolás: `gy/<uuid>`, a gépnél-jelek külön `gyo/<uuid>`
+  (egyetlen író). A ping csak a futó (nem lezárt, elindult) gyártásokhoz ír.
+- Felület: `#/gyartas` (Új gyártás: termék az Automatizált csoportból, darab részenként; oszlopok Vár / Folyamatban /
+  MEO-nál / Lezárva), `#/gyartas/<id>` (4 nagy szakasz-gomb, infó, Átadom MEO-nak / Áll, MEO jó / nem jó; összesítő,
+  idősáv, szakasz-tábla ceruzával és törléssel), `#/gyartas/most` (QR a robotnál → a futó gyártás), `#/gyartas/stat`
+  (Hónap / Év: darab, robotnál, átlag/db, javítás %, MEO elsőre jó %, termékenként). A gomb helyben azonnal vált
+  (`gyOp` a böngészőben), a küldés a háttérben. Menü + dokk + kereső: „Gyártás”.
+- Teendőim (`GyPump`, a `Tick`-ből): percenként `gy_pc ping`, ha 2 percen belül nyúlt a géphez (nem `DayOff`). A „Hol
+  voltál?” kártyán (`ShowWhere`, ≥ 5 p gép nélkül) futó gyártásnál elöl „Gyártás · Előkészület / Hegesztés / Utómunka /
+  Javítás”; a választás `gy_pc away`, más gomb = `off`. Windows nélkül itt nem tesztelhető.
+- Később (Alex, 2026. dec. 3. terv): robot vs. kézi, megtérülés, heti pendant ACCUM fotó, összkép a főnöknek.
+
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).
   Küldetések, Beállítás-iskola, Éles feladat, Képernyő, Hibakereső, Gyorskérdések, Programrakó.
