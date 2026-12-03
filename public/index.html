@@ -421,6 +421,13 @@ main {
 .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
 .err { color: var(--bad); font-weight: 600; margin: 0; }
 .gate { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
+/* Belépés (2026. dec. 3., Alex): a kezdőlap Színes üveg háttere, fejléc nélkül, középen; fölötte nagy BREMAT Központ cím */
+.gate-on .topbar { display: none; }
+.gate-wrap { min-height: calc(100dvh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 16px 0 8vh; }
+.gate-logo { margin: 0; text-align: center; font: 400 clamp(36px, 8vw, 64px)/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; color: var(--text); animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
+.gate-logo span { color: var(--accent); }
+.gate-wrap .gate { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .gate-logo { animation: none; } }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; display: none;
   padding: 12px 18px; border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 700; box-shadow: var(--shadow); }
 .demo-bar { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: 12px; background: #e9a92b; color: #1b1200; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
@@ -1408,17 +1415,20 @@ const api = new Proxy(DEMO ? demoApi() : live, { get: (t, k) => (isRO() && typeo
 })();
 function renderGate(msg = '') {
   $('#menuBtn').hidden = true;
-  $('#app').innerHTML = `
+  document.documentElement.classList.add('sg-on', 'gate-on'); silk.pause(document.documentElement.dataset.theme !== 'dark');
+  $('#app').innerHTML = `<div class="gate-wrap">
+    <h1 class="gate-logo">BREMAT <span>Központ</span></h1>
     <form class="gate card glass" id="gateForm">
       <h2>Belépés</h2>
       <p class="muted" style="margin:0">Írd be a hozzáférési kódot. Ezen az eszközön megjegyzi.</p>
       ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
       <label class="field"><span>Hozzáférési kód</span><input id="gateCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
       <button class="btn primary" type="submit"><i data-lucide="log-in"></i>Belépés</button>
-    </form>`;
+    </form></div>`;
   icons(); $('#gateCode').focus();
   $('#gateForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const code = $('#gateCode').value.trim();
+    if (code.replace(/[^0-9A-Za-z]/g, '').length < 12) return renderGate('A kód legalább 12 betű vagy szám.');
     try { const r = await api.ping(code); store.set('km-kod', code); setRole(r); route(); }
     catch (err) { renderGate(err instanceof AccessError ? 'Hibás hozzáférési kód.' : err.message); }
   });
@@ -3010,7 +3020,7 @@ const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beal
 const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
 function route() {
-  document.documentElement.classList.remove('hw-on', 'sg-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
+  document.documentElement.classList.remove('hw-on', 'sg-on', 'gate-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
   if (OLD.test(location.hash)) return location.replace('/valk/' + location.search + location.hash);
   if (!DEMO && !kmCode()) return renderGate();
   if (isRO() && (location.hash === '#/otletek' || location.hash === '#/projektek')) return location.replace('#/');
