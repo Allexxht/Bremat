@@ -18,7 +18,7 @@ async function rejects(p, status, re) {
 test('kód kell', async () => {
   const s = memoryStore();
   await rejects(handle(JSON.stringify({ action: 'ping', code: 'rossz' }), ctx(s)), 401);
-  assert.equal(await call(s, { action: 'ping' }), true);
+  assert.deepEqual(await call(s, { action: 'ping' }), { role: 'admin' });
 });
 
 test('új bejegyzés: ellenőrzés', async () => {
@@ -159,4 +159,19 @@ test('napi idősáv: mentés, felülírás, lekérés', async () => {
   // A bejegyzések közé nem kerül
   assert.deepEqual(await call(s, { action: 'range', from: '2026-11-02', to: '2026-11-08' }), []);
   await rejects(call(s, { action: 'time_range', from: '2026-01-01', to: '2026-11-08' }), 400, /hosszú/);
+});
+
+test('olvasói kód: naplót lát, írni nem tud, a Teendőim állapotát nem kapja', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code) => handle(JSON.stringify({ code, ...o }), { ...ctx(s), viewerCode: VIEW });
+  const r = await c({ action: 'create', entry: entry(), name: 'Alex' }, CODE);
+  assert.deepEqual(await c({ action: 'ping' }, VIEW), { role: 'viewer' });
+  assert.equal((await c({ action: 'range', from: '2026-11-02', to: '2026-11-08' }, VIEW)).length, 1);
+  assert.equal((await c({ action: 'all' }, VIEW)).length, 1);
+  assert.ok(Array.isArray(await c({ action: 'history', id: r.id }, VIEW)));
+  assert.ok(Array.isArray(await c({ action: 'time_range', from: '2026-11-02', to: '2026-11-08' }, VIEW)));
+  for (const a of [{ action: 'create', entry: entry(), name: 'X' }, { action: 'update', id: r.id, version: 1, entry: entry(), name: 'X' }, { action: 'delete', id: r.id, name: 'X' }, { action: 'todo_status' }, { action: 'todo_status_set', name: 'X', status: {} }, { action: 'time_day_set', name: 'X', day: {} }]) {
+    await rejects(c(a, VIEW), 403, /Olvasói/);
+  }
+  assert.equal((await c({ action: 'all' }, CODE)).length, 1);
 });

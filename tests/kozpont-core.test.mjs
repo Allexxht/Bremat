@@ -13,7 +13,7 @@ test('rossz kóddal semmit nem ad ki', async () => {
 });
 
 test('jó kóddal a projektköröket adja', async () => {
-  assert.equal(await call({ action: 'ping' }), true);
+  assert.deepEqual(await call({ action: 'ping' }), { role: 'admin' });
   const r = await call({ action: 'projects' });
   assert.ok(r.projects.length >= 1);
   assert.match(r.private_index, /^https:\/\/claude\.ai\/artifact\//);
@@ -57,4 +57,19 @@ test('ötletek: felvétel, állapot, miért, törlés (másolattal)', async () =
   assert.equal(list.length, 1);
   assert.ok(await store.get(`d/${a.id}`), 'törlés előtt másolat');
   await assert.rejects(handle(JSON.stringify({ code: 'rossz', action: 'idea_list' }), { accessCode: CODE, store }), (e) => e.status === 401);
+});
+
+test('olvasói kód: Robot programok és Gyártás látszik, Projektek / Ötletek nem, írni nem tud', async () => {
+  const { memoryStore } = await import('../lib/km-core.mjs');
+  const store = memoryStore(), VIEW = 'olvaso-kod-12345', SYNC = 'naplo-kod-123456';
+  const c = (o, code) => handle(JSON.stringify({ code, ...o }), { accessCode: CODE, syncCode: SYNC, viewerCode: VIEW, store });
+  assert.deepEqual(await c({ action: 'ping' }, VIEW), { role: 'viewer' });
+  assert.ok(await c({ action: 'pt_list' }, VIEW));
+  assert.ok(await c({ action: 'gy_list' }, VIEW));
+  for (const a of ['projects', 'idea_list', 'idea_add', 'idea_update', 'idea_delete', 'pt_op', 'pt_sync', 'pt_time', 'pt_test', 'gy_add', 'gy_op', 'gy_delete', 'gy_pc']) {
+    await assert.rejects(c({ action: a, text: 'x' }, VIEW), (e) => e.status === 403 && /Olvasói/.test(e.message), a);
+  }
+  assert.ok((await c({ action: 'projects' }, CODE)).projects.length);
+  assert.ok(await c({ action: 'idea_add', text: 'x' }, CODE));
+  await assert.rejects(c({ action: 'ping' }, SYNC), (e) => e.status === 401);   // a napló-kód csak a szinkronhoz jó
 });

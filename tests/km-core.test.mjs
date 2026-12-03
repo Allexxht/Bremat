@@ -32,7 +32,7 @@ test('kód: rossz, hiányzó, túl rövid szerveroldali kód', async () => {
 
 test('kód: kisbetű, kötőjel nélkül is jó', async () => {
   assert.equal(normalizeCode('abcde 12345-fghij_67890'), 'ABCDE12345FGHIJ67890');
-  assert.equal(await handle(req({ action: 'ping', code: 'abcde12345fghij67890' }), ctx(memoryStore())), true);
+  assert.deepEqual(await handle(req({ action: 'ping', code: 'abcde12345fghij67890' }), ctx(memoryStore())), { role: 'admin' });
 });
 
 test('beküldés: hibás lapok elutasítva', async () => {
@@ -178,4 +178,23 @@ test('„Nem üzemelt” hét: jelölés, lista, visszavonás', async () => {
   assert.equal(await un(), true);
   assert.deepEqual((await list()).map((r) => `${r.iso_week} ${r.robot}`), ['40 Valk robot', '38 Másik robot']);
   assert.equal((await mark({ marked_by: 'Újra' })).marked_by, 'Újra', 'visszavonás után újra jelölhető');
+});
+
+test('olvasói kód: lapokat lát, írni nem tud', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code) => handle(req({ ...o, code }), { ...ctx(s), viewerCode: VIEW });
+  const r = { id: await c({ action: 'submit', check: good() }, CODE) };
+  assert.deepEqual(await c({ action: 'ping' }, VIEW), { role: 'viewer' });
+  assert.equal((await c({ action: 'list' }, VIEW)).length, 1);
+  assert.equal((await c({ action: 'get', id: r.id }, VIEW)).id, r.id);
+  assert.deepEqual(await c({ action: 'idle_list' }, VIEW), []);
+  for (const a of [{ action: 'submit', check: good({ check_date: '2026-09-21' }) }, { action: 'approve', id: r.id, name: 'X' }, { action: 'delete', id: r.id, name: 'X' }, { action: 'idle_mark', idle: {} }, { action: 'idle_unmark' }]) {
+    await rejects(c(a, VIEW), 403, /Olvasói/);
+  }
+  assert.equal((await c({ action: 'list' }, CODE)).length, 1);
+  await rejects(c({ action: 'ping' }, 'rossz-kod-99999'), 401);
+  // ha nincs beállítva (vagy túl rövid / ugyanaz, mint a fő kód), nincs olvasó
+  await rejects(handle(req({ action: 'ping', code: VIEW }), ctx(s)), 401);
+  await rejects(handle(req({ action: 'ping', code: 'rovid' }), { ...ctx(s), viewerCode: 'rovid' }), 401);
+  assert.deepEqual(await handle(req({ action: 'ping', code: CODE }), { ...ctx(s), viewerCode: CODE }), { role: 'admin' });
 });

@@ -40,7 +40,8 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
 - Az adatréteg két adapterből áll (`createApiAdapter()` éles, `createDemoAdapter()` `?demo`):
   új funkciót **mindkettőbe**.
 - Beküldött lap nem módosítható; törlés előtt másolat (`deleted/`, napló: `d/`).
-- Hozzáférési kód: `KM_ACCESS_CODE` (napló: `NAPLO_ACCESS_CODE`, ha van). Titkot ne írj a repóba – **a repó nyilvános**.
+- Hozzáférési kód: `KM_ACCESS_CODE` (napló: `NAPLO_ACCESS_CODE`, ha van); olvasói kód: `VIEWER_ACCESS_CODE` (csak néz,
+  új szerveroldali műveletnél döntsd el, kell-e a `*_READABLE` listába). Titkot ne írj a repóba – **a repó nyilvános**.
 
 ## Munkamódszer
 - **Előbb terv, Alex jóváhagyja. A `main`-re soha nem pusholunk és nem merge-elünk**
