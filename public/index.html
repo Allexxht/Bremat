@@ -211,7 +211,7 @@ main {
   display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
 .ms.fill, .hw:hover .hw-tt .ms, .hw-dock a:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); }
+.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); } .hw-c-gy { --c: #0e8ea3; }
 .hw-c-ae, .hw-ae { --c: var(--ae); } .hw-c-idea, .hw-idea { --c: var(--idea); } .hw-c-proj, .hw-proj, .hw-c-settings { --c: var(--proj); }
 .hw-page { width: min(1180px, 100%); display: flex; flex-direction: column; gap: 0; padding-bottom: 110px; }
 .hw-aura { position: fixed; inset: -20vmax; z-index: -1; pointer-events: none; filter: blur(50px) saturate(1.5); }
@@ -901,6 +901,81 @@ main {
   .drawer, .scrim, .nav a, body.menu-open .nav a { transition: none; }
 }
 @media (max-width: 480px) { .title { font-size: 17px; } }
+/* ---------- Gyártás kísérő (#/gyartas, 2026. dec. 3.) ---------- */
+.gy-newbar { display: flex; justify-content: center; }
+.gy-new { display: flex; flex-direction: column; gap: 12px; }
+.gy-new select, .gy-ctl input, .gy-head input, .gy-meo textarea { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass-strong); font: inherit; color: var(--text); width: 100%; }
+.gy-meo textarea { padding: 10px 12px; }
+.gy-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.gy-part { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--hover); font-weight: 700; }
+.gy-part input { width: 4.2em; min-height: 40px; text-align: center; font: 700 18px var(--display); border-radius: 10px; border: 1px solid var(--line); background: var(--glass-strong); color: var(--text); }
+.gy-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gy-row > input { flex: 1 1 200px; }
+.gy-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .gy-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .gy-cols { grid-template-columns: 1fr; } }
+.gy-col h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 15px var(--display); }
+.gy-col h3 i { width: 10px; height: 10px; border-radius: 3px; }
+.gy-col h3 small { margin-left: auto; color: var(--muted); font: 700 13px var(--body); }
+.gy-card { display: flex; flex-direction: column; gap: 5px; padding: 14px; margin-bottom: 10px; border-radius: 20px; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--shadow); color: var(--text); text-decoration: none; transition: transform .15s; }
+.gy-card:hover { transform: translateY(-2px); }
+.gy-ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.gy-ch h1 { margin: 0; font: 600 clamp(22px, 4vw, 28px)/1.15 var(--display); }
+.gy-ch h1 span { color: var(--muted); font-weight: 500; font-size: .75em; }
+.gy-tag { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff; background: var(--c); white-space: nowrap; }
+.gy-items { font-size: 13.5px; font-weight: 700; margin: 0; }
+.gy-line { font-size: 13.5px; color: var(--muted); }
+.gy-mini { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--hover); }
+.gy-mini i { display: block; height: 100%; }
+.gy-empty { margin: 4px 0 0; padding-left: 4px; }
+.gy-foot { text-align: center; font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.gy-head { display: flex; flex-direction: column; gap: 8px; }
+.gy-info { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; border: 0; background: none; padding: 4px 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+.gy-info svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.gy-ctl { display: flex; flex-direction: column; gap: 10px; }
+.gy-bigs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .gy-bigs { grid-template-columns: 1fr 1fr; } }
+.gy-big { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 76px; padding: 12px 14px; border-radius: 18px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--glass-strong)); color: var(--text); cursor: pointer; text-align: left; font: inherit; flex: 1 1 160px; }
+.gy-big b { font: 700 17px var(--display); color: var(--c); }
+.gy-big small { font-size: 12.5px; color: var(--muted); }
+.gy-big.on { background: var(--c); box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 40%, transparent); }
+.gy-big.on b, .gy-big.on small { color: #fff; }
+.gy-big:active { transform: scale(.97); }
+.gy-meob { flex: 3 1 220px; }
+.gy-meo { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--hover); }
+.gy-meo p { margin: 0; }
+.btn.gy-bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+.gy-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: 10px; margin-top: 6px; }
+.gy-kpis > div { padding: 10px 12px; border-radius: 16px; background: var(--hover); display: flex; flex-direction: column; }
+.gy-kpis span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.gy-kpis b { font: 700 clamp(20px, 3vw, 26px)/1.15 var(--display); letter-spacing: -.02em; white-space: nowrap; }
+.gy-kpis small { font-size: 12px; color: var(--muted); }
+.gy-kpis-l { margin: 0; }
+.gy-tl { position: relative; height: 22px; margin: 14px 0 2px; border-radius: 8px; background: var(--hover); overflow: hidden; }
+.gy-tl i { position: absolute; top: 0; bottom: 0; }
+.gy-tlx { display: flex; justify-content: space-between; font-size: 12px; }
+.gy-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin: 8px 0; }
+.gy-legend i, .gy-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.gy-scroll { overflow-x: auto; }
+.gy-tb { width: 100%; border-collapse: collapse; font-size: 14px; }
+.gy-tb th { text-align: left; font-size: 12.5px; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); }
+.gy-tb td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.gy-tb td small { display: block; color: var(--muted); font-size: 12px; }
+.gy-tb .r { text-align: right; } .gy-tb .n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gy-tb input[type=time] { min-height: 36px; border-radius: 8px; border: 1px solid var(--line); padding: 0 6px; font: inherit; }
+.gy-tb .icon-btn { width: 34px; height: 34px; display: inline-grid; }
+.gy-tb td:last-child { white-space: nowrap; }
+.gy-static .card, .gy-static .backlink { animation: none !important; }
+.gy-meol { margin: 4px 0; font-size: 14px; }
+.gy-end { justify-content: flex-end; }
+.gy-per { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.gy-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+@media (max-width: 760px) { .gy-two { grid-template-columns: 1fr; } }
+.gy-hbar { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+.gy-hbar i { height: 14px; border-radius: 7px; background: var(--hover); overflow: hidden; display: block; }
+.gy-hbar i b { display: block; height: 100%; border-radius: 7px; }
+.gy-hbar em { font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 600px) { .gy-tb { font-size: 13px; } .gy-tb th, .gy-tb td { padding: 6px 3px; } }
 </style>
 </head>
 <body>
@@ -921,6 +996,7 @@ main {
   </div>
   <nav class="nav">
     <a href="#/" data-view="#/" style="--i:0"><i data-lucide="house"></i>Kezdőlap</a>
+    <a href="#/gyartas" data-view="#/gyartas" style="--i:1"><i data-lucide="factory"></i>Gyártás</a>
     <a href="/arceye/" style="--i:1"><i data-lucide="scan-line"></i>ARC-EYE edző</a>
     <a href="#/beallitasok" data-view="#/beallitasok" style="--i:2"><i data-lucide="settings"></i>Beállítások</a>
   </nav>
@@ -932,6 +1008,7 @@ main {
 
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
+import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1107,6 +1184,10 @@ const live = {
   ideaDelete: (id) => post('/api/kozpont', 'idea_delete', { id }, kmCode()),
   ptList: () => post('/api/kozpont', 'pt_list', {}, kmCode()),
   ptOp: (id, op) => post('/api/kozpont', 'pt_op', { id, op }, kmCode()),
+  gyList: () => post('/api/kozpont', 'gy_list', {}, kmCode()),
+  gyAdd: (pid, items, info) => post('/api/kozpont', 'gy_add', { pid, items, info }, kmCode()),
+  gyOp: (id, op) => post('/api/kozpont', 'gy_op', { id, op }, kmCode()),
+  gyDelete: (id) => post('/api/kozpont', 'gy_delete', { id }, kmCode()),
 };
 
 /* ---------- Dátum (budapesti idő) ---------- */
@@ -1143,7 +1224,22 @@ function demoApi() {
   let pts = demoPt(ptId);
   const ptPc = demoPc(pts);
   const ptSynced = new Date(Date.now() - 3 * 60000).toISOString();
+  // Gyártás: ugyanaz a logika (gyNew, gyOp), mint a szerveren – csak memóriában
+  let gys = demoGy(pts), gyN = 0;
+  const gyOffice = demoGyOffice(gys);
   return {
+    gyList: () => d({ items: gys, office: gyOffice }),
+    gyAdd: (pid, items, info) => {
+      const p = pts.find((x) => x.id === pid);
+      try { const g = gyNew(p, { items, info }, { now: new Date(), newId: () => 'dg-' + (++gyN) + '-' + Date.now().toString(36) }); gys = [g, ...gys]; return d(g); }
+      catch (e) { return Promise.reject(new Error(e.message)); }
+    },
+    gyOp: (id, op) => {
+      const cur = gys.find((x) => x.id === id); if (!cur) return Promise.reject(new Error('Ismeretlen gyártás'));
+      try { const n = gyOp(cur, op, { now: new Date() }); gys = gys.map((x) => (x.id === id ? n : x)); return d(n); }
+      catch (e) { return Promise.reject(new Error(e.message)); }
+    },
+    gyDelete: (id) => { gys = gys.filter((x) => x.id !== id); return d(true); },
     ptList: () => d({ products: pts.filter((x) => !x.gone), synced_at: ptSynced, pctime: ptPc }),
     ptOp: (id, op) => {
       const cur = pts.find((x) => x.id === id); if (!cur) return Promise.reject(new Error('Ismeretlen termék'));
@@ -1255,6 +1351,35 @@ function demoPc(pts) {
   }
   return pc;
 }
+// Demó gyártások: az automatizált termékből (2950.5750) – egy lezárt (MEO 2. körre), egy fut, egy vár
+function demoGy(pts) {
+  const p = pts.find((x) => pstateOf(x) === 'auto') || pts[0];
+  const parts = countedParts(p), it = (n) => parts.length ? parts.slice(0, 2).map((x) => ({ key: x.key, label: x.name, n })) : [{ key: null, label: '', n: n * 2 }];
+  const now = Date.now(), M = 60000, H = 3600000, day = 86400000;
+  const mk = (id, ago, n, info) => gyNew(p, { items: it(n), info }, { now: new Date(now - ago), newId: () => id });
+  const run = (g, steps) => steps.reduce((x, [ago, o]) => gyOp(x, o, { now: new Date(now - ago) }), g);
+  const list = [];
+  for (let w = 1; w <= 6; w++) {   // korábbi hetek lezárt gyártásai
+    const b = now - w * 5 * day, n = 3 + (w % 3);
+    const t = (h) => now - (b + h * H);
+    let g = mk(`dg-old-${w}`, now - b + H, n, w === 2 ? 'sürgős' : '');
+    g = run(g, [[t(0), { type: 'phase', k: 'ele', info: 'köszörülés' }], [t(0.4), { type: 'phase', k: 'heg' }], [t(1.6 + w * 0.05), { type: 'phase', k: 'uto' }],
+      [t(1.9), { type: 'phase', k: 'jav' }], [t(2.2), { type: 'phase', k: 'meo' }],
+      ...(w % 2 ? [[t(2.5), { type: 'meo', ok: false, text: '1 db varrat nem teljes' }], [t(2.7), { type: 'phase', k: 'jav' }], [t(2.9), { type: 'phase', k: 'meo' }]] : []),
+      [t(3.1), { type: 'meo', ok: true }]]);
+    list.push(g);
+  }
+  let r = mk('dg-run', 3 * H, 5, 'a lakatos reggel szólt');
+  r = run(r, [[95 * M, { type: 'phase', k: 'ele', info: 'köszörülés, anyag hozás' }], [70 * M, { type: 'phase', k: 'heg' }]]);
+  list.push(r, mk('dg-wait', 40 * M, 6, 'holnap délelőtt'));
+  return list.reverse();
+}
+function demoGyOffice(list) {   // a futónál 20 percig a gépnél volt (iroda: nem számít)
+  const out = {}, now = Date.now();
+  for (const g of list) if ((g.ev || []).length) out[g.id] = [];
+  if (out['dg-run']) { let o = []; for (let m = 50; m >= 30; m--) o = mergeOffice(o, now - m * 60000); out['dg-run'] = o; }
+  return out;
+}
 const api = DEMO ? demoApi() : live;
 
 /* =====================================================================
@@ -1307,7 +1432,7 @@ $$('.nav a').forEach((a) => a.addEventListener('click', () => setTimeout(() => s
    kereső, nagy óra + a műszakból hátralévő idő, színezett widgetek, alul dokk.
    A Widgetek panelen ki-be kapcsolható, mi látszik (csak ezen az eszközön).
    ===================================================================== */
-const MSYM = { naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
+const MSYM = { gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
 const ms = (k, cls = '') => `<span class="ms ${cls}" aria-hidden="true">${MSYM[k] || k}</span>`;
 const HW_DEF = [
   ['shift', 'Műszak', 'Mennyi van hátra, következő szünet', 'shift', 'naplo'],
@@ -1398,13 +1523,14 @@ function renderHome() {
     { t: 'Munkanapló', s: 'Teendők és bejegyzések', k: 'naplo', u: '/naplo/' },
     { t: 'Valk heti lap', s: 'Robot karbantartás', k: 'valk', u: '/valk/' },
     { t: 'Robot programok', s: 'Mi vár tesztre, mit kell javítani', k: 'pt', u: '#/teszt' },
+    { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '#/gyartas' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '#/projektek' },
     { t: 'Beállítások', s: 'Megjelenés, név, belépés', k: 'settings', u: '#/beallitasok' },
     ...(helyiOn() ? [{ t: 'Valk fájlok', s: 'Cellák, jigek, adapterek – csak ezen a gépen', k: 'files', u: HELYI_URL }] : []),
   ];
-  const DOCK = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek'], 'sep',
+  const DOCK = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek'], 'sep',
     ...(helyiOn() ? [['files', HELYI_URL, 'Valk fájlok']] : []), ['settings', '#/beallitasok', 'Beállítások']];
   document.documentElement.classList.add('hw-on'); silk.pause(document.documentElement.dataset.theme !== 'dark');
   $('#app').innerHTML = `<div class="hw-page">
@@ -2618,9 +2744,229 @@ function renderSettings() {
 }
 
 /* =====================================================================
+   5d. Gyártás kísérő (#/gyartas) – 2026. dec. 3., Alex
+   Egy gyártás = egy kártya (automatizált termék, darab részenként). Szakaszok:
+   Előkészület / Hegesztés / Utómunka / Javítás → MEO-nál → jó: lezárva, nem jó: újra javítás.
+   Nincs óra: a szakasz addig megy, amíg át nem váltasz; a gépnél töltött idő (Teendőim jelzi)
+   és a szünetek nem számítanak. Telefonon ugyanez az oldal, nagy gombokkal.
+   ===================================================================== */
+const gyTabs = (cur) => `<nav class="tm-tabs no-print" aria-label="Gyártás"><a href="#/gyartas"${cur === 'list' ? ' aria-current="page"' : ''}><i data-lucide="factory"></i>Gyártások</a><a href="#/gyartas/stat"${cur === 'stat' ? ' aria-current="page"' : ''}><i data-lucide="chart-column"></i>Statisztika</a></nav>`;
+const gyC = (k) => (GY_PHASES[k] || GY_PHASES.off).c;
+const gyMin = (msv) => { const m = Math.round(msv / 60000); const h = Math.floor(m / 60); return h ? `${h} ó ${String(m % 60).padStart(2, '0')} p` : `${m} p`; };
+const gyStateTag = (g) => { const s = gyState(g); return `<span class="gy-tag" style="--c:${GY_STATES[s].c}">${GY_STATES[s].t}</span>`; };
+function gyMini(st) {
+  const tot = st.segs.reduce((a, x) => a + x.ms, 0);
+  if (!tot) return '';
+  return `<span class="gy-mini" aria-hidden="true">${st.segs.filter((x) => x.ms).map((x) => `<i style="width:${(x.ms / tot) * 100}%;background:${gyC(x.k)}"></i>`).join('')}</span>`;
+}
+let gyCache = null;   // { items, office } – a lista és a részletek között
+async function gyLoad() { gyCache = await guarded(() => api.gyList()); return gyCache; }
+const gyOffice = (id) => (gyCache?.office || {})[id] || [];
+
+async function renderGyList() {
+  $('#app').innerHTML = `<div class="page" style="max-width:1100px">
+    <div class="greet"><h1>Gyártás</h1><p>Automatizált termékek gyártása. Csak a szakaszt nyomod – a gépnél töltött idő és a szünetek magától kiesnek.</p></div>
+    ${gyTabs('list')}
+    <div id="gyNew"></div>
+    <div class="gy-cols" id="gyCols"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div>
+    <p class="muted gy-foot">Telefonon a robotnál: <b>${esc(location.origin)}/#/gyartas/most</b> – a futó gyártás nagy gombokkal (QR-kódnak jó).</p></div>`;
+  icons();
+  const [{ items }, { products }] = await Promise.all([gyLoad(), guarded(() => api.ptList())]);
+  let list = items, newOpen = false, pick = '';
+  const autos = products.filter((p) => pstateOf(p) === 'auto' || countedParts(p).some((x) => x.status === 'auto'));
+  const others = products.filter((p) => !autos.includes(p));
+  const partsOf = (p) => { const ps = countedParts(p); const a = ps.filter((x) => x.status === 'auto'); return a.length ? a : ps; };
+  const drawNew = () => {
+    const p = products.find((x) => x.id === pick);
+    $('#gyNew').innerHTML = !newOpen ? `<div class="gy-newbar"><button class="btn primary" type="button" data-a="open"><i data-lucide="plus"></i>Új gyártás</button></div>`
+      : `<form class="card glass gy-new" id="gyForm"><h2>Új gyártás</h2>
+        <label class="field"><span>Termék</span><select id="gyP" required><option value="">Válassz…</option>
+          ${autos.length ? `<optgroup label="Automatizált">${autos.map((x) => `<option value="${esc(x.id)}"${x.id === pick ? ' selected' : ''}>${esc(x.sku)} ${esc(x.name || '')}</option>`).join('')}</optgroup>` : ''}
+          ${others.length ? `<optgroup label="Többi (még nem automatizált)">${others.map((x) => `<option value="${esc(x.id)}"${x.id === pick ? ' selected' : ''}>${esc(x.sku)} ${esc(x.name || '')}</option>`).join('')}</optgroup>` : ''}</select></label>
+        ${!autos.length ? '<p class="muted" style="margin:0">Még nincs automatizált termék (Robot programok → termék → Automatizált).</p>' : ''}
+        ${p ? `<div class="gy-parts">${(partsOf(p).length ? partsOf(p) : [{ key: '', name: 'Darab' }]).map((x, i) => `<label class="gy-part"><span>${esc(x.name)}</span><input type="number" inputmode="numeric" min="0" max="10000" data-key="${esc(x.key)}" data-label="${esc(x.name)}" value="${i < 2 ? 5 : 0}" aria-label="${esc(x.name)} darab"></label>`).join('')}</div>` : ''}
+        <label class="field"><span>Infó (nem kötelező)</span><input type="text" id="gyInfo" maxlength="300" placeholder="pl. a lakatos szólt, 2. tétel"></label>
+        <div class="gy-row"><button class="btn primary" type="submit"><i data-lucide="check"></i>Felvesz</button><button class="btn" type="button" data-a="close">Mégse</button></div></form>`;
+    icons();
+  };
+  const drawCols = () => {
+    const now = Date.now();
+    const col = (s) => list.filter((g) => gyState(g) === s);
+    const done = col('done').sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 12);
+    const cards = (gs) => gs.map((g) => {
+      const st = gyStats(g, gyOffice(g.id), now), e = gyNow(g), s = gyState(g);
+      const line = s === 'wait' ? `felvéve ${whenText(g.created_at)}` : s === 'done' ? `${gyMin(st.total)} · ${gyMin(st.perPiece)}/db · MEO ${st.meoRounds}. körre` : `most: <b style="color:${gyC(e.k)}">${esc(e.info && e.k === 'off' ? e.info : GY_PHASES[e.k].t)}</b> ${hhmm(e.at)} óta · eddig ${gyMin(st.total)}`;
+      return `<a class="gy-card" href="#/gyartas/${esc(g.id)}"><span class="gy-ch"><b>${esc(g.sku)}</b>${gyStateTag(g)}</span>${g.name ? `<span class="muted">${esc(g.name)}</span>` : ''}<span class="gy-items">${esc(gyItemsText(g))}</span>${gyMini(st)}<span class="gy-line">${line}</span></a>`;
+    }).join('') || '<p class="muted gy-empty">–</p>';
+    $('#gyCols').innerHTML = [['wait', col('wait')], ['run', col('run')], ['meo', col('meo')], ['done', done]].map(([s, gs]) => `<section class="gy-col"><h3><i style="background:${GY_STATES[s].c}"></i>${GY_STATES[s].t}<small>${s === 'done' ? col('done').length : gs.length}</small></h3>${cards(gs)}</section>`).join('');
+  };
+  drawNew(); drawCols();
+  $('#gyNew').addEventListener('click', (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'open') { newOpen = true; drawNew(); $('#gyP')?.focus(); } if (a === 'close') { newOpen = false; drawNew(); } });
+  $('#gyNew').addEventListener('change', (e) => { if (e.target.id === 'gyP') { pick = e.target.value; drawNew(); } });
+  let busy = false;
+  $('#gyNew').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return;
+    const its = $$('#gyNew .gy-part input').map((i) => ({ key: i.dataset.key || null, label: i.dataset.label, n: Number(i.value) })).filter((x) => x.n > 0);
+    if (!pick) return toast('Válassz terméket.');
+    if (!its.length) return toast('Add meg a darabszámot.');
+    busy = true;
+    try { const g = await guarded(() => api.gyAdd(pick, its, $('#gyInfo').value)); list = [g, ...list]; gyCache.items = list; newOpen = false; pick = ''; drawNew(); drawCols(); toast(`Felvéve: ${g.sku} · ${gyPieces(g)} db`); }
+    catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; }
+  });
+  clearInterval(gyPoll);
+  gyPoll = setInterval(async () => { if (newOpen || document.hidden) return; try { const r = await api.gyList(); gyCache = r; list = r.items; drawCols(); } catch { /* következő körben */ } }, 30000);
+  window.addEventListener('hashchange', () => clearInterval(gyPoll), { once: true });
+}
+let gyPoll = null;
+
+async function renderGyOne(id) {
+  const app = $('#app');
+  app.innerHTML = `<div class="page" style="max-width:900px"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div>`;
+  let { items } = gyCache && id !== 'most' ? gyCache : await gyLoad();
+  if (id === 'most') {   // QR a robotnál: a futó gyártás (ha több van, a lista)
+    const live = items.filter((g) => ['run', 'meo'].includes(gyState(g)));
+    const one = live.length === 1 ? live[0] : live.length ? null : items.find((g) => gyState(g) === 'wait');
+    if (!one) { location.replace('#/gyartas'); return; }
+    location.replace(`#/gyartas/${one.id}`); return;
+  }
+  let g = items.find((x) => x.id === id);
+  if (!g) { app.innerHTML = `<div class="page" style="max-width:900px"><a class="backlink" href="#/gyartas"><i data-lucide="arrow-left"></i>Gyártás</a><div class="card glass"><p class="muted" style="margin:0">Nincs ilyen gyártás.</p></div></div>`; icons(); return; }
+  let note = '', meoNo = false, edit = -1, delAsk = false, busy = false, infoEdit = false, first = true;
+  const save = (n) => { g = n; gyCache.items = gyCache.items.map((x) => (x.id === n.id ? n : x)); };
+  const draw = () => {
+    const now = Date.now(), st = gyStats(g, gyOffice(g.id), now), s = gyState(g), e = gyNow(g);
+    const bigBtn = (k) => `<button type="button" class="gy-big${e && e.k === k && s === 'run' ? ' on' : ''}" data-k="${k}" style="--c:${gyC(k)}"><b>${GY_PHASES[k].t}</b><small>${e && e.k === k && s === 'run' ? `● megy · ${hhmm(e.at)} óta` : GY_PHASES[k].s}</small></button>`;
+    const tl = (() => {
+      if (!st.segs.length) return '';
+      const a = st.segs[0].from, z = st.segs[st.segs.length - 1].to, W = Math.max(1, z - a);
+      return `<div class="gy-tl" aria-hidden="true">${st.segs.map((x) => `<i style="left:${((x.from - a) / W) * 100}%;width:${((x.to - x.from) / W) * 100}%;background:${gyC(x.k)}${GY_PHASES[x.k]?.n ? '' : ';opacity:.35'}" title="${esc(GY_PHASES[x.k]?.t || '')} ${hhmm(new Date(x.from).toISOString())}–${hhmm(new Date(x.to).toISOString())}"></i>`).join('')}</div>
+        <div class="gy-tlx muted"><span>${hhmm(new Date(a).toISOString())}</span><span>${s === 'done' ? hhmm(g.done_at) : 'most'}</span></div>`;
+    })();
+    const pct = st.total ? Math.round((st.by.jav / st.total) * 100) : 0;
+    app.innerHTML = `<div class="page${first ? '' : ' gy-static'}" style="max-width:900px">
+      <a class="backlink" href="#/gyartas"><i data-lucide="arrow-left"></i>Gyártás</a>
+      <div class="card glass gy-head">
+        <div class="gy-ch"><h1>${esc(g.sku)} <span>${esc(g.name || '')}</span></h1>${gyStateTag(g)}</div>
+        <p class="gy-items">${esc(gyItemsText(g))} · ${gyPieces(g)} db · felvéve ${whenText(g.created_at)}</p>
+        ${infoEdit ? `<div class="gy-row"><input type="text" id="gyInfoE" maxlength="300" value="${esc(g.info)}" aria-label="Infó"><button class="btn" type="button" data-a="info-save">Mentés</button></div>`
+          : `<button type="button" class="gy-info" data-a="info-edit"><i data-lucide="pencil"></i>${g.info ? esc(g.info) : '<span class="muted">+ infó</span>'}</button>`}
+      </div>
+      ${s === 'done' ? '' : `<div class="card glass gy-ctl">
+        <div class="gy-bigs">${WORK_KEYS.map(bigBtn).join('')}</div>
+        <input type="text" id="gyNote" maxlength="300" placeholder="+ infó a szakaszhoz (nem kötelező) – pl. köszörülés, anyag hozás" value="${esc(note)}">
+        ${s === 'meo' ? `<div class="gy-meo"><p><b>MEO-nál</b> ${hhmm(e.at)} óta (nem számít időnek). Mit mondott?</p>
+            ${meoNo ? `<textarea id="gyMeoT" rows="2" placeholder="Mi a hiba? (pl. 2 db 0611 L sarokvarrat)"></textarea><div class="gy-row"><button class="btn gy-bad" type="button" data-a="meo-no-save">Nem jó – vissza javításra</button><button class="btn" type="button" data-a="meo-cancel">Mégse</button></div>`
+              : `<div class="gy-row"><button class="gy-big gy-ok" type="button" data-a="meo-ok" style="--c:#1e9a4e"><b>✓ Jó – lezárom</b></button><button class="gy-big" type="button" data-a="meo-no" style="--c:#c8102e"><b>✗ Nem jó</b><small>vissza javításra</small></button></div>`}</div>`
+          : `<div class="gy-row"><button class="gy-big gy-meob" type="button" data-k="meo" style="--c:#1e9a4e"><b>Átadom MEO-nak</b><small>a várakozás nem számít</small></button><button class="btn" type="button" data-k="off" title="Szünet, vár – nem számít">${e && e.k === 'off' ? '● ' : ''}Áll</button></div>`}
+      </div>`}
+      <div class="card glass">
+        <h2>Összesítő</h2>
+        <div class="gy-kpis"><div><span>Robotnál</span><b>${gyMin(st.total)}</b></div><div><span>Idő / db</span><b>${st.pieces ? gyMin(st.perPiece) : '–'}</b></div><div><span>Javítás</span><b>${pct}%</b>${st.jav.length > 1 ? `<small>${st.jav.length} kör</small>` : ''}</div><div><span>MEO kör</span><b>${st.meoRounds}</b></div></div>
+        ${tl}
+        <div class="gy-legend">${Object.entries(GY_PHASES).map(([k, x]) => `<span><i style="background:${x.c}"></i>${x.t}: <b>${x.n ? gyMin(st.by[k]) : 'nem számít'}</b></span>`).join('')}</div>
+        ${st.segs.length ? `<div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Szakasz</th><th>Mikor</th><th class="r">Számít</th><th class="r">Kiesett</th><th></th></tr></thead><tbody>
+          ${st.segs.map((x) => `<tr><td><i class="gy-dot" style="background:${gyC(x.k)}"></i>${GY_PHASES[x.k]?.t || x.k}${x.info ? `<small>${esc(x.info)}</small>` : ''}${x.src === 'teendoim' ? '<small>Teendőim</small>' : ''}</td>
+            <td class="n">${edit === x.i ? `<input type="time" id="gyT" value="${hhmm(new Date(x.from).toISOString())}" aria-label="Kezdés"> <button class="btn" type="button" data-a="t-save" data-i="${x.i}">OK</button>` : `${hhmm(new Date(x.from).toISOString())}–${hhmm(new Date(x.to).toISOString())}`}</td>
+            <td class="n r">${GY_PHASES[x.k]?.n ? gyMin(x.ms) : '–'}</td><td class="n r muted">${[x.office >= 60000 ? `gép ${gyMin(x.office)}` : '', x.brk >= 60000 ? `szünet ${gyMin(x.brk)}` : ''].filter(Boolean).join(' · ') || ''}</td>
+            <td class="n r">${x.info === 'Lezárva' ? '' : `<button class="icon-btn" type="button" data-a="t-edit" data-i="${x.i}" aria-label="Kezdés javítása"><i data-lucide="pencil"></i></button><button class="icon-btn" type="button" data-a="t-del" data-i="${x.i}" aria-label="Szakasz törlése"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
+        </tbody></table></div>` : '<p class="muted" style="margin:8px 0 0">Még nem indult. Nyomd meg az első szakaszt, amikor kimész a robothoz.</p>'}
+        ${(g.meo || []).length ? `<h2 style="margin-top:14px">MEO</h2>${g.meo.map((m, i) => `<p class="gy-meol"><b style="color:${m.ok ? 'var(--ok)' : 'var(--bad)'}">${m.ok ? '✓' : '✗'} ${i + 1}. kör · ${hhmm(m.at)} – ${m.ok ? 'jó' : 'nem jó'}</b>${m.text ? ` · ${esc(m.text)}` : ''}</p>`).join('')}` : ''}
+      </div>
+      <div class="gy-row gy-end">${s === 'done' ? `<button class="btn" type="button" data-a="reopen"><i data-lucide="rotate-ccw"></i>Újranyitás</button>` : ''}
+        ${delAsk ? `<button class="btn gy-bad" type="button" data-a="del-yes">Biztosan törlöm</button><button class="btn" type="button" data-a="del-no">Mégse</button>` : `<button class="btn" type="button" data-a="del"><i data-lucide="trash-2"></i>Gyártás törlése</button>`}</div>
+    </div>`;
+    icons(); first = false;
+  };
+  // Gyors (Alex: ne laggoljon): a lépés helyben azonnal látszik, a küldés a háttérben; hibánál visszaáll
+  const send = async (op, msg) => {
+    if (busy) return; busy = true;
+    const prev = g;
+    try { save(gyOp(g, op, { now: new Date() })); } catch (er) { busy = false; toast(er.message); return; }
+    note = ''; meoNo = false; edit = -1; draw(); if (msg) toast(msg);
+    try { save(await guarded(() => api.gyOp(g.id, op))); draw(); }
+    catch (er) { save(prev); draw(); if (!(er instanceof AccessError)) toast(`Nem ment el: ${er.message}`); } finally { busy = false; }
+  };
+  app.addEventListener('input', (e) => { if (e.target.id === 'gyNote') note = e.target.value; });
+  app.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.k, a = b.dataset.a;
+    if (k) {   // a gomb azonnal átvált, a küldés a háttérben
+      if (gyNow(g)?.k === k && gyState(g) === 'run' && !note) return;
+      return send({ type: 'phase', k, ...(note.trim() ? { info: note.trim() } : {}) }, `${GY_PHASES[k].t}`);
+    }
+    if (a === 'meo-ok') return send({ type: 'meo', ok: true }, 'Lezárva. Szép munka!');
+    if (a === 'meo-no') { meoNo = true; draw(); $('#gyMeoT')?.focus(); return; }
+    if (a === 'meo-cancel') { meoNo = false; draw(); return; }
+    if (a === 'meo-no-save') return send({ type: 'meo', ok: false, text: $('#gyMeoT').value }, 'Vissza javításra. Nyomd a Javítást, ha nekiállsz.');
+    if (a === 'reopen') return send({ type: 'reopen' }, 'Újranyitva.');
+    if (a === 'info-edit') { infoEdit = true; draw(); $('#gyInfoE')?.focus(); return; }
+    if (a === 'info-save') { infoEdit = false; return send({ type: 'info', text: $('#gyInfoE').value }, 'Elmentve.'); }
+    if (a === 't-edit') { edit = Number(b.dataset.i); draw(); return; }
+    if (a === 't-save') {
+      const i = Number(b.dataset.i), [h, m] = ($('#gyT').value || '').split(':').map(Number);
+      if (!Number.isFinite(h)) return;
+      const old = new Date(g.ev[i].at), ymd = ymdFmt.format(old);
+      const off = old.getTime() - Date.parse(`${ymd}T${hhmm(g.ev[i].at)}:00Z`);   // Budapest eltolás (+ a másodpercek)
+      const at = new Date(Date.parse(`${ymd}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`) + off);
+      return send({ type: 'ev_move', i, at: at.toISOString() }, 'Idő javítva.');
+    }
+    if (a === 't-del') return send({ type: 'ev_delete', i: Number(b.dataset.i) }, 'Szakasz törölve.');
+    if (a === 'del') { delAsk = true; draw(); return; }
+    if (a === 'del-no') { delAsk = false; draw(); return; }
+    if (a === 'del-yes') {
+      try { await guarded(() => api.gyDelete(g.id)); gyCache.items = gyCache.items.filter((x) => x.id !== g.id); toast('Törölve.'); location.hash = '#/gyartas'; }
+      catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
+    }
+  });
+  draw();
+  // ha a telefonon (vagy a Teendőimből) váltott, itt is látszik; a perc-számok frissülnek
+  clearInterval(gyPoll);
+  gyPoll = setInterval(async () => {
+    if (document.hidden || busy || edit >= 0 || meoNo || infoEdit || delAsk || document.activeElement?.id === 'gyNote') return;
+    try { const r = await api.gyList(); gyCache = r; const n = r.items.find((x) => x.id === g.id); if (n) { g = n; draw(); } } catch { /* később */ }
+  }, 20000);
+  window.addEventListener('hashchange', () => clearInterval(gyPoll), { once: true });
+}
+
+async function renderGyStats() {
+  $('#app').innerHTML = `<div class="page" style="max-width:1000px">
+    <div class="greet"><h1>Gyártás statisztika</h1><p>A lezárt gyártásokból.</p></div>${gyTabs('stat')}
+    <div id="gyS"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div></div>`;
+  icons();
+  const { items } = await gyLoad();
+  let per = 'honap', off = 0;
+  const draw = () => {
+    const r = statRange(per, off), now = Date.now();
+    const inR = (g) => { const d = ymdFmt.format(new Date(g.done_at)); return d >= r.start && d < r.end; };
+    const done = items.filter((g) => g.done_at && inR(g));
+    const rows = gyByProduct(done, gyOffice, now);
+    const by = { ele: 0, heg: 0, uto: 0, jav: 0 }; let total = 0, pieces = 0, first = 0, rounds = 0;
+    for (const g of done) { const s = gyStats(g, gyOffice(g.id), now); for (const k of WORK_KEYS) by[k] += s.by[k]; total += s.total; pieces += s.pieces; if (s.firstOk) first++; rounds += s.meoRounds; }
+    const pc = (v, t) => (t ? Math.round((v / t) * 100) : 0);
+    const running = items.filter((g) => ['run', 'meo'].includes(gyState(g))).length;
+    $('#gyS').innerHTML = `<div class="gy-per"><div class="tm-tabs">${[['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
+        <button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b>${esc(r.label)}</b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"${off >= 0 ? ' disabled' : ''}><i data-lucide="chevron-right"></i></button></div>
+      <div class="gy-kpis gy-kpis-l glass card"><div><span>Gyártás lezárva</span><b>${done.length}</b>${running ? `<small>most fut: ${running}</small>` : ''}</div><div><span>Darab</span><b>${pieces}</b></div><div><span>Robotnál</span><b>${gyMin(total)}</b></div><div><span>Átlag / db</span><b>${pieces ? gyMin(total / pieces) : '–'}</b></div><div><span>Javítás</span><b>${pc(by.jav, total)}%</b></div><div><span>MEO elsőre jó</span><b>${pc(first, done.length)}%</b><small>${rounds} MEO kör</small></div></div>
+      <div class="gy-two">
+        <div class="card glass"><h2>Hová megy az idő</h2>${WORK_KEYS.map((k) => `<div class="gy-hbar"><span>${GY_PHASES[k].t}</span><i><b style="width:${pc(by[k], total)}%;background:${gyC(k)}"></b></i><em>${pc(by[k], total)}% · ${gyMin(by[k])}</em></div>`).join('')}</div>
+        <div class="card glass"><h2>Termékenként</h2>${rows.length ? `<div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th class="r">Gyártás</th><th class="r">Darab</th><th class="r">Idő/db</th><th class="r">Javítás</th><th class="r">MEO elsőre</th></tr></thead><tbody>
+          ${rows.map((x) => `<tr><td><b>${esc(x.sku)}</b><small>${esc(x.name || '')}</small></td><td class="n r">${x.n}</td><td class="n r">${x.pieces}</td><td class="n r">${x.pieces ? gyMin(x.total / x.pieces) : '–'}</td><td class="n r">${pc(x.jav, x.total)}%</td><td class="n r">${pc(x.meoFirst, x.n)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Ebben az időszakban nincs lezárt gyártás.</p>'}</div>
+      </div>
+      <p class="muted gy-foot">Robotnál = a szakaszok ideje, a gépnél töltött idő (3 percnél hosszabb), a szünetek, a MEO és az „Áll” nélkül.</p>`;
+    icons();
+  };
+  $('#gyS').addEventListener('click', (e) => {
+    const p = e.target.closest('[data-per]'); if (p) { e.preventDefault(); per = p.dataset.per; off = 0; draw(); return; }
+    const o = e.target.closest('[data-off]'); if (o && !o.disabled) { off = Math.min(0, off + Number(o.dataset.off)); draw(); }
+  });
+  draw();
+}
+
+/* =====================================================================
    8. Útvonalak: a cím # utáni része dönti el, melyik nézet látszik
    ===================================================================== */
-const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats };
+const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats };
+const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
 function route() {
   document.documentElement.classList.remove('hw-on', 'sg-on'); silk.pause(false);   // a kezdőlap a renderHome-ban kapcsolja vissza
@@ -2628,13 +2974,14 @@ function route() {
   if (!DEMO && !kmCode()) return renderGate();
   $('#menuBtn').hidden = false;
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
-  const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : '#/';
+  const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
+  const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
   // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
   if (key !== '#/') { document.documentElement.classList.add('sg-on'); silk.pause(document.documentElement.dataset.theme !== 'dark'); }
   $$('.nav a[data-view]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.view === key));
   $$('.nav a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
   clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0);
-  Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
+  Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : gym ? () => renderGyOne(gym[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
 }
 $('#demo').hidden = !DEMO;
 icons();

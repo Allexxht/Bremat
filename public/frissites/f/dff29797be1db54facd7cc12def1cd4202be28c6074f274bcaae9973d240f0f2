@@ -1536,6 +1536,7 @@ function Tick {
   try { DtpsTimePump } catch { NaploLog "DTPS idő: $_" }
   try { AutoPump; $script:au.err = '' } catch { $script:au.err = "$_"; NaploLog "Automatikus napló: $_" }
   try { RtPump } catch { NaploLog "Robot teszt: $_" }
+  try { GyPump } catch { NaploLog "Gyártás: $_" }
 }
 
 # ---------- Automatikus szünet tétlenségnél ----------
@@ -2597,6 +2598,9 @@ function AutoGone($from, $to) {
 # A „Hol voltál?” gombjai (a megállt-óra kártyán is)
 function WhereOpts {
   $o = @()
+  # fut egy gyártás (Központ → Gyártás): a szakaszai elöl – a választás oda is megy
+  $g = $(if ($script:awayMode -eq 'auto' -and $script:gy.away) { GyLive } else { $null })
+  if ($g) { foreach ($k in $GY_PH.Keys) { $o += , @(('Gyártás · ' + $GY_PH[$k]), 'away') } }
   $cur = $script:tmCur
   $o += , @($(if ($cur) { 'Robotnál · ' + (RtProg $cur.program) } else { 'Robotnál' }), 'away')
   $o += , @('Műhely', 'away'); $o += , @('Megbeszélés', 'away'); $o += , @('Szünet', 'break'); $o += , @('Nem dolgoztam', 'idle')
@@ -2620,14 +2624,26 @@ function ShowWhere($from, $to) {
   $U.AwayTitle.Text = "Nem voltál a gépnél: $(& $hm $from)–$(& $hm $to). Hol voltál?"
   $U.AwaySub.Text = "Ha nem választasz, $awayName marad (munkaidőnek számít). Szünetidőben Szünet."
   foreach ($b in $U.AwayGo, $U.AwayCount, $U.AwayKeep) { $b.Visibility = 'Collapsed' }
+  $script:gy.away = @([int64]$from, [int64]$to)
   WhereFill { param($name, $kind) WherePick $name $kind }
-  $U.AwayWhereHint.Text = ''
+  $g = GyLive
+  $U.AwayWhereHint.Text = $(if ($g) { "Gyártás $($g.sku): most $($g.t) – ha nem választasz (vagy a telefonon váltottál), az megy tovább." } else { '' })
   $U.Away.Visibility = 'Visible'
   Anim $U.Away.LayoutTransform $SY 0 1 420; Anim $U.Away $OP 0 1 380
   if (-not $script:open) { Expand $true }
 }
 # Automatikus távollét átnevezése a választás szerint
 function WherePick($name, $kind) {
+  $g = GyLive
+  if ($g -and $script:gy.away) {
+    # a gyártásnak: a választott szakasz, más választás = nem gyártás (Áll), utána megy tovább
+    $k = 'off'; foreach ($kk in $GY_PH.Keys) { if ($name -eq ('Gyártás · ' + $GY_PH[$kk])) { $k = $kk } }
+    if ($k -ne 'off') { $name = "Gyártás $($g.sku) · $($GY_PH[$k])" }
+    $code = NaploCode
+    if ($code) { GySend ([ordered]@{ action = 'gy_pc'; code = $code; op = 'away'; id = [string]$g.id; k = $k
+      from = [DateTimeOffset]::FromUnixTimeMilliseconds($script:gy.away[0]).UtcDateTime.ToString('o'); to = [DateTimeOffset]::FromUnixTimeMilliseconds($script:gy.away[1]).UtcDateTime.ToString('o') }) }
+  }
+  $script:gy.away = $null
   foreach ($x in @($script:au.goneSegs)) {
     if ($x.kind -eq 'break') { continue }
     $x.kind = $kind; $x.name = $(if ($kind -eq 'break') { 'Szünet' } elseif ($kind -eq 'idle') { $idleName } else { $name })
@@ -2641,6 +2657,43 @@ function AwayWherePick($name, $kind) {
   if ($script:awayFrom) { AddAway ([int64]$script:awayFrom) (AwayTo) $name $kind }
   foreach ($id in $script:away) { $x = FindItem $id; if ($x -and $x.state -eq 'open') { StartRun $x; $script:fresh += $x.id } }
   CloseAway; Commit
+}
+
+# ---------- Gyártás kísérő (Alex, 2026. dec. 3.) ----------
+# A Központ „Gyártás” oldalán Alex csak a szakaszt nyomja (telefon a robotnál). Az idő a szakaszok ideje
+# MÍNUSZ amíg a gépnél volt: ezért percenként jelez (gy_pc ping), ha a gépet használja (2 percen belül
+# nyúlt hozzá) – a Központ ebből tudja, hogy irodában volt. A válasz: a futó gyártások.
+# Visszaérve (≥ 5 perc gép nélkül) a „Hol voltál?” gombjai elején a szakaszok; a választás a gyártásba
+# is megy (gy_pc away), ha közben a telefonon nem váltott.
+$script:gy = @{ runs = @(); next = [int64]((NowMs) + 20000); req = $null; away = $null }
+$GY_PH = [ordered]@{ ele = 'Előkészület'; heg = 'Hegesztés'; uto = 'Utómunka'; jav = 'Javítás' }
+function GyLive { foreach ($x in @($script:gy.runs)) { if ($x -and [string]$x.state -eq 'run') { return $x } }; $null }
+function GySend($o) {
+  if (-not $script:nHttp) { return }
+  try {
+    $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject $o -Compress), [Text.Encoding]::UTF8, 'application/json')
+    $script:gy.req = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); at = (NowMs) }
+  } catch { NaploLog "Gyártás küldés: $_" }
+}
+function GyPump {
+  $now = NowMs
+  $r = $script:gy.req
+  if ($r) {
+    if (-not $r.task.IsCompleted) { if ($now - [int64]$r.at -gt 30000) { $script:gy.req = $null }; return }
+    $script:gy.req = $null
+    if ($r.task.Status -eq 'RanToCompletion' -and [int]$r.task.Result.StatusCode -eq 200) {
+      $data = $null; try { $data = ConvertFrom-Json ($r.task.Result.Content.ReadAsStringAsync().Result) } catch {}
+      if ($data -and $data.data) { $script:gy.runs = @($data.data.runs | Where-Object { $_ }) }
+    }
+    return
+  }
+  if ($now -lt $script:gy.next -or -not $script:nHttp) { return }
+  $script:gy.next = $now + 60000
+  if (DayOff) { return }
+  $idle = 0; try { if ($script:idleOk) { $idle = [TeendoimIdle]::IdleMs() } } catch {}
+  if ($idle -ge 120000) { return }   # nem vagy a gépnél: nincs jel (a robotnál vagy)
+  $code = NaploCode; if (-not $code) { return }
+  GySend ([ordered]@{ action = 'gy_pc'; code = $code; op = 'ping' })
 }
 
 # ---------- Robot teszt: Teszt indul / Teszt vége (Alex, 2026. dec. 1.) ----------
