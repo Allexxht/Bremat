@@ -529,6 +529,10 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   `TodayOver` ugyanígy, 10 perc). A gomb ideje `set.endAt` → `time_day_set` `day.shift_end` (szerver: nem kötelező, a napra kell
   esnie; visszavonáskor eltűnik). A napló (`tlStats(..., cut)`) a gomb utáni időt nem számolja munkának / túlórának; az idősávon
   piros függőleges vonal, a menetrendben halvány „műszak vége után – nem számít”.
+- 2026-12-04 (Alex): „▶ Műszak kezdés” gomb (chip a Műszak vége előtt + menü). Nem kötelező: ha nincs megnyomva, minden
+  mért idő számít, mint eddig. Megnyomva `set.startDay`/`set.startAt` → `day.shift_start`; a napló (`tlStats(..., cut, from)`)
+  az előtte mért időt nem számolja; idősávon zöld vonal, menetrendben „műszak kezdés előtt – nem számít”. Újra kattintva
+  visszavonható; másnap magától törlődik. A figyelés (automatikus napló) a gomb nélkül is megy.
 
 ## Szakaszok egy teendőn belül (2026. november 25., Alex kérése)
 - Cél: egy teendőn (pl. „Robot hegesztés”) belül szakaszok saját idővel (Előkészület 5 p, Hegesztés 1 ó …),
