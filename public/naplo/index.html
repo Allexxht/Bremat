@@ -194,6 +194,7 @@ header.top .wrap { max-width: 1108px; }
 .sr.ov .rail { box-shadow: 0 0 0 2px #d9542b; }
 .sr.after { opacity: .5; }
 .tl-bar .tl-cut { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #c2410c; pointer-events: none; }
+.tl-bar .tl-cut.st { border-left-color: #16a34a; }
 .sr .nm { display: flex; flex-direction: column; min-width: 0; }
 .sr .nm .t { font-weight: 700; overflow-wrap: anywhere; }
 .sr.break .nm .t, .sr.idle .nm .t, .sr.gap .nm { font-weight: 500; color: var(--muted); font-style: italic; }
@@ -788,7 +789,7 @@ function createDemoAdapter() {
         { name: n1, kind: 'todo', start: at(362), end: at(480) }, { name: 'Szünet', kind: 'break', start: at(480), end: at(495) },
         { name: n2, kind: 'todo', start: at(495), end: at(720) }, { name: 'Szünet', kind: 'break', start: at(720), end: at(750) },
         { name: n1, kind: 'auto', start: at(750), end: at(end) },
-      ], ...(end > 930 && rnd() < .6 ? { shift_end: at(end - 12) } : {}) });   // Műszak vége gomb, utána még 12 p mérés (nem számít)
+      ], ...(end > 930 && rnd() < .6 ? { shift_end: at(end - 12) } : {}), ...(rnd() < .4 ? { shift_start: at(rnd() < .5 ? 345 : 375) } : {}) });   // Műszak kezdés gomb (dec. 4.)   // Műszak vége gomb, utána még 12 p mérés (nem számít)
       if (rnd() < .5) e.push(mk(d, `Kész: ${n1} (összesen ${1 + Math.floor(rnd() * 3)} ó)`, null, null, 'Alex'));
     }
     return { entries: e, hist: [], time };
@@ -1041,7 +1042,7 @@ async function renderWeek(monday, want = null) {
   }
   const total = sumH(rows);
   const tdays = new Map(times.filter((x) => x.segments?.length).map((x) => [x.date, x]));
-  const st = new Map([...tdays].map(([d, x]) => [d, tlStats(x.segments, x.date, x.shift_end)]));
+  const st = new Map([...tdays].map(([d, x]) => [d, tlStats(x.segments, x.date, x.shift_end, x.shift_start)]));
   const worked = [...st.values()].reduce((a, x) => a + x.work, 0);
   const over = [...st.values()].reduce((a, x) => a + x.over, 0);
   const doneNames = new Set(rows.map((r) => String(r.text || '').split('\n')[0].match(DONE_RE)?.[1]).filter(Boolean));
@@ -1148,16 +1149,21 @@ function unionMs(list) {
 const tlGroup = (g) => (g.kind === 'auto' ? g.name.split(' · ')[0] : g.name);
 const SHIFT_END = 15 * 60;   // perc: 15:00 után túlóra
 // cut: a „Műszak vége mára” gomb ideje (a Teendőim küldi, shift_end) – utána semmi nem számít (Alex, 2026. dec. 3.)
-function tlStats(segs, ymd, cut = null) {
+// from: a „Műszak kezdés” gomb ideje (shift_start) – előtte semmi nem számít (Alex, 2026. dec. 4.)
+function tlStats(segs, ymd, cut = null, from = null) {
   const by = new Map();
   const w = [], br = [], all = [], idl = [], au = [], aw = [];
   for (const g of segs) {
     if (cut != null && g.start >= cut) continue;
     const e = cut != null ? Math.min(segEnd(g, ymd), cut) : segEnd(g, ymd);
+    if (from != null && g.start < from) { if (e > from) tlAdd({ ...g, start: from }, e); continue; }
+    tlAdd(g, e);
+  }
+  function tlAdd(g, e) {
     // megállt az időmérés: se munka, se szünet – külön számoljuk
-    if (g.kind === 'idle') { idl.push([g.start, e]); continue; }
+    if (g.kind === 'idle') { idl.push([g.start, e]); return; }
     all.push([g.start, e]);
-    if (g.kind === 'break') { br.push([g.start, e]); continue; }
+    if (g.kind === 'break') { br.push([g.start, e]); return; }
     w.push([g.start, e]);
     if (g.kind === 'auto') au.push([g.start, e]);
     if (g.kind === 'away') aw.push([g.start, e]);
@@ -1179,13 +1185,13 @@ function timelineHtml(day, done = null) {
   const ymd = day.date;
   const segs = day.segments.map((g) => ({ ...g, e: segEnd(g, ymd) }));
   const first = segs[0].start, last = Math.max(...segs.map((g) => g.e));
-  const st = tlStats(day.segments, ymd, day.shift_end);
+  const st = tlStats(day.segments, ymd, day.shift_end, day.shift_start);
   // A napon belül minden név más színt kap (a leghosszabb az első színt)
   const cmap = new Map(st.by.map(([nm], i) => [nm, TL_COLORS[i % TL_COLORS.length]]));
   const col = (nm) => cmap.get(nm) || tlColor(nm);
   const segCol = (g) => col(tlGroup(g));
   // A sáv legalább 6:00–16:00 (műszak 6–15, utána túlóra), de kitágul, ha korábban kezdtél vagy tovább maradtál.
-  const a = Math.min(6 * 60, Math.floor(minOfDay(first, ymd) / 60) * 60);
+  const a = Math.min(6 * 60, Math.floor(minOfDay(Math.min(first, day.shift_start ?? first), ymd) / 60) * 60);
   const b = Math.max(16 * 60, Math.ceil(minOfDay(last, ymd) / 60) * 60);
   const pct = (min) => ((min - a) / (b - a)) * 100;
   // Egyszerre futó szakaszok külön sávba (egymás alá) kerülnek
@@ -1212,11 +1218,11 @@ function timelineHtml(day, done = null) {
     prev = Math.max(prev ?? 0, g.e);
   }
   const span = last - first;
-  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g)), { otOn: st.over > 0, cut: day.shift_end ?? null }) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
+  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g)), { otOn: st.over > 0, cut: day.shift_end ?? null, from: day.shift_start ?? null }) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
   return `
     <div class="tl" data-d="${ymd}">
-      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}${day.shift_end ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">stop_circle</span> műszak vége: ${fmtHM(day.shift_end)}</span>` : ''}</div>
-      <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}<b class="tl-end" style="left:${pct(SHIFT_END)}%" title="15:00 – utána túlóra"></b>${day.shift_end ? `<b class="tl-cut" style="left:${pct(minOfDay(day.shift_end, ymd))}%" title="Műszak vége gomb – utána nem számít"></b>` : ''}</div>
+      <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}${day.shift_start ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">play_circle</span> műszak kezdés: ${fmtHM(day.shift_start)}</span>` : ''}${day.shift_end ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">stop_circle</span> műszak vége: ${fmtHM(day.shift_end)}</span>` : ''}</div>
+      <div class="tl-bar" role="img" aria-label="Napi idősáv" style="height:${nl > 1 ? 14 + 14 * nl : 26}px">${bars}<b class="tl-end" style="left:${pct(SHIFT_END)}%" title="15:00 – utána túlóra"></b>${day.shift_end ? `<b class="tl-cut" style="left:${pct(minOfDay(day.shift_end, ymd))}%" title="Műszak vége gomb – utána nem számít"></b>` : ''}${day.shift_start ? `<b class="tl-cut st" style="left:${pct(minOfDay(day.shift_start, ymd))}%" title="Műszak kezdés gomb – előtte nem számít"></b>` : ''}</div>
       <div class="tl-axis" aria-hidden="true">${ticks.join('')}</div>
       <div class="tl-sum">${st.by.map(([n, d]) => `<span><em style="background:${col(n)}"></em>${esc(n)} <b>${fmtDur(d)}</b></span>`).join('')}</div>
       ${tail}
@@ -1224,7 +1230,7 @@ function timelineHtml(day, done = null) {
 }
 /* Menetrend (2026. dec. 3., „C” elrendezés): a nap szakaszai időrendben, nagy időponttal, színes sínnel.
    Az egymás utáni azonos nevű szakaszok (2 percnél kisebb szünettel) egy sorba kerülnek; a kész feladat pipát kap. */
-function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null } = {}) {
+function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null, from = null } = {}) {
   const rows = [];
   let prevE = null;
   for (const g of [...segs].sort((a, b) => a.start - b.start)) {
@@ -1238,10 +1244,10 @@ function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null } = {}) {
   const row = (r) => {
     if (r.gap) return `<div class="sr gap"><span class="tm">${fmtHM(r.start)}</span><span class="rail"></span><div class="nm">nem mért idő</div><span class="du">${fmtDur(r.e - r.start)}</span></div>`;
     const ok = r.kind !== 'break' && r.kind !== 'idle' && (done.has(r.name) || done.has(r.name.split(' · ')[0]));
-    const after = cut != null && r.start >= cut;
+    const after = (cut != null && r.start >= cut) || (from != null && r.e <= from);
     const ov = otOn && !after && minOfDay(r.start, ymd) >= SHIFT_END;
     const lbl = r.kind === 'break' ? 'Szünet' : r.kind === 'idle' ? 'Megállt az időmérés' : esc(r.name);
-    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : '', after ? 'műszak vége után – nem számít' : ''].filter(Boolean).join(' · ');
+    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : '', after ? (cut != null && r.start >= cut ? 'műszak vége után – nem számít' : 'műszak kezdés előtt – nem számít') : ''].filter(Boolean).join(' · ');
     const ic = ok ? '<span class="ms ck" aria-label="kész">check_circle</span>' : r.run && live ? '<span class="ms rn" aria-label="fut">timelapse</span>' : '';
     return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}${after ? ' after' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span></div>`;
   };
@@ -1455,7 +1461,7 @@ async function loadStat() {
   const days = [], byName = new Map();
   for (const x of parts.flat()) {
     if (!x.segments?.length) continue;
-    const st = tlStats(x.segments, x.date, x.shift_end);
+    const st = tlStats(x.segments, x.date, x.shift_end, x.shift_start);
     days.push({ date: x.date, work: st.work, over: st.over });
     byName.set(x.date, st.by);
   }

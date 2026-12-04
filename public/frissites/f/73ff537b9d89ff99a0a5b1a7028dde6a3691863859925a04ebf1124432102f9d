@@ -138,7 +138,7 @@ function SaveDataNow {
   } catch { Fail "Nem sikerült menteni: $_" }
 }
 
-$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = ''; endAt = 0 }
+$script:set = @{ x = $null; y = $null; pinned = $false; showDone = $false; autostart = $true; today = ''; todayMs = 0; lastSeen = $null; idleMin = 2; naplo = $false; naploNev = ''; naploKod = ''; single = $true; actsInit = $false; idleMig = $false; dtpsDir = ''; auto = $true; endDay = ''; endAt = 0; startDay = ''; startAt = 0 }
 if (Test-Path $setFile) {
   try {
     $s = ConvertFrom-Json ([IO.File]::ReadAllText($setFile, $utf8))
@@ -1340,6 +1340,17 @@ function RenderActs {
   Hoverable $add
   $add.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ActAdd })
   [void]$U.Acts.Children.Add($add)
+  # Műszak kezdés (Alex, 2026. dec. 4.): az ideje a naplóba megy, előtte semmi nem számít (újra kattintva visszavonható)
+  if (-not (DayOff)) {
+    $on = DayStarted
+    $ss = New-Object Windows.Controls.Border; $ss.Style = $win.Resources['Chip']; $ss.Margin = '0,0,6,6'; $ss.Padding = '11,6'
+    if ($on) { $ss.Background = Brush $C.line }
+    $ss.Child = Txt $(if ($on) { '✓ Műszak kezdés ' + (HmOf $script:set.startAt) + '  ·  visszavonás' } else { '▶ Műszak kezdés' }) 13 $(if ($on) { $C.muted } else { $C.fg }) 'SemiBold'
+    $ss.ToolTip = $(if ($on) { 'Kattints, ha mégis törlöd a kezdést (akkor minden mért idő számít).' } else { 'Mostantól számít a munkaidő: ami előtte mérődött mára, az a naplóban nem számít.' })
+    Hoverable $ss
+    $ss.add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; ShiftStart })
+    [void]$U.Acts.Children.Add($ss)
+  }
   # Műszak vége mára: utána aznap nem figyel semmit (újra kattintva visszavonható)
   $off = DayOff
   $se = New-Object Windows.Controls.Border; $se.Style = $win.Resources['Chip']; $se.Margin = '0,0,6,6'; $se.Padding = '11,6'
@@ -1385,11 +1396,25 @@ $script:dayPaintAt = [int64]0
 # semmit nem figyel (automatikus napló, tétlenség, DTPS-idő, elfelejtett teszt). Másnap magától újra figyel;
 # ugyanazon a napon a gombbal visszavonható. Ha kézzel elindítasz egy órát, az megy (csak nem figyel mellette).
 function DayOff { [string]$script:set.endDay -eq (TodayKey) }
+# Műszak kezdés (Alex, 2026. dec. 4.): a gomb ideje (startAt) a naplóba megy (shift_start); előtte semmi nem számít.
+# Nem kötelező: ha nem nyomod meg, minden mért idő számít, mint eddig. Másnap magától törlődik.
+function DayStarted { [string]$script:set.startDay -eq (TodayKey) -and [int64]$script:set.startAt -gt 0 }
+function HmOf($ms) { [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$ms).LocalDateTime.ToString('HH:mm') }
+function ShiftStart {
+  if (DayStarted) {
+    $script:set.startDay = ''; $script:set.startAt = 0; SaveSet; SegTouch (TodayKey); SegSave; Render
+    ShowNote 'Visszavonva: a műszak kezdését töröltem, mára minden mért idő számít.'
+    return
+  }
+  $script:set.startDay = TodayKey; $script:set.startAt = NowMs; SaveSet; SegTouch (TodayKey); SegSave; Commit
+  ShowNote ('Műszak kezdés: ' + (Get-Date -Format 'HH:mm') + '. Jó munkát!')
+}
 # Túlóra (Alex, 2026. dec. 3.): csak ha legalább 10 perc, akkor egészben (15:08 → 0, 15:50 → 50 p);
 # a „Műszak vége” gomb után semmi nem számít (endAt).
 function TodayOver {
   $mid = Midnight; $t15 = $mid + 15 * 3600000; $now = NowMs; $iv = @()
   if ((DayOff) -and [int64]$script:set.endAt -gt 0 -and [int64]$script:set.endAt -lt $now) { $now = [int64]$script:set.endAt }
+  if ((DayStarted) -and [int64]$script:set.startAt -gt $t15) { $t15 = [int64]$script:set.startAt }
   $l = $script:seg[(TodayKey)]
   if ($l) { foreach ($x in $l) { if ($x.kind -ne 'break' -and $x.kind -ne 'idle') {
     $e = $(if ($null -ne $x.end) { [Math]::Min([int64]$x.end, $now) } else { $now }); $a = [Math]::Max([int64]$x.start, $t15)
@@ -1458,8 +1483,8 @@ function DayPaint {
   $end = $mid + 15 * 3600000; $beg = $mid + 6 * 3600000
   $ov = TodayOver
   $U.DayInfo.Text = $(if (DayOff) { 'műszak vége mára – nem figyelek' + $(if ($ov -ge 60000) { '  ·  túlóra ' + (FmtDur $ov) } else { '' }) }
-                      elseif ($now -lt $beg) { 'a műszak 6:00-kor kezdődik' }
-                      elseif ($now -lt $end) { 'eltelt ' + [int](100 * ($now - $beg) / ($end - $beg)) + '%  ·  még ' + (FmtDur ($end - $now)) }
+                      elseif ($now -lt $beg) { $(if (DayStarted) { 'műszak kezdés ' + (HmOf $script:set.startAt) } else { 'a műszak 6:00-kor kezdődik' }) }
+                      elseif ($now -lt $end) { $(if (DayStarted) { 'kezdés ' + (HmOf $script:set.startAt) + '  ·  ' } else { '' }) + 'eltelt ' + [int](100 * ($now - $beg) / ($end - $beg)) + '%  ·  még ' + (FmtDur ($end - $now)) }
                       elseif ($ov -ge 60000) { 'túlóra: ' + (FmtDur $ov) }
                       else { 'műszak vége (15 után túlóra)' })
 }
@@ -2049,6 +2074,7 @@ function NaploPump {
       $segs = @(); if ($script:seg[$d]) { foreach ($x in $script:seg[$d]) { $segs += @{ name = $x.name; kind = $x.kind; start = [int64]$x.start; end = $x.end } } }
       $day = @{ date = $d; segments = $segs }
       if ($d -eq [string]$script:set.endDay -and [int64]$script:set.endAt -gt 0) { $day.shift_end = [int64]$script:set.endAt }
+      if ($d -eq [string]$script:set.startDay -and [int64]$script:set.startAt -gt 0) { $day.shift_start = [int64]$script:set.startAt }
       $body = @{ action = 'time_day_set'; code = $code; name = $name; day = $day }
       $op = [pscustomobject]@{ op = 'time'; date = $d; gen = [int]$script:segDirty[$d] }
       $script:segNext = $now + 5000
@@ -3303,6 +3329,7 @@ function AddMenu($header, [scriptblock]$click) {
 $singleMenu = AddMenu 'Egyszerre csak egy óra fusson (váltás)' { $script:set.single = -not $script:set.single; SaveSet
   if ($script:set.single) { $r = @(RunningAll | Sort-Object @{ Expression = { $_.startedAt } } -Descending); for ($i = 1; $i -lt $r.Count; $i++) { StopRun $r[$i]; $r[$i].state = 'open' }; Commit } }
 $singleMenu.IsCheckable = $true
+[void](AddMenu 'Műszak kezdés (mostantól számít)' { ShiftStart })
 [void](AddMenu 'Műszak vége mára (nem figyel tovább)' { ShiftEnd })
 [void](AddMenu 'Új tevékenység-gomb…' { ActAdd })
 [void](AddMenu 'Kész tételek törlése' { ClearDone })

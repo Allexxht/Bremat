@@ -156,6 +156,12 @@ test('napi idősáv: mentés, felülírás, lekérés', async () => {
   await set(day([{ name: 'Általános', kind: 'activity', start: t0, end: t0 + 60000 }]));
   r = await call(s, { action: 'time_range', from: '2026-11-03', to: '2026-11-03' });
   assert.equal(r[0].shift_end, undefined, 'visszavonás után nincs');
+  // Műszak kezdés gomb ideje (shift_start, 2026. dec. 4.): megmarad, rossz napra nem mehet, a vége nem lehet előtte
+  await set({ ...day([{ name: 'Általános', kind: 'activity', start: t0, end: t0 + 60000 }]), shift_start: t0 - 3600000, shift_end: t0 + 9 * 3600000 });
+  r = await call(s, { action: 'time_range', from: '2026-11-03', to: '2026-11-03' });
+  assert.deepEqual([r[0].shift_start, r[0].shift_end], [t0 - 3600000, t0 + 9 * 3600000]);
+  await rejects(set({ ...day([]), shift_start: t0 + 9 * 86400000 }), 400, /műszak kezdés/);
+  await rejects(set({ ...day([]), shift_start: t0 + 3600000, shift_end: t0 }), 400, /kezdés előtt/);
   // A bejegyzések közé nem kerül
   assert.deepEqual(await call(s, { action: 'range', from: '2026-11-02', to: '2026-11-08' }), []);
   await rejects(call(s, { action: 'time_range', from: '2026-01-01', to: '2026-11-08' }), 400, /hosszú/);
