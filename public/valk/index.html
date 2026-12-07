@@ -662,7 +662,22 @@ th { background: color-mix(in srgb, var(--hot) 5%, rgba(255, 255, 255, .4)); }
 /* ======================= SZÍNES ÜVEG vége ======================= */
 /* Olvasói nézet: kitöltés, jóváhagyás, törlés, „Nem üzemelt” nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
-html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprForm, html.ro #delBtn, html.ro .del { display: none !important; }
+html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprForm, html.ro #delBtn, html.ro #editBtn, html.ro .del { display: none !important; }
+
+/* Elhasznált alkatrész / anyag: választható gombok darabszámmal + Egyéb (2026. 12. 07.) */
+.parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.pchip { min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px 4px 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .72); transition: background .2s, border-color .2s, box-shadow .2s; }
+.pchip > .pk { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; border-radius: 10px; }
+.pchip > .pk .ms { color: var(--muted); }
+.pchip.on { background: color-mix(in srgb, var(--ok) 14%, rgba(255, 255, 255, .85)); border-color: color-mix(in srgb, var(--ok) 60%, transparent); box-shadow: 0 6px 18px color-mix(in srgb, var(--ok) 18%, transparent); }
+.pchip.on > .pk .ms { color: var(--ok-text); }
+.pchip .qty { display: none; flex-shrink: 0; align-items: center; gap: 2px; }
+.pchip.on .qty { display: flex; }
+.pchip .qty button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; }
+.pchip .qty output { min-width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+#partsOther { margin-top: 10px; }
+.edited { margin: 8px 0 0; }
+@media (max-width: 560px) { .parts { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -688,7 +703,7 @@ html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprFo
    A feladatok a közös katalógusból jönnek (public/tasks.js) – ugyanezt
    tölti be a szerver is az ellenőrzéshez.
    ================================================================ */
-import { FORM_VERSION, LOCAL, ROUTES, SERVICE_POS, KINDS, WHO, WHO_SHORT, TASKS, TASK_BY_KEY, isWeekly, LEGACY_TITLES } from '/tasks.js';
+import { FORM_VERSION, LOCAL, ROUTES, SERVICE_POS, KINDS, WHO, WHO_SHORT, TASKS, TASK_BY_KEY, isWeekly, LEGACY_TITLES, PARTS, PART_BY_KEY, PARTS_MAX_QTY, partsText } from '/tasks.js';
 
 /* ================================================================
    CONFIG
@@ -871,6 +886,7 @@ function createApiAdapter() {
     get: (code, id) => call('get', { code, id }),
     submit: (code, check) => call('submit', { code, check }),
     approve: (code, id, name) => call('approve', { code, id, name }),
+    update: (code, id, name, check) => call('update', { code, id, name, check }),
     remove: (code, id, name) => call('delete', { code, id, name }),
     idleList: (code) => call('idle_list', { code }),
     idleMark: (code, idle) => call('idle_mark', { code, idle }),
@@ -926,7 +942,8 @@ function createDemoAdapter() {
       skip_count: c.items.filter((x) => x.status === 'skip').length,
       cooling_water_changed: c.items.some((x) => x.key === 'hutoviz-csere' && x.status !== 'skip') ? c.check_date : null,
       gas_flow_lpm: c.gas_flow_lpm ?? null,
-      remarks: c.remarks || null, parts_used: c.parts_used || null, escalate: !!c.escalate,
+      remarks: c.remarks || null, parts: c.parts || null, parts_other: c.parts_other || null,
+      parts_used: c.parts ? (partsText(c.parts, c.parts_other) || null) : (c.parts_used || null), escalate: !!c.escalate,
       escalate_to: c.escalate ? c.escalate_to : null,
       approved_by: appr ? appr.by : null, approved_at: appr ? appr.at : null,
     };
@@ -937,8 +954,24 @@ function createDemoAdapter() {
     list: () => delay([...load()].sort((a, b) => b.check_date.localeCompare(a.check_date) || b.created_at.localeCompare(a.created_at))),
     get: (_c, id) => { const r = load().find((x) => x.id === id); if (!r) return Promise.reject(new Error('Nincs ilyen lap')); return delay(r); },
     submit: (_c, c) => {
-      const rec = mk({ ...c, items: norm(c.items), gas_flow_lpm: c.gas_flow_lpm === '' || c.gas_flow_lpm == null ? null : Number(c.gas_flow_lpm) }, null);
+      if (c.parts_other_on && !(c.parts_other || '').trim()) return Promise.reject(new Error('Írd be, mit használtál el (Egyéb)'));
+      const rec = mk({ ...c, parts_other: c.parts_other_on ? (c.parts_other || '').trim() : null, items: norm(c.items), gas_flow_lpm: c.gas_flow_lpm === '' || c.gas_flow_lpm == null ? null : Number(c.gas_flow_lpm) }, null);
       load().push(rec); save(); return delay(rec.id);
+    },
+    update: (_c, id, name, c) => {
+      const all = load(); const i = all.findIndex((x) => x.id === id);
+      if (i < 0) return Promise.reject(new Error('Nincs ilyen lap – lehet, hogy közben törölték'));
+      if (!(name || '').trim()) return Promise.reject(new Error('Írd be, ki módosította a lapot'));
+      const old = all[i];
+      const other = c.parts_other_on ? (c.parts_other || '').trim() : '';
+      if (c.parts_other_on && !other) return Promise.reject(new Error('Írd be, mit használtál el (Egyéb)'));
+      const sum = { gas_flow_lpm: c.gas_flow_lpm === '' || c.gas_flow_lpm == null ? null : Number(c.gas_flow_lpm), remarks: (c.remarks || '').trim() || null,
+        parts: c.parts, parts_other: other || null, parts_used: partsText(c.parts, other) || null, escalate: !!c.escalate, escalate_to: c.escalate ? c.escalate_to : null };
+      const full = (old.form_version || 1) === FORM_VERSION
+        ? mk({ ...c, items: norm(c.items), ...sum, parts_other: other }, null) : { ...old, ...sum };
+      all[i] = { ...full, id: old.id, created_at: old.created_at, approved_by: null, approved_at: null,
+        edited_by: name.trim(), edited_at: new Date().toISOString(), edit_count: (old.edit_count || 0) + 1 };
+      save(); return delay(all[i]);
     },
     approve: (_c, id, name) => {
       const r = load().find((x) => x.id === id);
@@ -1257,13 +1290,37 @@ const DRAFT_KEY = 'km-draft';
 const NOTE_LBL = { action: 'Mit csináltál, mit találtál?', skip: 'Miért maradt el?' };
 const NOTE_PH = { action: 'pl. vízcsere, fúvókacsere, utánhúzás', skip: 'pl. nem volt idő, nem volt alkatrész' };
 function newDraft() {
-  return { form_version: FORM_VERSION, check_date: today(), robot: CONFIG.ROBOTS[0], inspector: '', items: {}, gas_flow_lpm: '', remarks: '', parts_used: '', escalate: null, escalate_to: '' };
+  return { form_version: FORM_VERSION, check_date: today(), robot: CONFIG.ROBOTS[0], inspector: '', items: {}, gas_flow_lpm: '', remarks: '', parts: [], parts_other_on: false, parts_other: '', escalate: null, escalate_to: '' };
+}
+// Régi piszkozat / régi lap: a szabad szöveges alkatrész az „Egyéb”-be kerül, hogy ne vesszen el.
+function normParts(d) {
+  if (!Array.isArray(d.parts)) {
+    const old = (d.parts_used || '').trim();
+    d.parts = []; d.parts_other_on = !!old; d.parts_other = old;
+  }
+  d.parts = d.parts.filter((x) => PART_BY_KEY[x.key]);
+  d.parts_other = d.parts_other || '';
+  delete d.parts_used;
+  return d;
+}
+// Beküldött lap szerkesztése (2026. 12. 07.): a lapból készül a „piszkozat”, csak a memóriában.
+let editing = null;   // { rec, d, full } – full: a feladatok is szerkeszthetők (azonos lapváltozat)
+function draftFromRec(r) {
+  const items = {};
+  (r.items || []).forEach((x) => { if (x.key) items[x.key] = { status: x.status, note: x.note || '' }; });
+  return normParts({
+    form_version: FORM_VERSION, check_date: r.check_date, robot: r.robot, inspector: r.inspector, items,
+    gas_flow_lpm: r.gas_flow_lpm ?? '', remarks: r.remarks || '',
+    parts: r.parts ? r.parts.map((x) => ({ ...x })) : undefined, parts_other_on: !!r.parts_other, parts_other: r.parts_other || '',
+    parts_used: r.parts ? '' : (r.parts_used || ''),
+    escalate: r.escalate, escalate_to: r.escalate_to || '',
+  });
 }
 function loadDraft() {
   // Egy régebbi lapváltozat piszkozata nem tölthető vissza: a tételek mást jelentenének.
   try {
     const d = JSON.parse(store.get(DRAFT_KEY));
-    if (d && d.form_version === FORM_VERSION && d.items && !Array.isArray(d.items)) return { draft: d, restored: true };
+    if (d && d.form_version === FORM_VERSION && d.items && !Array.isArray(d.items)) return { draft: normParts(d), restored: true };
   } catch { /* nincs */ }
   store.del(DRAFT_KEY);
   return { draft: newDraft(), restored: false };
@@ -1274,29 +1331,44 @@ let placeDrawer = () => {}; // a kitöltő oldal oldalt nyíló kártyájának e
 addEventListener('resize', () => placeDrawer());
 let formIdle = [];   // a „Nem üzemelt” jelölések ugyanígy
 
+async function renderEdit(id) {
+  const app = $('#app');
+  app.innerHTML = '<p class="muted">Betöltés…</p>';
+  let r;
+  try { r = await call(() => api.get(getCode(), id)); }
+  catch (e) { if (!(e instanceof AccessError)) app.innerHTML = `<div class="banner bad">${esc(e.message)}</div><a class="btn" href="#/">Vissza az áttekintéshez</a>`; return; }
+  editing = { rec: r, d: draftFromRec(r), full: (r.form_version || 1) === FORM_VERSION };
+  return renderForm(false);
+}
+
 async function renderForm(reuse = false) {
   $('#nav').hidden = false;
   document.body.classList.remove('drawer-open');
   const app = $('#app');
+  const ed = editing;   // szerkesztés: nincs piszkozat, a „Beküldés” helyett „Mentés”
   if (!reuse || !formList) {
     app.innerHTML = '<p class="muted">Betöltés…</p>';
     formList = []; formIdle = [];
     try { [formList, formIdle] = await call(() => Promise.all([api.list(getCode()), api.idleList(getCode()).catch(() => [])])); }
     catch (e) { if (e instanceof AccessError) return; /* lista nélkül is kitölthető, csak az esedékesség pontatlan */ }
   }
-  const list = formList;
-  const { draft: d, restored } = loadDraft();
-  const saveDraft = () => { store.set(DRAFT_KEY, JSON.stringify(d)); };
+  // Szerkesztésnél a lap maga nem számít az esedékességbe (különben a benne elvégzett ritkább feladat kiesne).
+  const list = ed ? formList.filter((r) => r.id !== ed.rec.id) : formList;
+  const { draft: d, restored } = ed ? { draft: ed.d, restored: false } : loadDraft();
+  const saveDraft = ed ? () => {} : () => { store.set(DRAFT_KEY, JSON.stringify(d)); };
   const names = [...new Set(list.map((r) => r.inspector))].sort((a, b) => a.localeCompare(b, 'hu'));
   const hist = historyOf(list, d.robot);
-  const lap = tasksForWeek(d.check_date || today(), hist);
+  const lap = ed && !ed.full ? [] : tasksForWeek(d.check_date || today(), hist);
+  // A szerkesztett lap ritkább feladatai akkor is rajta maradnak, ha a mai számítás szerint nem esedékesek.
+  if (ed && ed.full) Object.keys(d.items).forEach((k) => { if (TASK_BY_KEY[k] && !lap.some(({ t }) => t.key === k)) lap.push({ t: TASK_BY_KEY[k], info: null }); });
+  lap.sort((a, b) => TASKS.indexOf(a.t) - TASKS.indexOf(b.t));
   lap.forEach(({ t }) => { if (!d.items[t.key]) d.items[t.key] = { status: null, note: '' }; });
   const state = (t) => d.items[t.key];
 
   const weekInfo = () => { const w = isoWeek(d.check_date || today()); return `${w.year}. ${w.week}. hét`; };
   const sameWeek = () => {
     const w = isoWeek(d.check_date || today());
-    return list.filter((r) => r.robot === d.robot && r.iso_year === w.year && r.iso_week === w.week);
+    return ed ? [] : list.filter((r) => r.robot === d.robot && r.iso_year === w.year && r.iso_week === w.week);
   };
 
   // Mit vigyél magaddal: a lapon lévő feladatok eszközei, egyszer.
@@ -1389,12 +1461,14 @@ async function renderForm(reuse = false) {
     </aside>`;
 
   app.innerHTML = `
-    <h1>Heti karbantartási lap</h1>
+    <h1>${ed ? `Lap szerkesztése – ${ed.rec.iso_year}. ${ed.rec.iso_week}. hét` : 'Heti karbantartási lap'}</h1>
+    ${ed ? `<div class="banner info no-print">A beküldött lapot javítod. Mentéskor a régi változat megmarad${ed.rec.approved_by ? ', a jóváhagyás törlődik – a műszakvezetőnek újra jóvá kell hagynia' : ''}. <a class="btn ghost" href="#/lap/${esc(ed.rec.id)}" style="margin-left:6px">Mégse</a></div>` : ''}
+    ${ed && !ed.full ? '<div class="banner warn no-print">Ez a lap a feladatlista egy régebbi változatával készült: csak az Összegzés javítható.</div>' : ''}
     ${!reuse && restored && Object.values(d.items).some((x) => x.status) ? '<div class="banner info no-print">Egy korábban elkezdett, be nem küldött lapot töltöttem vissza erről az eszközről. <button class="btn ghost" type="button" id="resetDraft" style="margin-left:6px">Új, üres lap</button></div>' : ''}
     <div id="dupWarn"></div>
     <div class="safety"><b>Mielőtt hozzányúlsz:</b> belépés előtt Teach mód, vészleállító benyomva. A robotkart, a huzaladagolót, a vezérlőt és a sínt sűrített levegővel tisztítani tilos – csak a hűtő radiátorát szabad kifúvatni. Hibás biztonsági eszközzel a cellát használni tilos.</div>
 
-    <div class="panel grid-2" id="head">
+    <div class="panel grid-2" id="head"${ed && !ed.full ? ' hidden' : ''}>
       <label class="field" data-f="check_date"><span>Dátum · <b id="weekInfo" style="color:var(--hot-text)">${weekInfo()}</b></span><input type="date" id="f_date" value="${esc(d.check_date)}" max="${addDays(today(), 1)}"><span class="err" hidden></span></label>
       <label class="field" data-f="robot"><span>Robot / cella</span>
         ${CONFIG.ROBOTS.length > 1 ? `<select id="f_robot">${CONFIG.ROBOTS.map((r) => `<option ${r === d.robot ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>` : `<input type="text" id="f_robot" value="${esc(d.robot)}" readonly>`}
@@ -1402,7 +1476,7 @@ async function renderForm(reuse = false) {
       <label class="field" data-f="inspector"><span>Ellenőrzést végző neve</span><input type="text" id="f_inspector" list="names" autocomplete="off" value="${esc(d.inspector)}" maxlength="120"><datalist id="names">${names.map((x) => `<option value="${esc(x)}">`).join('')}</datalist><span class="err" hidden></span></label>
     </div>
 
-    <div class="intro2">
+    <div class="intro2"${ed ? ' hidden' : ''}>
     <details class="panel bring">
       <summary><h3>Mit vigyél magaddal ezen a héten</h3><span>${tools.length} eszköz – koppints a listához</span></summary>
       <ul>${tools.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -1416,12 +1490,19 @@ async function renderForm(reuse = false) {
          <b class="t-skip">Nem csináltam meg</b> – írd be, miért; a következő lapon újra ott lesz.</p>
     </details>
     </div>
-    <div id="items">${boardHtml}</div>
+    <div id="items">${lap.length ? boardHtml : ''}</div>
 
     <h2><span class="ms" aria-hidden="true">summarize</span>Összegzés</h2>
     <div class="panel" style="display:flex;flex-direction:column;gap:14px">
       <label class="field"><span>Észlelt hiba / megjegyzés</span><textarea id="f_remarks" maxlength="4000" rows="4">${esc(d.remarks)}</textarea></label>
-      <label class="field"><span>Alkatrész vagy anyag felhasználva</span><textarea id="f_parts" maxlength="2000" rows="2">${esc(d.parts_used)}</textarea></label>
+      <div class="field" id="partsBox" data-f="parts"><span>Elhasznált alkatrész vagy anyag – koppints, ami fogyott</span>
+        <div class="parts" role="group" aria-label="Elhasznált alkatrész vagy anyag">
+          ${PARTS.map((x) => `<div class="pchip" data-pk="${esc(x.key)}"><button type="button" class="pk" aria-pressed="false"><span class="ms" aria-hidden="true">check_circle</span>${esc(x.label)}</button>
+            <span class="qty"><button type="button" data-q="-1" aria-label="${esc(x.label)}: eggyel kevesebb">−</button><output aria-live="polite"></output><button type="button" data-q="1" aria-label="${esc(x.label)}: eggyel több">+</button></span></div>`).join('')}
+          <div class="pchip" data-pk="_egyeb"><button type="button" class="pk" aria-pressed="false"><span class="ms" aria-hidden="true">edit_note</span>Egyéb</button></div>
+        </div>
+        <label class="field" id="partsOther" hidden><span>Mit használtál el? (Egyéb)</span><textarea id="f_parts_other" maxlength="500" rows="2" placeholder="pl. 2 db kábelkötegelő, 1 db gyorscsatlakozó">${esc(d.parts_other)}</textarea><span class="err" hidden></span></label>
+      </div>
       <div class="field" id="escBox" data-f="escalate"><span>Továbbjelzés szükséges?</span>
         <div class="seg" role="group" aria-label="Továbbjelzés szükséges?">
           <button type="button" class="s-yes" data-esc="true" aria-pressed="false">Igen</button>
@@ -1430,12 +1511,12 @@ async function renderForm(reuse = false) {
         <p class="err" hidden></p>
       </div>
       <label class="field" id="escTo" data-f="escalate_to" hidden><span>Kinek?</span><input type="text" id="f_escto" maxlength="200" value="${esc(d.escalate_to)}"><span class="err" hidden></span></label>
-      <p class="small muted" style="margin:0">A műszakvezető a beküldött lapot a megnyitása után hagyja jóvá. Beküldés után a lap nem módosítható.</p>
+      <p class="small muted" style="margin:0">A műszakvezető a beküldött lapot a megnyitása után hagyja jóvá. Ha utólag eszedbe jut valami, a lap oldalán a Szerkesztés gombbal javíthatod.</p>
     </div>
 
     <div class="submitbar no-print"><div class="wrap">
       <div class="progress"><span id="progTxt" class="small"></span><div class="bar"><i id="progBar"></i></div></div>
-      <button class="btn primary big" id="submitBtn" type="button"><span class="ms" aria-hidden="true">send</span>Beküldés</button>
+      <button class="btn primary big" id="submitBtn" type="button"><span class="ms" aria-hidden="true">${ed ? 'save' : 'send'}</span>${ed ? 'Mentés' : 'Beküldés'}</button>
     </div></div>`;
 
   // --- állapot → felület
@@ -1466,9 +1547,18 @@ async function renderForm(reuse = false) {
   };
   const paintProgress = () => {
     const k = lap.filter(({ t }) => state(t).status).length;
-    $('#progTxt').textContent = `${k} / ${lap.length} feladat kitöltve`;
-    $('#progBar').style.width = `${(k / lap.length) * 100}%`;
+    $('#progTxt').textContent = lap.length ? `${k} / ${lap.length} feladat kitöltve` : 'Csak az Összegzés';
+    $('#progBar').style.width = lap.length ? `${(k / lap.length) * 100}%` : '100%';
     paintCols();
+  };
+  const paintParts = () => {
+    $$('#partsBox .pchip').forEach((c) => {
+      const k = c.dataset.pk, on = k === '_egyeb' ? d.parts_other_on : d.parts.some((x) => x.key === k);
+      c.classList.toggle('on', on);
+      $('.pk', c).setAttribute('aria-pressed', String(on));
+      const o = $('output', c); if (o) { const x = d.parts.find((y) => y.key === k); o.textContent = x ? `${x.qty} ${PART_BY_KEY[k].unit}` : ''; }
+    });
+    $('#partsOther').hidden = !d.parts_other_on;
   };
   const paintDup = () => {
     const s = sameWeek();
@@ -1530,7 +1620,7 @@ async function renderForm(reuse = false) {
   };
 
   lap.forEach(({ t }) => paintItem(t));
-  paintEsc(); paintProgress(); paintDup();
+  paintEsc(); paintProgress(); paintDup(); paintParts();
 
   // --- események
   $('#items').addEventListener('click', (e) => {
@@ -1556,11 +1646,27 @@ async function renderForm(reuse = false) {
     saveDraft();
   });
   // Dátumváltáskor más hét lapja lehet (más ritkább feladatok): újrarajzoljuk a listát.
-  $('#f_date').addEventListener('change', (e) => { d.check_date = e.target.value; saveDraft(); renderForm(true); });
+  $('#f_date')?.addEventListener('change', (e) => { d.check_date = e.target.value; saveDraft(); renderForm(true); });
   $('#f_robot').addEventListener('change', (e) => { d.robot = e.target.value; saveDraft(); renderForm(true); });
   $('#f_inspector').addEventListener('input', (e) => { d.inspector = e.target.value; clearErr(e.target.closest('.field')); saveDraft(); });
   $('#f_remarks').addEventListener('input', (e) => { d.remarks = e.target.value; saveDraft(); });
-  $('#f_parts').addEventListener('input', (e) => { d.parts_used = e.target.value; saveDraft(); });
+  $('#partsBox').addEventListener('click', (e) => {
+    const c = e.target.closest('.pchip'); if (!c) return;
+    const k = c.dataset.pk, q = e.target.closest('button[data-q]');
+    if (k === '_egyeb') {
+      if (!e.target.closest('.pk')) return;
+      d.parts_other_on = !d.parts_other_on; paintParts(); clearErr($('#partsOther')); saveDraft();
+      if (d.parts_other_on) $('#f_parts_other').focus();
+      return;
+    }
+    const x = d.parts.find((y) => y.key === k);
+    if (q) { if (x) { x.qty = Math.min(PARTS_MAX_QTY, x.qty + Number(q.dataset.q)); if (x.qty < 1) d.parts = d.parts.filter((y) => y !== x); } }
+    else if (e.target.closest('.pk')) { if (x) d.parts = d.parts.filter((y) => y !== x); else d.parts.push({ key: k, qty: 1 }); }
+    else return;
+    d.parts.sort((a, b) => PARTS.indexOf(PART_BY_KEY[a.key]) - PARTS.indexOf(PART_BY_KEY[b.key]));
+    paintParts(); saveDraft();
+  });
+  $('#f_parts_other').addEventListener('input', (e) => { d.parts_other = e.target.value; clearErr($('#partsOther')); saveDraft(); });
   $('#f_escto').addEventListener('input', (e) => { d.escalate_to = e.target.value; clearErr($('#escTo')); saveDraft(); });
   $('#escBox').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-esc]'); if (!b) return;
@@ -1586,6 +1692,7 @@ async function renderForm(reuse = false) {
     if (g && d.gas_flow_lpm !== '' && (isNaN(Number(d.gas_flow_lpm)) || Number(d.gas_flow_lpm) < 0 || Number(d.gas_flow_lpm) > 100)) { const sec = g.closest('.item'); setErr(sec, 'A gázáramlás 0 és 100 l/min közötti szám legyen.'); errs.push(sec); }
     if (d.escalate === null) { setErr($('#escBox'), 'Jelöld: Igen vagy Nem.'); errs.push($('#escBox')); }
     else if (d.escalate && !d.escalate_to.trim()) { setErr($('#escTo'), 'Írd be, kinek kell továbbjelezni.'); errs.push($('#escTo')); }
+    if (d.parts_other_on && !d.parts_other.trim()) { setErr($('#partsOther'), 'Írd be, mit használtál el – vagy kapcsold ki az Egyéb gombot.'); errs.push($('#partsOther')); }
     return errs;
   }
 
@@ -1601,24 +1708,38 @@ async function renderForm(reuse = false) {
     const cnt = (s) => lap.filter(({ t }) => state(t).status === s).length;
     const dlg = $('#dlg');
     dlg.innerHTML = `
-      <h3>Beküldöd a lapot?</h3>
+      <h3>${ed ? 'Mented a javítást?' : 'Beküldöd a lapot?'}</h3>
       <p><b>${weekInfo()}</b> · ${esc(d.robot)} · ${esc(d.inspector.trim())}</p>
       <p>${cnt('ok')} rendben, <b>${cnt('action')}</b> beavatkozással, <b>${cnt('skip')}</b> elmaradt.${d.escalate ? ` Továbbjelzés: <b>${esc(d.escalate_to.trim())}</b>.` : ''}</p>
-      <p class="small muted">Beküldés után a lap nem módosítható.</p>
+      ${d.parts.length || d.parts_other_on ? `<p>Elhasznált: <b>${esc(partsText(d.parts, d.parts_other_on ? d.parts_other.trim() : ''))}</b></p>` : ''}
+      ${ed ? `<label class="field"><span>Ki módosította?</span><input type="text" id="dlgName" maxlength="120" autocomplete="off" list="names" value="${esc(store.get('km-editor') || '')}"></label>
+        ${ed.rec.approved_by ? '<p class="small muted">A jóváhagyás törlődik, a műszakvezetőnek újra jóvá kell hagynia.</p>' : ''}`
+      : '<p class="small muted">Ha később eszedbe jut valami, a lap oldalán a Szerkesztés gombbal javíthatod.</p>'}
       <p class="err" id="dlgErr" hidden></p>
-      <div class="actions"><button class="btn" type="button" id="dlgNo">Vissza</button><button class="btn primary" type="button" id="dlgYes"><span class="ms" aria-hidden="true">send</span>Beküldés</button></div>`;
+      <div class="actions"><button class="btn" type="button" id="dlgNo">Vissza</button><button class="btn primary" type="button" id="dlgYes"><span class="ms" aria-hidden="true">${ed ? 'save' : 'send'}</span>${ed ? 'Mentés' : 'Beküldés'}</button></div>`;
     dlg.showModal();
     $('#dlgNo').onclick = () => dlg.close();
     $('#dlgYes').onclick = async () => {
+      const who = ed ? $('#dlgName').value.trim() : '';
+      if (ed && !who) { const er = $('#dlgErr'); er.hidden = false; er.textContent = 'Írd be, ki módosította a lapot.'; $('#dlgName').focus(); return; }
       const yes = $('#dlgYes'); yes.disabled = true; yes.textContent = 'Mentés…';
       const payload = {
         form_version: FORM_VERSION, check_date: d.check_date, robot: d.robot, inspector: d.inspector.trim(),
         items: lap.map(({ t }) => { const it = state(t); return { key: t.key, status: it.status, note: it.status === 'ok' ? null : it.note.trim() }; }),
         gas_flow_lpm: d.gas_flow_lpm === '' ? null : Number(d.gas_flow_lpm),
-        remarks: d.remarks.trim(), parts_used: d.parts_used.trim(),
+        remarks: d.remarks.trim(), parts: d.parts.map((x) => ({ key: x.key, qty: x.qty })),
+        parts_other_on: d.parts_other_on, parts_other: d.parts_other_on ? d.parts_other.trim() : '',
         escalate: d.escalate, escalate_to: d.escalate ? d.escalate_to.trim() : null,
       };
       try {
+        if (ed) {
+          store.set('km-editor', who);
+          await call(() => api.update(getCode(), ed.rec.id, who, payload));
+          editing = null; formList = null; dlg.close();
+          toast('A javítás elmentve.');
+          location.hash = `#/lap/${ed.rec.id}`;
+          return;
+        }
         const id = await call(() => api.submit(getCode(), payload));
         store.del(DRAFT_KEY);
         formList = null;
@@ -1628,7 +1749,7 @@ async function renderForm(reuse = false) {
       } catch (e) {
         if (e instanceof AccessError) { dlg.close(); return; }
         const er = $('#dlgErr'); er.hidden = false;
-        er.textContent = `Nem sikerült menteni: ${e.message} A kitöltött lap megmarad ezen az eszközön.`;
+        er.textContent = ed ? `Nem sikerült menteni: ${e.message}` : `Nem sikerült menteni: ${e.message} A kitöltött lap megmarad ezen az eszközön.`;
         yes.disabled = false; yes.textContent = 'Újrapróbálom';
       }
     };
@@ -1764,6 +1885,7 @@ async function renderDetail(id) {
       <div><span>Robot / cella</span><b>${esc(r.robot)}</b></div>
       <div><span>Ellenőrzést végezte</span><b>${esc(r.inspector)}</b></div>
       <div><span>Beküldve</span><b>${fmtDT(r.created_at)}</b></div>
+      ${r.edited_by ? `<div><span>Utoljára módosítva</span><b>${esc(r.edited_by)} · ${fmtDT(r.edited_at)}${r.edit_count > 1 ? ` (${r.edit_count}×)` : ''}</b></div>` : ''}
     </div>
 
     <h2><span class="ms" aria-hidden="true">checklist</span>Feladatok</h2>
@@ -1798,6 +1920,7 @@ async function renderDetail(id) {
 
     <div class="actions no-print">
       <a class="btn" href="#/">Vissza az áttekintéshez</a>
+      <a class="btn" id="editBtn" href="#/szerk/${esc(r.id)}"><span class="ms" aria-hidden="true">edit</span>Szerkesztés</a>
       <button class="btn" type="button" id="printBtn"><span class="ms" aria-hidden="true">print</span>Nyomtatás / PDF</button>
       <button class="btn danger" type="button" id="delBtn" style="margin-left:auto"><span class="ms" aria-hidden="true">delete</span>Lap törlése</button>
     </div>`;
@@ -1827,12 +1950,14 @@ async function renderDetail(id) {
 function route() {
   if (!DEMO && !getCode()) return renderGate();
   const h = location.hash || '#/';
-  if (isRO() && h === '#/uj') return location.replace('#/');   // olvasó nem tölt ki lapot
+  if (isRO() && (h === '#/uj' || h.startsWith('#/szerk/'))) return location.replace('#/');   // olvasó nem tölt ki, nem szerkeszt
   window.scrollTo(0, 0);
   document.body.classList.remove('drawer-open');
-  $('#app').classList.toggle('wide', h === '#/uj');
+  const se = h.match(/^#\/szerk\/([0-9a-zA-Z-]+)$/);
+  $('#app').classList.toggle('wide', h === '#/uj' || !!se);
+  editing = null;
   const m = h.match(/^#\/lap\/([0-9a-zA-Z-]+)$/);
-  const run = m ? () => renderDetail(m[1]) : h === '#/uj' ? () => renderForm(false) : renderOverview;
+  const run = se ? () => renderEdit(se[1]) : m ? () => renderDetail(m[1]) : h === '#/uj' ? () => renderForm(false) : renderOverview;
   Promise.resolve().then(run).catch((e) => {
     if (e instanceof AccessError) return;
     console.error(e);

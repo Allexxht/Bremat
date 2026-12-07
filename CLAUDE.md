@@ -39,7 +39,8 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
   Csak szövegváltozásnál nem kell. Feladat **kulcsát ne nevezd át**.
 - Az adatréteg két adapterből áll (`createApiAdapter()` éles, `createDemoAdapter()` `?demo`):
   új funkciót **mindkettőbe**.
-- Beküldött lap nem módosítható; törlés előtt másolat (`deleted/`, napló: `d/`).
+- Beküldött lap csak a Szerkesztés gombbal (`update`) javítható: előtte másolat (`history/`), a jóváhagyás törlődik;
+  törlés előtt másolat (`deleted/`, napló: `d/`).
 - Hozzáférési kód: `KM_ACCESS_CODE` (napló: `NAPLO_ACCESS_CODE`, ha van); olvasói kód: `VIEWER_ACCESS_CODE` (csak néz,
   új szerveroldali műveletnél döntsd el, kell-e a `*_READABLE` listába). Titkot ne írj a repóba – **a repó nyilvános**.
 
