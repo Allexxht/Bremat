@@ -913,7 +913,8 @@ main {
 /* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
 html.ro #gyNew, html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
-html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"] { display: none !important; }
+html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"],
+html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { display: none !important; }   /* teszt indítás / szakasz / vége (dec. 7.) */
 /* ---------- Gyártás kísérő (#/gyartas, 2026. dec. 3.) ---------- */
 .gy-newbar { display: flex; justify-content: center; }
 .gy-new { display: flex; flex-direction: column; gap: 12px; }
@@ -2642,6 +2643,7 @@ async function renderPtProduct(id) {
   /** Azonnal itt (a gomb rögtön vált), a küldés a háttérben megy, sorban; hálózati hibánál újrapróbálja. */
   const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName); };
   const ptLocal = (op, quiet = false) => {
+    if (isRO()) { toast(RO_MSG); return false; }   // olvasói nézet: tesztet indítani / szakaszt nyomni nem lehet (2026. dec. 7., Alex)
     try { p = applyOp(p, op, { now: new Date(), newId: () => `tmp-${Math.random().toString(36).slice(2)}` }); }
     catch (er) { toast(er.message); return false; }
     products = products.map((q) => (q.id === p.id ? p : q));
@@ -2930,6 +2932,7 @@ async function renderGyOne(id) {
   };
   // Gyors (Alex: ne laggoljon): a lépés helyben azonnal látszik, a küldés a háttérben; hibánál visszaáll
   const send = async (op, msg) => {
+    if (isRO()) { toast(RO_MSG); return; }
     if (busy) return; busy = true;
     const prev = g;
     try { save(gyOp(g, op, { now: new Date() })); } catch (er) { busy = false; toast(er.message); return; }
