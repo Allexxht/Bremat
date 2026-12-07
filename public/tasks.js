@@ -690,3 +690,30 @@ export const LEGACY_TITLES = {
     'Füstelszívás', 'Sűrített levegő', 'Hűtőegység (VWK 7/1)', 'Robot bekapcsolás után', 'Biztonsági eszközök működéspróbája',
     'Pisztolyhelyzet (S11)', 'Gáz'],
 };
+
+// Elhasznált alkatrész / anyag – választólista a lap Összegzésében (2026. 12. 07., Alex kérése).
+// Mind a kézikönyvből ismert kopó- vagy fogyóanyag (lásd a feladatok kártyáit).
+// A kulcsot ne nevezd át (a beküldött lapok ezt tárolják). Az „Egyéb” külön szövegmező.
+export const PARTS = [
+  { key: 'aramatado', label: 'Áramátadó', unit: 'db' },
+  { key: 'gazfuvoka', label: 'Gázfúvóka', unit: 'db' },
+  { key: 'o-gyuru', label: 'O-gyűrű', unit: 'db' },
+  { key: 'kaparokes', label: 'Kaparókés', unit: 'db' },
+  { key: 'gazcso', label: 'Gázcső', unit: 'db' },
+  { key: 'spiral', label: 'Spirál', unit: 'db' },
+  { key: 'huzalvezeto', label: 'Huzalvezető', unit: 'db' },
+  { key: 'adagologorgo', label: 'Adagológörgő', unit: 'db' },
+  { key: 'szuro', label: 'Szűrő', unit: 'db' },
+  { key: 'hutofolyadek', label: 'Hűtőfolyadék', unit: 'l' },
+  { key: 'froccsgatlo', label: 'Fröccsgátló folyadék', unit: 'db' },
+  { key: 'hegesztohuzal', label: 'Hegesztőhuzal', unit: 'db' },
+];
+export const PART_BY_KEY = Object.fromEntries(PARTS.map((p) => [p.key, p]));
+export const PARTS_MAX_QTY = 99;
+// A választásból készülő szöveg (archívum, keresés, CSV, régi lapokkal közös mező).
+export function partsText(parts, other) {
+  const a = (parts || []).filter((x) => PART_BY_KEY[x.key])
+    .map((x) => `${x.qty} ${PART_BY_KEY[x.key].unit} ${PART_BY_KEY[x.key].label.toLowerCase()}`);
+  if (other) a.push(`Egyéb: ${other}`);
+  return a.join(', ');
+}

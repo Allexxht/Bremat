@@ -188,7 +188,7 @@ test('olvasói kód: lapokat lát, írni nem tud', async () => {
   assert.equal((await c({ action: 'list' }, VIEW)).length, 1);
   assert.equal((await c({ action: 'get', id: r.id }, VIEW)).id, r.id);
   assert.deepEqual(await c({ action: 'idle_list' }, VIEW), []);
-  for (const a of [{ action: 'submit', check: good({ check_date: '2026-09-21' }) }, { action: 'approve', id: r.id, name: 'X' }, { action: 'delete', id: r.id, name: 'X' }, { action: 'idle_mark', idle: {} }, { action: 'idle_unmark' }]) {
+  for (const a of [{ action: 'submit', check: good({ check_date: '2026-09-21' }) }, { action: 'approve', id: r.id, name: 'X' }, { action: 'delete', id: r.id, name: 'X' }, { action: 'update', id: r.id, name: 'X', check: good() }, { action: 'idle_mark', idle: {} }, { action: 'idle_unmark' }]) {
     await rejects(c(a, VIEW), 403, /Olvasói/);
   }
   assert.equal((await c({ action: 'list' }, CODE)).length, 1);
@@ -197,4 +197,64 @@ test('olvasói kód: lapokat lát, írni nem tud', async () => {
   await rejects(handle(req({ action: 'ping', code: VIEW }), ctx(s)), 401);
   await rejects(handle(req({ action: 'ping', code: 'rovid' }), { ...ctx(s), viewerCode: 'rovid' }), 401);
   assert.deepEqual(await handle(req({ action: 'ping', code: CODE }), { ...ctx(s), viewerCode: CODE }), { role: 'admin' });
+});
+
+test('alkatrész választólista: szöveg készül, hibák elutasítva', async () => {
+  const s = memoryStore();
+  const sub = (o) => handle(req({ action: 'submit', code: CODE, check: good(o) }), ctx(s));
+  const id = await sub({ parts: [{ key: 'aramatado', qty: 2 }, { key: 'hutofolyadek', qty: 1 }], parts_other_on: true, parts_other: ' kábelkötegelő ', parts_used: 'ezt figyelmen kívül hagyja' });
+  const r = await s.get(`check/${id}`);
+  assert.deepEqual(r.parts, [{ key: 'aramatado', qty: 2 }, { key: 'hutofolyadek', qty: 1 }]);
+  assert.equal(r.parts_other, 'kábelkötegelő');
+  assert.equal(r.parts_used, '2 db áramátadó, 1 l hűtőfolyadék, Egyéb: kábelkötegelő');
+  await rejects(sub({ parts: [{ key: 'nincs', qty: 1 }] }), 400, /Ismeretlen alkatrész/);
+  await rejects(sub({ parts: [{ key: 'spiral', qty: 1 }, { key: 'spiral', qty: 2 }] }), 400, /Kétszer/);
+  await rejects(sub({ parts: [{ key: 'spiral', qty: 0 }] }), 400, /Mennyiség/);
+  await rejects(sub({ parts: [{ key: 'spiral', qty: 1.5 }] }), 400, /Mennyiség/);
+  await rejects(sub({ parts: [], parts_other_on: true, parts_other: '  ' }), 400, /Egyéb/);
+  const none = await s.get(`check/${await sub({ parts: [], parts_other: 'kikapcsolt Egyéb szövege nem kell' })}`);
+  assert.equal(none.parts_used, null);
+  assert.equal(none.parts_other, null);
+  // régi kliens: szöveg, mint eddig
+  assert.equal((await s.get(`check/${await sub({ parts_used: ' 1 db fúvóka ' })}`)).parts_used, '1 db fúvóka');
+});
+
+test('szerkesztés: régi változat megmarad, jóváhagyás törlődik', async () => {
+  const s = memoryStore();
+  const id = await handle(req({ action: 'submit', code: CODE, check: good() }), ctx(s));
+  await handle(req({ action: 'approve', code: CODE, id, name: 'Nagy Béla' }), ctx(s));
+  const LATER = new Date('2026-10-01T09:00:00Z');
+  const upd = (o, now = LATER) => handle(req({ action: 'update', code: CODE, id, name: ' Gál Alex ', check: good({ parts: [{ key: 'aramatado', qty: 1 }] }), ...o }), { ...ctx(s), now });
+  await rejects(upd({ name: ' ' }), 400, /ki módosította/);
+  await rejects(upd({ id: '00000000-0000-0000-0000-000000000000' }), 404);
+  await rejects(upd({ check: good({ items: [] }) }), 400);
+  const r = await upd({});
+  assert.equal(r.id, id);
+  assert.equal(r.created_at, NOW.toISOString(), 'a beküldés ideje marad');
+  assert.equal(r.parts_used, '1 db áramátadó');
+  assert.equal(r.edited_by, 'Gál Alex');
+  assert.equal(r.edited_at, LATER.toISOString());
+  assert.equal(r.edit_count, 1);
+  assert.equal(r.approved_by, null, 'újra jóvá kell hagyni');
+  const hist = await s.listKeys(`history/${id}/`);
+  assert.equal(hist.length, 1);
+  const prev = await s.get(hist[0]);
+  assert.equal(prev.approved_by, 'Nagy Béla');
+  assert.equal(prev.parts_used, null);
+  assert.equal((await upd({}, new Date('2026-10-01T10:00:00Z'))).edit_count, 2);
+  assert.equal((await s.listKeys(`history/${id}/`)).length, 2);
+  assert.equal((await handle(req({ action: 'list', code: CODE }), ctx(s))).length, 1, 'az előzmény nem külön lap');
+});
+
+test('szerkesztés: régi változatú lapnál csak az Összegzés', async () => {
+  const s = memoryStore();
+  const old = { id: 'aaaaaaaa-0000-0000-0000-000000000001', created_at: '2026-09-01T08:00:00Z', form_version: 2, check_date: '2026-09-01', iso_year: 2026, iso_week: 36,
+    robot: 'Valk robot', inspector: 'Kiss', items: [{ no: 1, status: 'ok' }], escalate: false, parts_used: null, approved_by: null };
+  await s.setIfNew(`check/${old.id}`, old);
+  const r = await handle(req({ action: 'update', code: CODE, id: old.id, name: 'Alex', check: { escalate: true, escalate_to: 'Szabó', parts: [{ key: 'gazfuvoka', qty: 1 }], inspector: 'Más', items: [] } }), ctx(s));
+  assert.equal(r.form_version, 2);
+  assert.equal(r.inspector, 'Kiss', 'a fej és a feladatok nem változnak');
+  assert.deepEqual(r.items, old.items);
+  assert.equal(r.parts_used, '1 db gázfúvóka');
+  assert.equal(r.escalate_to, 'Szabó');
 });

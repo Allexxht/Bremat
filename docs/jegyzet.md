@@ -155,12 +155,24 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   írja a katalógusból –, `status` = `ok`|`action`|`skip`, `note` – Rendben tételnél `null`),
   `action_count`, `skip_count`, `cooling_water_changed` (a lap dátuma, ha a „Hűtővíz cseréje”
   feladat megvolt, különben `null`), `gas_flow_lpm`, `remarks`, `parts_used`,
-  `escalate`/`escalate_to`, `approved_by`/`approved_at`, `created_at`.
+  `escalate`/`escalate_to`, `approved_by`/`approved_at`, `created_at`; 2026. 12. 07. óta `parts`,
+  `parts_other`, és szerkesztés után `edited_by`/`edited_at`/`edit_count`.
 - A szerver ellenőrzi: minden heti feladat ott van, nincs ismeretlen vagy kétszer szereplő
   kulcs, a Beavatkozáshoz és az elmaradáshoz van megjegyzés. Hogy egy ritkább feladat épp
   esedékes-e, azt nem a szerver dönti el (a kliens teszi a lapra).
 - Beküldés `onlyIfNew`, jóváhagyás `onlyIfMatch` (etag) – így két eszköz egyszerre sem tud
-  kétszer jóváhagyni. Beküldött lap nem módosítható.
+  kétszer jóváhagyni.
+- **Szerkesztés** (2026. december 7., Alex kérése; előtte a beküldött lap nem volt módosítható):
+  a lap oldalán „Szerkesztés” (`#/szerk/<id>`) → ugyanaz a kitöltő, előtöltve, „Mentés” + kötelező
+  „Ki módosította?” név. `update` művelet: a régi változat előbb `history/<id>/<időpont>` alá
+  másolódik, majd `onlyIfMatch` írás; `id`, `created_at` marad, `edited_by`/`edited_at`/`edit_count`
+  kerül rá, a jóváhagyás törlődik (újra jóvá kell hagyni). Régebbi `form_version`-ű lapnál csak az
+  Összegzés (gáz, megjegyzés, alkatrész, továbbjelzés) írható át. Olvasó nem szerkeszthet.
+- **Elhasznált alkatrész** (2026. december 7.): választólista a `tasks.js` `PARTS`-ból (kulcs, név,
+  egység), darabszámmal (1–99), plusz „Egyéb” szövegmező. Tárolva: `parts` (`[{key, qty}]`),
+  `parts_other`, és a belőlük készült `parts_used` szöveg (archívum, keresés, CSV, régi lapok).
+  Régi lap szerkesztésekor a régi szöveg az „Egyéb”-be kerül. A lista bővítése nem kér `FORM_VERSION`-t;
+  kulcsot ne nevezz át.
 - **Törlés** (2026. október 1. óta, a felhasználó kérésére; korábban szándékosan nem volt):
   a lap oldalán „Lap törlése”, és az Archívum minden sorának végén „Törlés” (a táblázat jobb
   szélére tapadó oszlop, hogy tableten is látsszon), a törlő nevével (`delete` művelet). A lap nem vész el
