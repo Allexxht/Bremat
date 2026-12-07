@@ -359,6 +359,15 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   küldött napokból. A tétlenségfigyelésre épül (2 perc után kérdez); szünet alatt nem kérdez, a
   „Folytatás” / „Maradjon szünet” válasz szünet-szakaszt ír. A program legutóbbi változata:
   `/mnt/project-files/teendoim/Teendoim.zip` (a projekt közös mappájában, nem a repóban).
+- **Kézi javítás (2026. december 7., Alex: „felírt 40 p szünetet, elfelejtettem kinyomni”)**: a nap
+  menetrendjében minden sor mellett ceruza (mit csináltam, Munka / Szünet / Nem dolgoztam, mettől–meddig,
+  megjegyzés; Törlés, Visszaállít), „+ Szakasz”, a „nem mért idő” sornál „+” (kitöltés). Mivel a Teendőim a
+  napot mindig egészben küldi (`t/<nap>` felülíródik), a javítás külön blob: `tx/<nap>`
+  (`edits` = a Teendőim szakasza az eredeti kezdés ms-e szerint `k`, átírva vagy `del`; `adds` = kézi szakasz `id`-val).
+  Logika: `public/naplo-fix.js` (`applyFix`, `fixOp(s)`; szerver és böngésző is tölti). A `time_range` már a
+  javított napot adja (`fixed`, `orig`, `removed`), így a heti nézet, a statisztika és a túlóra is ezzel számol.
+  Írás: `time_fix_set` (`ops[]`, egyben vagy semmi; olvasói kód 403). Üres vég a Teendőim-szakasznál = ahogy a
+  Teendőim méri (futó szakasz). A Teendőim saját „ma” összesítője a javítást nem látja.
 
 ## Kinézet: üveg réteg (2026. november 4.)
 - A Valk lap és a napló stílusának végén egy **„ÜVEG RÉTEG – VILÁGOS”** blokk van: világos,

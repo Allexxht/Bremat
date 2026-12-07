@@ -72,7 +72,7 @@ h2 { font-family: var(--font-cond); font-size: 20px; margin: 0 0 12px; text-tran
 
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field > span { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-input[type=text], input[type=date], input[type=search], textarea {
+input[type=text], input[type=date], input[type=time], input[type=search], textarea {
   background: #101316; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 46px; width: 100%;
 }
 textarea { min-height: 96px; resize: vertical; }
@@ -205,6 +205,23 @@ header.top .wrap { max-width: 1108px; }
 .sr .ms.rn { color: var(--hot); margin-right: 6px; font-size: 19px; }
 .sr .du { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sched details.more summary { cursor: pointer; color: var(--hot-text); font-weight: 700; padding: 8px 0; border-top: 1px solid var(--line); }
+/* Idősáv kézi javítása (2026-12-07) */
+.sr { grid-template-columns: 52px 4px minmax(0, 1fr) auto 32px; }
+.sr-ed { width: 32px; height: 32px; margin-top: -5px; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+.sr-ed:hover, .sr-ed:focus-visible { background: color-mix(in srgb, var(--hot) 12%, transparent); color: var(--hot-text); border-color: color-mix(in srgb, var(--hot) 30%, transparent); }
+.sr-ed .ms { font-size: 19px; }
+.sr .nm small .fx { color: #6d5bd0; }
+.sched-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
+.rmv summary { cursor: pointer; color: var(--muted); font-weight: 700; padding: 8px 0; }
+.seg-kind { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg-kind label { cursor: pointer; }
+.seg-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-kind label > span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; }
+.seg-kind input:checked + span { background: var(--hot); color: #fff; border-color: transparent; }
+.seg-kind input:focus-visible + span { outline: 2px solid var(--hot); outline-offset: 2px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+html.ro .sr-ed, html.ro .sched-ft, html.ro .rmv, html.ro [data-segadd] { display: none !important; }
+html.ro .sr { grid-template-columns: 52px 4px minmax(0, 1fr) auto; }
 @media (max-width: 600px) {
   .wk { padding: 12px 10px 10px; }
   .wk-sum { margin-left: 0; justify-content: flex-start; width: 100%; }
@@ -216,7 +233,9 @@ header.top .wrap { max-width: 1108px; }
   .wc .cb { width: 20px; height: 64px; }
   .wc .h { font-size: 12px; }
   .wc .ov { font-size: 11px; }
-  .sr { grid-template-columns: 44px 4px minmax(0, 1fr) auto; gap: 8px; }
+  .sr { grid-template-columns: 44px 4px minmax(0, 1fr) auto 30px; gap: 8px; }
+  html.ro .sr { grid-template-columns: 44px 4px minmax(0, 1fr) auto; }
+  .sr-ed { width: 30px; }
 }
 /* Keresés a fejlécben (2026-12-03) */
 .srch-btn { width: 44px; padding: 0; margin-left: auto; }
@@ -344,7 +363,7 @@ dialog[open] { animation: g-pop .35s var(--ease); }
 .btn.danger.fill { background: var(--bad); color: #fff; }
 
 /* Beviteli mezők */
-input[type=text], input[type=date], input[type=number], input[type=search], input[type=password], select, textarea {
+input[type=text], input[type=date], input[type=time], input[type=number], input[type=search], input[type=password], select, textarea {
   background: var(--field); color: var(--text); border: 1px solid rgba(16, 20, 28, .18); border-radius: 12px;
   transition: border-color .2s, box-shadow .2s;
 }
@@ -475,7 +494,7 @@ dialog[open] { animation: su-pop .55s var(--pop); }
 .btn.sm .ms { font-size: 18px; }
 
 /* Mezők */
-input[type=text], input[type=date], input[type=number], input[type=search], input[type=password], select, textarea {
+input[type=text], input[type=date], input[type=time], input[type=number], input[type=search], input[type=password], select, textarea {
   background: rgba(255, 255, 255, .78); border: 1px solid var(--line); border-radius: 14px; }
 input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 16%, transparent); background: #fff; }
 
@@ -641,6 +660,7 @@ html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !import
 
 <script type="module">
 import { STAT_FROM, OT_FROM, otRule, otPay, OT_PREMIUM_PCT, applyOtAdj, statDays, sumDays, byMonth, chunks, monthDays, shiftMonth, weekday as wdOf, isHoliday } from '/naplo-stat.js';
+import { applyFix, fixOps } from '/naplo-fix.js';
 /* ================================================================
    Adatok: /api/naplo (Cloudflare D1, "naplo" névtér) – külön a Valk
    heti laptól. DEMÓ mód: a cím végére ?demo.
@@ -736,6 +756,7 @@ function createApiAdapter() {
     otCfg: (code) => call('ot_cfg_get', { code }),
     otCfgSet: (code, wage, pct) => call('ot_cfg_set', { code, wage, pct }),
     otAdjSet: (code, date, min, note, name) => call('ot_adj_set', { code, date, min, note, name }),
+    timeFix: (code, date, ops, name) => call('time_fix_set', { code, date, ops, name }),
   };
 }
 
@@ -872,7 +893,21 @@ function createDemoAdapter() {
       if (i < 0) return fail('Nincs ilyen bejegyzés');
       mem.entries.splice(i, 1); save(); return delay(true);
     },
-    timeRange: (_c, from, to) => delay((load().time || []).filter((x) => x.date >= from && x.date <= to)),
+    // az idősáv kézi javításai (tx) ugyanúgy rárakódnak, mint a szerveren
+    timeRange: (_c, from, to) => {
+      const m = load(), tx = m.tx || {};
+      const days = (m.time || []).filter((x) => x.date >= from && x.date <= to);
+      for (const d of Object.keys(tx)) if (d >= from && d <= to && !days.some((x) => x.date === d) && tx[d].adds?.length) days.push({ date: d, segments: [] });
+      return delay(days.map((x) => applyFix(x, tx[x.date])).sort((a, b) => a.date.localeCompare(b.date)));
+    },
+    timeFix: (_c, date, ops, name) => {
+      if (!date || date > today()) return fail('Érvénytelen dátum');
+      const m = load(); m.tx ||= {};
+      let f;
+      try { f = fixOps(m.tx[date], ops, { date, newId: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) }); } catch (e) { return fail(e.message); }
+      if (!f.edits.length && !f.adds.length) delete m.tx[date]; else m.tx[date] = { ...f, name: (name || '').trim() || null, updated_at: new Date().toISOString() };
+      save(); return delay(m.tx[date] || null);
+    },
     otAdjList: () => delay([...(load().oa || [])].sort((a, b) => a.date.localeCompare(b.date))),
     otCfg: () => delay(load().otCfg || { wage: 3000, pct: 50 }),   // demó: mintaórabér
     otCfgSet: (_c, wage, pct) => { const m = load(); m.otCfg = { wage: Math.round(Number(wage)) || 0, pct: Number(pct) || 0 }; save(); return delay(m.otCfg); },
@@ -1082,7 +1117,7 @@ async function renderWeek(monday, want = null) {
           ${h ? `<span class="sum">${fmtH(h)}</span>` : ''}
           <button class="btn sm ghost no-print" type="button" data-add="${d}"><span class="ms" aria-hidden="true">add</span>Bejegyzés</button>
         </div>
-        ${tdays.has(d) ? timelineHtml(tdays.get(d), doneNames) : `<p class="muted small">Ezen a napon nincs mért idő${list.length ? '' : ' és bejegyzés sincs'}.</p>`}
+        ${tdays.has(d) ? timelineHtml(tdays.get(d), doneNames) : `<p class="muted small">Ezen a napon nincs mért idő${list.length ? '' : ' és bejegyzés sincs'}. <button class="lnk no-print" type="button" data-segadd="1">+ Szakasz kézzel</button></p>${removedHtml(times.find((x) => x.date === d)?.removed || [])}`}
         ${dayEntriesHtml(list)}
       </section>`;
   };
@@ -1099,7 +1134,17 @@ async function renderWeek(monday, want = null) {
       return;
     }
     const ed = ev.target.closest('[data-edit]');
-    if (ed && $('#days').contains(ed)) openEdit(rows.find((r) => r.id === ed.dataset.edit), () => renderWeek(monday, sel));
+    if (ed && $('#days').contains(ed)) { openEdit(rows.find((r) => r.id === ed.dataset.edit), () => renderWeek(monday, sel)); return; }
+    // idősáv kézi javítása (2026. dec. 7.): ceruza a sor mellett, „+ Szakasz”, lyuk kitöltése, törölt visszaállítása
+    const sg = ev.target.closest('[data-seg], [data-segadd], [data-gap], [data-restore]');
+    if (sg && $('#days').contains(sg)) {
+      const back = () => renderWeek(monday, sel);
+      const day = tdays.get(sel) || { date: sel, segments: [], removed: [] };
+      if (sg.dataset.restore) { segRestore(sel, Number(sg.dataset.restore), back); return; }
+      if (sg.dataset.seg) { openSegEdit(day, (schedRows.get(sel) || [])[Number(sg.dataset.seg)], null, back); return; }
+      if (sg.dataset.gap) { const [a, b] = sg.dataset.gap.split('-').map(Number); openSegEdit(day, null, { start: a, end: b }, back); return; }
+      openSegEdit(day, null, null, back);
+    }
   };
   // A mai, még futó szakasz percenként frissül (ha a mai nap van kiválasztva).
   clearInterval(renderWeek._tick);
@@ -1218,7 +1263,7 @@ function timelineHtml(day, done = null) {
     prev = Math.max(prev ?? 0, g.e);
   }
   const span = last - first;
-  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g)), { otOn: st.over > 0, cut: day.shift_end ?? null, from: day.shift_start ?? null }) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
+  const tail = done ? schedHtml(segs, ymd, done, (g) => (g.kind === 'break' || g.kind === 'idle' ? '' : segCol(g)), { otOn: st.over > 0, cut: day.shift_end ?? null, from: day.shift_start ?? null, removed: day.removed || [] }) : `<details><summary>Mettől meddig</summary><table>${rowsHtml.join('')}</table></details>`;
   return `
     <div class="tl" data-d="${ymd}">
       <div class="tl-head"><b>Munka: ${fmtDur(st.work)}</b><span>${fmtHM(first)} – ${segs.some((g) => g.end == null) && ymd === today() ? 'most' : fmtHM(last)}</span>${st.auto >= 60000 || st.away >= 60000 ? `<span>ebből${st.auto >= 60000 ? ` magától: ${fmtDur(st.auto)}` : ''}${st.auto >= 60000 && st.away >= 60000 ? ',' : ''}${st.away >= 60000 ? ` gép nélkül: ${fmtDur(st.away)}` : ''}</span>` : ''}${st.over >= 60000 ? `<span class="tl-over">túlóra: ${fmtDur(st.over)}</span>` : ''}${st.brk ? `<span>szünet: ${fmtDur(st.brk)}</span>` : ''}${st.idle >= 60000 ? `<span>megállt: ${fmtDur(st.idle)}</span>` : ''}${span - st.covered >= 5 * 60000 ? `<span>nem mért: ${fmtDur(span - st.covered)}</span>` : ''}${day.shift_start ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">play_circle</span> műszak kezdés: ${fmtHM(day.shift_start)}</span>` : ''}${day.shift_end ? `<span><span class="ms" aria-hidden="true" style="font-size:16px">stop_circle</span> műszak vége: ${fmtHM(day.shift_end)}</span>` : ''}</div>
@@ -1230,29 +1275,141 @@ function timelineHtml(day, done = null) {
 }
 /* Menetrend (2026. dec. 3., „C” elrendezés): a nap szakaszai időrendben, nagy időponttal, színes sínnel.
    Az egymás utáni azonos nevű szakaszok (2 percnél kisebb szünettel) egy sorba kerülnek; a kész feladat pipát kap. */
-function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null, from = null } = {}) {
+function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null, from = null, removed = [] } = {}) {
   const rows = [];
   let prevE = null;
   for (const g of [...segs].sort((a, b) => a.start - b.start)) {
     const last = rows[rows.length - 1];
-    if (last && !last.gap && last.name === g.name && last.kind === g.kind && g.start - last.e < 2 * 60000) { last.e = Math.max(last.e, g.e); last.run ||= g.end == null; prevE = Math.max(prevE, g.e); continue; }
+    if (last && !last.gap && last.name === g.name && last.kind === g.kind && g.start - last.e < 2 * 60000) { last.e = Math.max(last.e, g.e); last.run ||= g.end == null; last.parts.push(g); last.fixed ||= !!g.fixed; if (g.note) last.note = [last.note, g.note].filter(Boolean).join(' · '); prevE = Math.max(prevE, g.e); continue; }
     if (prevE != null && g.start - prevE >= 5 * 60000) rows.push({ gap: true, start: prevE, e: g.start });
-    rows.push({ name: g.name, kind: g.kind, start: g.start, e: g.e, run: g.end == null, col: colOf(g) });
+    rows.push({ name: g.name, kind: g.kind, start: g.start, e: g.e, run: g.end == null, col: colOf(g), parts: [g], fixed: !!g.fixed, note: g.note || '' });
     prevE = Math.max(prevE ?? 0, g.e);
   }
   const live = ymd === today();
   const row = (r) => {
-    if (r.gap) return `<div class="sr gap"><span class="tm">${fmtHM(r.start)}</span><span class="rail"></span><div class="nm">nem mért idő</div><span class="du">${fmtDur(r.e - r.start)}</span></div>`;
+    if (r.gap) return `<div class="sr gap"><span class="tm">${fmtHM(r.start)}</span><span class="rail"></span><div class="nm">nem mért idő</div><span class="du">${fmtDur(r.e - r.start)}</span><button class="sr-ed no-print" type="button" data-gap="${r.start}-${r.e}" title="Kitöltés: mit csináltál ekkor?" aria-label="Nem mért idő kitöltése ${fmtHM(r.start)}–${fmtHM(r.e)}"><span class="ms" aria-hidden="true">add</span></button></div>`;
     const ok = r.kind !== 'break' && r.kind !== 'idle' && (done.has(r.name) || done.has(r.name.split(' · ')[0]));
     const after = (cut != null && r.start >= cut) || (from != null && r.e <= from);
     const ov = otOn && !after && minOfDay(r.start, ymd) >= SHIFT_END;
     const lbl = r.kind === 'break' ? 'Szünet' : r.kind === 'idle' ? 'Megállt az időmérés' : esc(r.name);
-    const sub = [r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : '', after ? (cut != null && r.start >= cut ? 'műszak vége után – nem számít' : 'műszak kezdés előtt – nem számít') : ''].filter(Boolean).join(' · ');
+    const sub = [r.fixed ? '<b class="fx">javítva</b>' : '', r.note ? esc(r.note) : '', r.kind === 'auto' ? 'magától mérve' : '', r.kind === 'away' ? 'gép nélkül' : '', r.kind === 'idle' ? 'nem voltál a gépnél' : '', ov ? '<b class="o">túlóra</b>' : '', after ? (cut != null && r.start >= cut ? 'műszak vége után – nem számít' : 'műszak kezdés előtt – nem számít') : ''].filter(Boolean).join(' · ');
     const ic = ok ? '<span class="ms ck" aria-label="kész">check_circle</span>' : r.run && live ? '<span class="ms rn" aria-label="fut">timelapse</span>' : '';
-    return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}${after ? ' after' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span></div>`;
+    return `<div class="sr ${r.kind}${ok ? ' ok' : ''}${ov ? ' ov' : ''}${after ? ' after' : ''}"><span class="tm">${fmtHM(r.start)}</span><span class="rail"${r.col ? ` style="background:${r.col}"` : ''}></span><div class="nm"><span class="t">${ic}${lbl}</span>${sub ? `<small>${sub}</small>` : ''}</div><span class="du">${fmtDur(r.e - r.start)}${r.run && live ? '…' : ''}</span><button class="sr-ed no-print" type="button" data-seg="${r.i}" title="Javítás: idő, mit csináltam" aria-label="${esc(r.name)} javítása"><span class="ms" aria-hidden="true">edit</span></button></div>`;
   };
+  rows.forEach((r, i) => { r.i = i; });
+  schedRows.set(ymd, rows);
   const MAX = 14;
-  return `<div class="sched">${rows.slice(0, MAX).map(row).join('')}${rows.length > MAX ? `<details class="more"><summary>Még ${rows.length - MAX} sor</summary>${rows.slice(MAX).map(row).join('')}</details>` : ''}</div>`;
+  return `<div class="sched">${rows.slice(0, MAX).map(row).join('')}${rows.length > MAX ? `<details class="more"><summary>Még ${rows.length - MAX} sor</summary>${rows.slice(MAX).map(row).join('')}</details>` : ''}
+    <div class="sched-ft no-print"><button class="btn sm ghost" type="button" data-segadd="1"><span class="ms" aria-hidden="true">add</span>Szakasz</button><span class="small muted">Elfelejtett szünet, rossz idő? A ceruzával javíthatod, a Teendőim nem írja felül.</span></div>
+    ${removedHtml(removed)}</div>`;
+}
+const schedRows = new Map();   // nap → a menetrend sorai (a ceruza ezt szerkeszti)
+function removedHtml(list) {
+  if (!list.length) return '';
+  return `<details class="rmv no-print"><summary>Törölt szakaszok (${list.length})</summary>${list.map((g) => `<div class="sr after ${g.kind}"><span class="tm">${fmtHM(g.start)}</span><span class="rail"></span><div class="nm"><span class="t">${g.kind === 'break' ? 'Szünet' : g.kind === 'idle' ? 'Megállt az időmérés' : esc(g.name)}</span></div><span class="du">${g.end ? fmtDur(g.end - g.start) : ''}</span><button class="sr-ed" type="button" data-restore="${g.start}" title="Visszaállít" aria-label="${esc(g.name)} visszaállítása"><span class="ms" aria-hidden="true">undo</span></button></div>`).join('')}</details>`;
+}
+
+/* ================================================================
+   Idősáv kézi javítása (2026. dec. 7., Alex: „ma felírt 40 p szünetet, elfelejtettem kinyomni”).
+   Külön mentődik (tx/<nap>, /naplo-fix.js), a Teendőim nem írja felül; a statisztika és a túlóra is ezzel számol.
+   ================================================================ */
+const WORK_KINDS = ['todo', 'activity', 'auto', 'away'];
+// „HH:MM” a nap budapesti idejében → ms (téli/nyári időt is kezeli); a hajnali idő a következő napra esik, ha a kezdés után van
+function hmToMs(ymd, hm, after = null) {
+  if (!/^\d{1,2}:\d{2}$/.test(hm || '')) return null;
+  const at = (d) => { for (const off of ['+01:00', '+02:00']) { const t = Date.parse(`${d}T${hm.padStart(5, '0')}:00${off}`); if (fmtHM(t) === hm.padStart(5, '0') && huYMD.format(new Date(t)) === d) return t; } return null; };
+  const t = at(ymd);
+  if (after != null && t != null && t <= after) return at(addDays(ymd, 1)) ?? t;
+  return t;
+}
+function openSegEdit(day, row, preset, done) {
+  const ymd = day.date, isNew = !row;
+  const parts = row ? row.parts : [];
+  const running = !!row?.run;
+  const kSel = !row ? 'work' : row.kind === 'break' ? 'break' : row.kind === 'idle' ? 'idle' : 'work';
+  const s0 = row ? row.start : preset?.start ?? null, e0 = row ? (running ? null : row.e) : preset?.end ?? null;
+  const fixedK = parts.filter((g) => g.ref?.k != null && g.fixed);
+  const names = [...new Set((day.segments || []).filter((g) => WORK_KINDS.includes(g.kind)).map((g) => g.name))];
+  const orig = parts.length === 1 && parts[0].orig ? parts[0].orig : null;
+  const dlg = $('#dlg');
+  dlg.innerHTML = `
+    <h3>${isNew ? 'Új szakasz' : 'Szakasz javítása'} <small class="muted">· ${fmtShort(ymd)}</small></h3>
+    <form id="sgForm" class="stack" novalidate>
+      <div class="seg-kind" role="radiogroup" aria-label="Mi volt?">
+        ${[['work', 'Munka', 'work'], ['break', 'Szünet', 'coffee'], ['idle', 'Nem dolgoztam', 'do_not_disturb_on']].map(([v, l, ic]) => `<label><input type="radio" name="sgKind" value="${v}"${v === kSel ? ' checked' : ''}><span><span class="ms" aria-hidden="true">${ic}</span>${l}</span></label>`).join('')}
+      </div>
+      <label class="field" id="sgNameF"><span>Mit csináltam?</span>
+        <input type="text" id="sgName" list="sgNames" maxlength="300" value="${esc(row && WORK_KINDS.includes(row.kind) ? row.name : '')}" placeholder="pl. Robotnál · 0610 program javítás"></label>
+      <datalist id="sgNames">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="grid-2">
+        <label class="field"><span>Mettől</span><input type="time" id="sgFrom" value="${s0 != null ? fmtHM(s0) : ''}" required></label>
+        <label class="field"><span>Meddig</span><input type="time" id="sgTo" value="${e0 != null ? fmtHM(e0) : ''}"${running ? ' placeholder="most"' : ' required'}></label>
+      </div>
+      ${running ? '<p class="small muted" style="margin:0">Még fut: ha a „Meddig” üres, a Teendőim méri tovább.</p>' : ''}
+      <label class="field"><span>Megjegyzés</span><input type="text" id="sgNote" maxlength="300" value="${esc(row?.note || '')}" placeholder="nem kötelező, pl. elfelejtettem kinyomni a szünetet"></label>
+      ${orig ? `<p class="small muted" style="margin:0">Eredetileg (Teendőim): ${fmtHM(orig.start)}–${orig.end ? fmtHM(orig.end) : 'most'} · ${orig.kind === 'break' ? 'Szünet' : orig.kind === 'idle' ? 'Megállt az időmérés' : esc(orig.name)}</p>` : ''}
+      ${parts.length > 1 ? `<p class="small muted" style="margin:0">Ez a sor ${parts.length} egymás utáni mérést fog össze – mentéskor egy szakasz lesz belőle.</p>` : ''}
+      <p class="err" id="sgErr" hidden></p>
+      <div class="row">
+        <button class="btn primary" type="submit" id="sgSave"><span class="ms" aria-hidden="true">save</span>Mentés</button>
+        <button class="btn" type="button" id="sgCancel"><span class="ms" aria-hidden="true">close</span>Mégse</button>
+        <span style="margin-left:auto"></span>
+        ${fixedK.length ? '<button class="btn" type="button" id="sgReset"><span class="ms" aria-hidden="true">undo</span>Visszaállít</button>' : ''}
+        ${isNew ? '' : '<button class="btn danger" type="button" id="sgDel"><span class="ms" aria-hidden="true">delete</span>Törlés</button>'}
+      </div>
+    </form>`;
+  dlg.showModal();
+  const er = $('#sgErr');
+  const kind = () => $('input[name=sgKind]:checked', dlg).value;
+  const syncKind = () => { $('#sgNameF').hidden = kind() !== 'work'; };
+  dlg.querySelectorAll('input[name=sgKind]').forEach((x) => x.addEventListener('change', syncKind));
+  syncKind();
+  (kind() === 'work' ? $('#sgName') : $('#sgFrom')).focus();
+  $('#sgCancel').onclick = () => dlg.close();
+  const send = async (ops, msg, btn) => {
+    er.hidden = true;
+    if (btn) btn.disabled = true;
+    try {
+      await call(() => api.timeFix(getCode(), ymd, ops, myName()));
+      invalidate(); dlg.close(); toast(msg); done();
+    } catch (e) {
+      if (e instanceof AccessError) { dlg.close(); return; }
+      er.hidden = false; er.textContent = `Nem sikerült: ${e.message}`;
+      if (btn) btn.disabled = false;
+    }
+  };
+  const refOf = (g) => (g.ref?.id ? { id: g.ref.id } : { k: g.ref.k });
+  $('#sgForm').onsubmit = (ev) => {
+    ev.preventDefault();
+    const kv = kind();
+    const name = $('#sgName').value.trim();
+    if (kv === 'work' && !name) { er.hidden = false; er.textContent = 'Írd be, mit csináltál.'; return; }
+    const fv = $('#sgFrom').value, tv = $('#sgTo').value;
+    // ha az időt nem írtad át, a pontos (másodperces) eredeti marad
+    const start = s0 != null && fv === fmtHM(s0) ? s0 : hmToMs(ymd, fv);
+    if (start == null) { er.hidden = false; er.textContent = 'Add meg, mikor kezdődött.'; return; }
+    let end = null;
+    if (tv) end = e0 != null && tv === fmtHM(e0) && start === s0 ? e0 : hmToMs(ymd, tv, start);
+    else if (!running) { er.hidden = false; er.textContent = 'Add meg, meddig tartott.'; return; }
+    if (end != null && end <= start) { er.hidden = false; er.textContent = 'A vége legyen később, mint a kezdete.'; return; }
+    // munkánál az eredeti fajta marad (magától / gép nélkül), ha a nevet nem írtad át
+    const k = kv === 'break' ? 'break' : kv === 'idle' ? 'idle' : row && WORK_KINDS.includes(row.kind) && name === row.name ? row.kind : 'todo';
+    const seg = { name: kv === 'work' ? name : '', kind: k, start, end, note: $('#sgNote').value.trim() };
+    if (isNew) return send([{ ref: null, seg }], 'Szakasz hozzáadva.', $('#sgSave'));
+    // összevont sor: egy rész viszi tovább (a még futó, különben az első), a többi törlődik
+    const keep = parts.find((g) => g.end == null) || parts[0];
+    if (keep.ref?.id && end == null) { er.hidden = false; er.textContent = 'Add meg, meddig tartott.'; return; }
+    send([{ ref: refOf(keep), seg }, ...parts.filter((g) => g !== keep).map((g) => ({ ref: refOf(g), seg: null }))], 'Elmentve.', $('#sgSave'));
+  };
+  $('#sgDel')?.addEventListener('click', (ev) => {
+    if (!confirm('Törlöd ezt a szakaszt? A Teendőim mérése visszaállítható lesz a „Törölt szakaszok” alól.')) return;
+    send(parts.map((g) => ({ ref: refOf(g), seg: null })), 'Törölve.', ev.currentTarget);
+  });
+  $('#sgReset')?.addEventListener('click', (ev) => send(fixedK.map((g) => ({ ref: { k: g.ref.k }, reset: true })), 'Visszaállítva a Teendőim szerint.', ev.currentTarget));
+}
+async function segRestore(ymd, k, done) {
+  try { await call(() => api.timeFix(getCode(), ymd, [{ ref: { k }, reset: true }], myName())); invalidate(); toast('Visszaállítva.'); done(); }
+  catch (e) { if (!(e instanceof AccessError)) toast(e.message, true); }
 }
 
 /* A Teendőim szakaszai a feladatuk alá (Alex, 2026. dec. 1.): a „Feladat · Szakasz – kész (9 p)” és a

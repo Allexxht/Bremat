@@ -209,3 +209,56 @@ test('túlóra beállítás (órabér, pótlék): csak Alex kódjával, olvasó 
   await rejects(c({ action: 'ot_cfg_set', wage: -5 }), 400);
   await rejects(c({ action: 'ot_cfg_set', wage: 3000, pct: 500 }), 400);
 });
+
+test('idősáv kézi javítása (tx/): átírás, törlés, kézi szakasz, visszaállítás; a Teendőim küldése nem írja felül', async () => {
+  const s = memoryStore(), VIEW = 'olvaso-kod-12345';
+  const c = (o, code = CODE) => handle(JSON.stringify({ code, ...o }), { ...ctx(s), viewerCode: VIEW });
+  const t0 = Date.parse('2026-11-03T06:00:00Z'), M = 60000;
+  const send = () => c({ action: 'time_day_set', name: 'Alex', day: { date: '2026-11-03', segments: [
+    { name: 'DTPS', kind: 'todo', start: t0, end: t0 + 60 * M },
+    { name: 'Szünet', kind: 'break', start: t0 + 60 * M, end: t0 + 100 * M },
+    { name: 'Excel', kind: 'auto', start: t0 + 100 * M, end: t0 + 130 * M },
+  ] } });
+  await send();
+  const get = async () => (await c({ action: 'time_range', from: '2026-11-03', to: '2026-11-03' }))[0];
+  const fix = (op) => c({ action: 'time_fix_set', date: '2026-11-03', name: 'Alex', op });
+  // a 40 p szünetből 5 p szünet + 35 p munka
+  await fix({ ref: { k: t0 + 60 * M }, seg: { name: 'Szünet', kind: 'break', start: t0 + 60 * M, end: t0 + 65 * M } });
+  await fix({ ref: null, seg: { name: 'Robotnál · 0610', kind: 'todo', start: t0 + 65 * M, end: t0 + 100 * M, note: 'elfelejtettem kinyomni' } });
+  await fix({ ref: { k: t0 + 100 * M }, seg: null });
+  let d = await get();
+  assert.deepEqual(d.segments.map((g) => [g.name, g.kind, (g.end - g.start) / M, !!g.fixed]), [['DTPS', 'todo', 60, false], ['Szünet', 'break', 5, true], ['Robotnál · 0610', 'todo', 35, true]]);
+  assert.equal(d.segments[1].orig.end, t0 + 100 * M);
+  assert.deepEqual(d.removed.map((g) => g.name), ['Excel']);
+  assert.equal(d.segments[2].note, 'elfelejtettem kinyomni');
+  // a Teendőim újra elküldi a napot – a javítás megmarad
+  await send();
+  assert.equal((await get()).segments.length, 3);
+  // visszaállítás + kézi szakasz törlése
+  await fix({ ref: { k: t0 + 100 * M }, reset: true });
+  await fix({ ref: { id: d.segments[2].ref.id }, seg: null });
+  d = await get();
+  assert.deepEqual(d.segments.map((g) => g.name), ['DTPS', 'Szünet', 'Excel']);
+  await fix({ ref: { k: t0 + 60 * M }, reset: true });
+  assert.equal(await s.get('tx/2026-11-03'), null, 'üres javítás: törlődik');
+  // hibák, olvasó nem javíthat
+  await rejects(fix({ ref: null, seg: { name: 'x', kind: 'todo', start: t0 + 10 * M, end: t0 } }), 400, /később/);
+  await rejects(fix({ ref: null, seg: { name: '', kind: 'todo', start: t0, end: t0 + M } }), 400, /mit csináltál/);
+  await rejects(fix({ ref: null, seg: { name: 'x', kind: 'semmi', start: t0, end: t0 + M } }), 400, /munka, szünet/);
+  await rejects(fix({ ref: { id: 'nincs' }, seg: null }), 400, /kézi szakasz/);
+  await rejects(c({ action: 'time_fix_set', date: '2026-11-09', op: { ref: null, seg: { name: 'x', kind: 'todo', start: t0, end: t0 + M } } }), 400, /dátum/);
+  await rejects(c({ action: 'time_fix_set', date: '2026-11-03', op: { ref: { k: t0 }, seg: null } }, VIEW), 403, /Olvasói/);
+  // csak kézi szakasz egy mérés nélküli napon
+  // több lépés egyben (összevont sor), futó szakasz: üres vég = ahogy a Teendőim méri
+  await c({ action: 'time_fix_set', date: '2026-11-03', name: 'Alex', ops: [
+    { ref: { k: t0 }, seg: { name: 'DTPS javítás', kind: 'todo', start: t0, end: null } },
+    { ref: { k: t0 + 100 * M }, seg: null },
+  ] });
+  d = await get();
+  assert.deepEqual(d.segments.map((g) => [g.name, (g.end - g.start) / M]), [['DTPS javítás', 60], ['Szünet', 40]]);
+  await rejects(fix({ ref: null, seg: { name: 'x', kind: 'todo', start: t0, end: null } }), 400, /meddig/);
+  await rejects(c({ action: 'time_fix_set', date: '2026-11-03', ops: [{ ref: { k: t0 }, reset: true }, { ref: { id: 'nincs' }, seg: null }] }), 400, /kézi szakasz/);
+  assert.equal((await get()).segments[0].name, 'DTPS javítás', 'hibás csomag: semmi nem változik');
+  await c({ action: 'time_fix_set', date: '2026-11-02', name: 'Alex', op: { ref: null, seg: { name: 'Műhely', kind: 'todo', start: t0 - 86400000, end: t0 - 86400000 + 30 * M } } });
+  assert.deepEqual((await c({ action: 'time_range', from: '2026-11-02', to: '2026-11-03' })).map((x) => [x.date, x.segments.length]), [['2026-11-02', 1], ['2026-11-03', 2]]);
+});
