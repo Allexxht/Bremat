@@ -271,7 +271,9 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   heti lap, Új heti lap, Saját oldalak, Beállítások), a cím alatt **két sziget**: Munkanapló
   és Valk heti lap, mindegyiken értesítés-jelvény. Ikonok: Lucide (`unpkg.com/lucide@0.460.0`).
   Betűk: Sora (cím) + Manrope.
-- **Háttér:** WebGL shader (2026. november 4. óta; előtte 2D canvas – pixeles, szögletes volt), animált „selyemszalagok” (a felhasználó egy sötét, hajlított
+- **Háttér (2026. dec. 8. óta):** a WebGL „selyemszalag” háttér kikerült – minden oldalon, világosban és sötétben is a
+  Színes üveg úszó színfoltjai a háttér (lásd Kinézet → Beállítások). A régi leírás csak történetnek:
+  WebGL shader (2026. november 4. óta; előtte 2D canvas – pixeles, szögletes volt), animált „selyemszalagok” (a felhasználó egy sötét, hajlított
   szalagos képet küldött mintának). **Alapból világos** (gyöngyház, halvány kék/kékeszöld/
   rózsás) – a felhasználó kérése: egyik oldal se legyen sötét, mert az üzemben nem látszik.
   A Beállításokban sötétre váltható (`kozpont-tema` = `sotet`). Teljes felbontás (max. 2× DPR), 4 mintás élsimítás (`fwidth`), 60 kép/mp, WebGL nélkül sima háttérszín,
@@ -313,9 +315,8 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   eszközönként. A nyitó animáció alapból ki van kapcsolva (be lehet kapcsolni). Ha csak egy kicsi widget marad
   (Valk vagy ARC-EYE), kitölti a sort.
 - A dokk és a panel a `body`-ba kerül (`#hwLayer`), hogy a fejléc fölött legyen; nézetváltáskor a `route()` leveszi.
-- A kezdőlapon `html.hw-on`: a makett színei (csak világos témában), a selyemszalag-canvas és a felső fejléc
-  nem látszik (a canvas a homályos üveg mögött minden képkockán újrarajzolt – ettől akadt a dokk; most áll is:
-  `silk.pause()`). A logó a kereső sávban; ha a dokk ki van kapcsolva, ott van a menügomb is.
+- A kezdőlapon `html.hw-on`: a makett színei, a felső fejléc nem látszik. (A selyemszalag-canvas 2026. dec. 8-án
+  kikerült: a homályos üveg mögött minden képkockán újrarajzolt, sötét témában ettől akadt a dokk.) A logó a kereső sávban; ha a dokk ki van kapcsolva, ott van a menügomb is.
 - Az óra 5 mp-enként frissül, de csak a változott szöveget írja át; a Műszak gyűrű a helyén tölt tovább.
 - Nagy képernyőn `zoom` 1,1 / 1,2 / 1,32 (1400 / 1700 / 2100 px-től) – Alex kérte, hogy minden nagyobb legyen.
 - Makett: https://claude.ai/artifact/EANomSp7uc64GGX6rjAgqU
@@ -404,6 +405,16 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - **ARC-EYE edző és „Megnyitás DTPS-ben” ablak** (2026. dec. 2.): szintén világos Színes üveg (`public/arceye/index.html`
   `<style>` végén „SZÍNES ÜVEG” blokk + `.su-aura`; `helyi/web/dtps.html` `.aura` + üvegkártya). Az ARC-EYE szenzor-képernyője
   (`.ae`) és grafikonjai (`.fig`) szándékosan sötétek maradnak, mert a valódi gépen is azok.
+- **Beállítások és közös megjelenés (2026. dec. 8., Alex kérése):** `public/tema.js` + `public/tema.css`, minden oldal
+  (Központ, Munkanapló, Valk lap, ARC-EYE) a `<head>`-ben tölti be. A `tema.js` a `<html>`-re teszi: `data-theme`
+  (light|dark), `data-betu` (normal|nagy|extra → `zoom` a body-n), `data-lap`, `.calm` (animációk ki), `.no-badge`,
+  `.kompakt`. Kulcsok (csak eszközön, localStorage, olvasói nézetben is): `kozpont-tema` (vilagos|sotet|rendszer),
+  `kozpont-betu`, `kozpont-mozgas`=ki, `kozpont-jelveny`=ki, `kozpont-kompakt`=1, `kozpont-kezdo` (kezdőoldal, fülenként
+  egyszer ugrik oda, `sessionStorage`), `kozpont-dokk` ({sor, rejt}: dokk sorrend/elrejtés), `kozpont-widgetek`.
+  **Sötét = Színes üveg sötétben** (mély indigó `#14132b`, halvány színes foltok), NEM fekete; alap a Világos (Alex: a fekete
+  gyász). Új oldalnál/elemnél a sötétet is nézd meg (`?tema=sotet`); a Központé az `index.html`-ben
+  (`:root:is(.hw-on,.sg-on)[data-theme="dark"]`), a többi oldalé a `tema.css`-ben. Az Alaphelyzet gomb csak a megjelenés
+  kulcsait törli (belépés, név, Valk fájlok marad).
 - **Egységes fejléc** (2026. dec. 8., Alex: „minden oldalon ugyanaz a fejléc, ugyanott; a Központ gomb is ugyanott”):
   `public/fejlec.css`, minden oldal a saját `<style>`-ja UTÁN tölti be. Szerkezet: `header.bh > .bh-in` →
   `.bh-brand` (kerek színes ikon + „BREMAT <Oldal>” + alcím), `.bh-act` (az oldal saját gombjai), `.bh-kp` (Központ –
