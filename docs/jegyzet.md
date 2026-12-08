@@ -316,7 +316,7 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   (Valk vagy ARC-EYE), kitölti a sort.
 - A dokk és a panel a `body`-ba kerül (`#hwLayer`), hogy a fejléc fölött legyen; nézetváltáskor a `route()` leveszi.
 - A kezdőlapon `html.hw-on`: a makett színei, a felső fejléc nem látszik. (A selyemszalag-canvas 2026. dec. 8-án
-  kikerült: a homályos üveg mögött minden képkockán újrarajzolt, sötét témában ettől akadt a dokk.) A logó a kereső sávban; ha a dokk ki van kapcsolva, ott van a menügomb is.
+  kikerült: a homályos üveg mögött minden képkockán újrarajzolt, sötét témában ettől akadt a dokk.) A logó a kereső sávban; ha a dokk ki van kapcsolva, a Beállítások a Widgetek panel „Összes beállítás” gombján és a keresőn át érhető el. **A bal oldali lenyitható menü 2026. dec. 8-án kikerült** (Alex: nincs rá szükség) – aloldalról a fejléc „Központ” gombja visz vissza.
 - Az óra 5 mp-enként frissül, de csak a változott szöveget írja át; a Műszak gyűrű a helyén tölt tovább.
 - Nagy képernyőn `zoom` 1,1 / 1,2 / 1,32 (1400 / 1700 / 2100 px-től) – Alex kérte, hogy minden nagyobb legyen.
 - Makett: https://claude.ai/artifact/EANomSp7uc64GGX6rjAgqU

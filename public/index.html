@@ -18,7 +18,7 @@
 <!--
   =====================================================================
   BREMAT Központ – a bremat-stuff kezdőlapja.
-  Felül középen a cím, bal oldalt lenyitható menü, a cím alatt két
+  Felül középen a cím, (a bal oldali menü 2026. dec. 8-án kikerült), a cím alatt két
   „sziget”: Munkanapló és Valk heti lap, értesítés-jelvénnyel.
   Háttér: animált, hajlított „selyemszalagok” (canvas). Alapból világos,
   a Beállításokban sötétre váltható.
@@ -92,7 +92,7 @@ button, input { font: inherit; color: inherit; }
   box-shadow: var(--shadow);
 }
 
-/* ---------- Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.) – bal: logó + aloldal neve, jobb: Menü, Központ ---------- */
+/* ---------- Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.) – bal: logó + aloldal neve, jobb: Központ ---------- */
 .bh .icon-btn { width: 46px; height: 46px; border: 1px solid var(--bh-btn-line); background: var(--bh-btn); }
 .bh .icon-btn:hover { background: var(--bh-hover); }
 
@@ -103,32 +103,6 @@ button, input { font: inherit; color: inherit; }
 .icon-btn svg { width: 22px; height: 22px; stroke-width: 1.8; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Lenyitható menü ---------- */
-.scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
-.drawer {
-  position: fixed; z-index: 31;
-  top: calc(12px + env(safe-area-inset-top, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  left: max(12px, env(safe-area-inset-left, 0px)); width: min(300px, calc(100vw - 24px));
-  border-radius: 24px; padding: 14px; background: var(--glass-strong);
-  display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
-  transform: translateX(calc(-100% - 24px)); visibility: hidden;
-  transition: transform .45s var(--ease), visibility 0s linear .45s;
-}
-body.menu-open .scrim { opacity: 1; pointer-events: auto; }
-body.menu-open .drawer { transform: none; visibility: visible; transition: transform .45s var(--ease), visibility 0s; }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 12px 10px; }
-.drawer-head b { font-family: var(--display); font-weight: 600; font-size: 17px; }
-.nav { display: flex; flex-direction: column; gap: 4px; }
-.nav .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 14px 12px 4px; }
-.nav a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: 14px; text-decoration: none; font-weight: 600;
-  transition: background .25s var(--ease); opacity: 0; transform: translateX(-10px); }
-.nav a svg { width: 20px; height: 20px; stroke-width: 1.8; color: var(--muted); flex: none; transition: color .25s; }
-.nav a .ext { margin-left: auto; width: 15px; height: 15px; }
-.nav a:hover { background: var(--hover); }
-.nav a:hover svg, .nav a[aria-current="page"] svg { color: var(--accent); }
-.nav a[aria-current="page"] { background: var(--active); }
-body.menu-open .nav a { opacity: 1; transform: none; transition: opacity .4s var(--ease) calc(var(--i) * 40ms + 120ms), transform .4s var(--ease) calc(var(--i) * 40ms + 120ms), background .25s var(--ease); }
-.drawer-foot { margin-top: auto; padding: 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* ---------- Tartalom ---------- */
 main {
@@ -170,8 +144,6 @@ main {
 @keyframes sgPop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
 .ms.lc { font-size: 1.2em; vertical-align: -.22em; }
 .icon-btn .ms.lc { font-size: 24px; vertical-align: 0; }
-.nav a .ms.lc { font-size: 22px; color: var(--muted); transition: color .25s, font-variation-settings .45s var(--ease); }
-.nav a:hover .ms.lc, .nav a[aria-current="page"] .ms.lc { color: var(--accent); }
 .pcard .ico .ms.lc { font-size: 22px; }
 .search-wrap .ms.lc { position: absolute; left: 13px; top: 13px; font-size: 22px; color: var(--muted); vertical-align: 0; z-index: 1; }
 .btn .ms.lc, .tm-go button .ms.lc, .rp-ptdel .ms.lc, .pte-ok .ms.lc, .rp-acch .i .ms.lc, .rp-panel .x .ms.lc { font-size: 20px; }
@@ -180,7 +152,7 @@ main {
 .idea-row .acts button .ms.lc, .rp-psg button .ms.lc, .tm-tabs a .ms.lc, .tm-log button .ms.lc, .pt-del .ms.lc { font-size: 17px; }
 .rp-prod.ps-auto .ps .ms.lc, .n-tm .ms.lc { font-size: 15px; }
 .rp-pn > .ms.lc { font-size: 20px; flex: none; margin-top: 1px; color: var(--st-tweak); }
-.nav a:hover .ms, a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
 @media (prefers-reduced-motion: reduce) { .sg-on .card, .sg-on .pcard, .sg-on .greet { animation: none; } }
 
 /* ---------- Kezdőlap „Színes üveg”: kereső, óra + műszak, színezett widgetek, dokk, Widgetek panel ---------- */
@@ -888,7 +860,7 @@ main {
 @media print { .print-only-h { display: block !important; } }
 @media (max-width: 760px) { .st-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-kpi b { font-size: 23px; } .st-card { padding: 14px; } }
 @media print {
-  .drawer, .scrim, #demo, #toast, .no-print { display: none !important; }
+  #demo, #toast, .no-print { display: none !important; }
   body, html { background: #fff !important; }
   .glass, .st-kpi > div, .st-chart, .st-tw { box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #fff !important; }
   .page { animation: none !important; }
@@ -903,7 +875,6 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .greet, .card, .pcard, .skeleton, .idea-row, .rp-panel { animation: none; }
-  .drawer, .scrim, .nav a, body.menu-open .nav a { transition: none; }
 }
 /* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
@@ -1047,25 +1018,11 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 <header class="bh" style="--bh-c: #7b3fe4">
   <div class="bh-in bh-inline">
     <a class="bh-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">hub</span></span><span class="bh-t"><b>BREMAT <span>Központ</span></b><small id="bhSub"></small></span></a>
-    <div class="bh-act"><button class="icon-btn" id="menuBtn" type="button" aria-label="Menü megnyitása" title="Menü" aria-expanded="false" aria-controls="drawer"><i data-lucide="menu"></i></button></div>
+    <div class="bh-act"></div>
     <a class="bh-kp" href="#/" title="Kezdőlap"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
 </header>
 
-<div class="scrim" id="scrim"></div>
-<aside class="drawer glass" id="drawer" aria-label="Főmenü">
-  <div class="drawer-head">
-    <b>Menü</b>
-    <button class="icon-btn" id="menuClose" type="button" aria-label="Menü bezárása"><i data-lucide="x"></i></button>
-  </div>
-  <nav class="nav">
-    <a href="#/" data-view="#/" style="--i:0"><i data-lucide="house"></i>Kezdőlap</a>
-    <a href="#/gyartas" data-view="#/gyartas" style="--i:1"><i data-lucide="factory"></i>Gyártás</a>
-    <a href="/arceye/" style="--i:1"><i data-lucide="scan-line"></i>ARC-EYE edző</a>
-    <a href="#/beallitasok" data-view="#/beallitasok" style="--i:2"><i data-lucide="settings"></i>Beállítások</a>
-  </nav>
-  <div class="drawer-foot">BREMAT · belső eszközök</div>
-</aside>
 
 <main id="app" aria-live="polite"></main>
 <div id="toast" role="status"></div>
@@ -1371,7 +1328,6 @@ const api = new Proxy(DEMO ? demoApi() : live, { get: (t, k) => (isRO() && typeo
   if (k) { store.set('km-kod', k.trim()); u.searchParams.delete('kod'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
 })();
 function renderGate(msg = '') {
-  $('#menuBtn').hidden = true;
   document.documentElement.classList.add('sg-on', 'gate-on');
   $('#app').innerHTML = `<div class="gate-wrap">
     <h1 class="gate-logo">BREMAT <span>Központ</span></h1>
@@ -1397,19 +1353,6 @@ async function guarded(fn) {
   }
 }
 
-/* =====================================================================
-   4. Menü
-   ===================================================================== */
-function setMenu(open) {
-  document.body.classList.toggle('menu-open', open);
-  $('#menuBtn').setAttribute('aria-expanded', String(open));
-  if (open) $('#menuClose').focus();
-}
-$('#menuBtn').addEventListener('click', () => setMenu(true));
-$('#menuClose').addEventListener('click', () => setMenu(false));
-$('#scrim').addEventListener('click', () => setMenu(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-$$('.nav a').forEach((a) => a.addEventListener('click', () => setTimeout(() => setMenu(false), 120)));
 
 /* =====================================================================
    5. Kezdőlap – „Színes üveg” (2026. nov. 26., Alex választása a makettből):
@@ -1540,8 +1483,7 @@ function renderHome() {
   $('#app').innerHTML = `<div class="hw-page">
     <div class="hw-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${hwVis.intro ? `<div class="hero" id="hero" role="img" aria-label="BREMAT"></div>` : ''}
-    <div class="hw-top bh-like glass hw-rise${dockOn ? '' : ' menu'}" style="--bh-c: #7b3fe4">
-      ${dockOn ? '' : `<button class="icon-btn" type="button" id="hwMenu" aria-label="Menü megnyitása">${ms('menu')}</button>`}
+    <div class="hw-top bh-like glass hw-rise" style="--bh-c: #7b3fe4">
       <a class="hw-logo bh-brand" href="#/"><span class="bh-ico" aria-hidden="true">${ms('hub')}</span><span class="bh-t"><b>BREMAT <span>Központ</span></b></span></a>
       <div class="hw-search" id="hwSearch">
         <label>${ms('search')}<input id="hwQ" type="search" placeholder="Keress: cikkszám, rész, teendő, oldal…" autocomplete="off" aria-label="Keresés a Központban" aria-controls="hwRes" aria-expanded="false"><kbd>Ctrl K</kbd></label>
@@ -1555,7 +1497,7 @@ function renderHome() {
     </section>
     <section class="hw-grid">${hwShells()}</section>
   </div>`;
-  // a dokk és a panel a body-ba kerül (a fejléc és a menü fölé / mellé), nézetváltáskor a route() leveszi
+  // a dokk és a panel a body-ba kerül (a fejléc fölé), nézetváltáskor a route() leveszi
   let layer = $('#hwLayer'); if (!layer) { layer = document.createElement('div'); layer.id = 'hwLayer'; document.body.append(layer); }
   layer.innerHTML = `
     ${dockOn ? `<nav class="hw-dock glass${DEMO ? ' demo' : ''}" aria-label="Gyorsindító">${DOCK.map((d) => d === 'sep' ? '<span class="sep"></span>' : `<a href="${d[1]}" id="hwd-${d[0]}" class="hw-c-${d[0]}" aria-label="${d[2]}"${d[0] === 'files' ? ' target="_blank" rel="noopener"' : ''}>${ms(d[0])}<span class="hw-badge" hidden></span><span class="tip">${d[2]}</span></a>`).join('')}</nav>` : ''}
@@ -1563,7 +1505,7 @@ function renderHome() {
     <aside class="hw-panel glass" id="hwPanel" aria-label="Widgetek" aria-hidden="true" inert>
       <div class="ph"><h2>Mi látszódjon?</h2><button class="icon-btn" type="button" id="hwClose" aria-label="Bezárás">${ms('close')}</button></div>
       <div class="hw-opts">${HW_DEF.filter(([k]) => !roHidden(k)).map(([k, title, sub, ic, col]) => `<label class="hw-opt hw-c-${col}"><span class="oi">${ms(ic)}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><input class="hw-tog" type="checkbox" data-k="${k}" ${hwVis[k] ? 'checked' : ''}></label>`).join('')}</div>
-      <div class="foot"><span>Ezen az eszközön megjegyzi.</span><button class="btn" type="button" id="hwAll">Mind látszik</button></div>
+      <div class="foot"><a class="btn" href="#/beallitasok">${ms('settings')}Összes beállítás</a><button class="btn" type="button" id="hwAll">Mind látszik</button></div>
     </aside>`;
   hwClock();
   clearInterval(hwTimer); hwTimer = setInterval(hwClock, 5000);
@@ -1606,7 +1548,6 @@ function hwWire() {
 
   const panel = $('#hwPanel');
   $('#hwEdit').addEventListener('click', () => hwOpen(true));
-  $('#hwMenu')?.addEventListener('click', () => setMenu(true));
   $('#hwClose').addEventListener('click', () => hwOpen(false));
   $('#hwScrim').addEventListener('click', () => hwOpen(false));
   panel.addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; hwVis[k] = e.target.checked; hwSave(); renderHome(); hwOpen(true, k, true); });
@@ -2784,7 +2725,7 @@ function renderSettings() {
       <div class="set-list">${HW_DEF.filter(([k]) => k !== 'dock' && !roHidden(k)).map(([k, title, sub]) => row('', title, sub, hwVis[k], `data-w="${k}"`)).join('')}</div>
     </div>
     <div class="card glass"><h2>${ms('dock_to_bottom')}Dokk (ikonsor alul)</h2>
-      ${row('setDock', 'Dokk a kezdőlapon', 'Kikapcsolva a kezdőlapon bal fent menü gomb jelenik meg helyette.', hwVis.dock)}
+      ${row('setDock', 'Dokk a kezdőlapon', 'Kikapcsolva a Beállítások a Widgetek gombon és a keresőn át érhető el.', hwVis.dock)}
       <div class="set-docks" id="setDocks"${hwVis.dock ? '' : ' hidden'}>${dockRows()}</div>
     </div>
     <form class="card glass" id="nameForm" style="display:flex;flex-direction:column;gap:12px"${isRO() ? ' hidden' : ''}><h2 style="margin:0">Név a naplóban</h2>
@@ -3070,15 +3011,12 @@ function route() {
   if (OLD.test(location.hash)) return location.replace('/valk/' + location.search + location.hash);
   if (!DEMO && !kmCode()) return renderGate();
   if (isRO() && (location.hash === '#/otletek' || location.hash === '#/projektek')) return location.replace('#/');
-  $('#menuBtn').hidden = false;
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
   const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
   $('#bhSub').textContent = BH_SUB[key.replace(/\/(stat|\*)$/, '')] || '';
   // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
   if (key !== '#/') { document.documentElement.classList.add('sg-on'); }
-  $$('.nav a[data-view]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.view === key));
-  $$('.nav a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
   clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0);
   Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : gym ? () => renderGyOne(gym[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
 }
