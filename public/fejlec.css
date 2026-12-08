@@ -1,0 +1,98 @@
+/* =====================================================================
+   EGYSÉGES FEJLÉC (2026. december 8., Alex kérése):
+   „minden oldalon ugyanaz a fejléc stílusa, ugyanott; a Központ gomb is ugyanott”.
+   Minden oldal (Központ, Valk heti lap, Munkanapló, ARC-EYE, helyi Valk fájlok) ezt tölti be
+   a saját <style>-ja UTÁN. A tartalom oldalfüggő, a keret közös:
+
+   <header class="bh" style="--bh-c: <oldal színe>">
+     <div class="bh-in">
+       <a class="bh-brand" href="#/"><span class="bh-ico"><span class="ms">ikon</span></span>
+         <span class="bh-t"><b>BREMAT <span>Oldal</span></b><small>alcím</small></span></a>
+       <div class="bh-act">…az oldal saját gombjai…</div>
+       <a class="bh-kp" href="/"><span class="ms">grid_view</span><span class="lbl">Központ</span></a>
+     </div>
+   </header>
+
+   Hely: felül, középen, legfeljebb 1180 px széles (mint a kezdőlap), 12 px-re a tetejétől.
+   A Központ gomb MINDIG a jobb felső sarokban (telefonon is); az oldal gombjai előtte,
+   telefonon alatta, külön sorban. Asztalon görgetéskor fent marad, telefonon elgördül.
+   Sötét téma: html[data-theme="dark"] – itt van a felülírás is.
+   A helyi Központ (helyi/web) ugyanezt a fájlt kapja az önfrissítéssel (scripts/frissites.mjs).
+   .bh-grow: az oldal gombjai kitöltik a közepet (pl. kereső). .bh-row: teljes szélességű második sor (pl. útvonal).
+   .bh-inline: telefonon sem tör új sorba (1–2 ikon-gombnál).
+   ===================================================================== */
+.bh, .bh-like {
+  --bh-c: #7b3fe4;
+  --bh-bg: rgba(255, 255, 255, .62); --bh-line: rgba(255, 255, 255, .9); --bh-btn: rgba(255, 255, 255, .62); --bh-btn-line: rgba(40, 30, 90, .1);
+  --bh-text: #16142a; --bh-muted: #5d5a78; --bh-hover: rgba(255, 255, 255, .92);
+  --bh-shadow: 0 22px 60px rgba(60, 40, 140, .14), 0 2px 8px rgba(60, 40, 140, .05);
+}
+/* .bh-like: a Központ kezdőlapjának saját sávja (kereső, Widgetek) – ugyanaz a logó és méret, a keret a lapé */
+.bh {
+  position: sticky; top: 0; z-index: 25; display: block;
+  margin: 0; border: 0; background: transparent; box-shadow: none;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+html[data-theme="dark"] :is(.bh, .bh-like) {
+  --bh-bg: rgba(30, 28, 48, .72); --bh-line: rgba(255, 255, 255, .1); --bh-btn: rgba(255, 255, 255, .06); --bh-btn-line: rgba(255, 255, 255, .12);
+  --bh-text: #ecebf5; --bh-muted: #a9a6c4; --bh-hover: rgba(255, 255, 255, .12);
+  --bh-shadow: 0 22px 60px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .2);
+}
+.bh-in {
+  pointer-events: auto; box-sizing: border-box;
+  width: min(1180px, 100%); max-width: none; min-height: 68px; margin: 0 auto; padding: 10px 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand act kp"; align-items: center; gap: 10px 10px;
+  border-radius: 22px; border: 1px solid var(--bh-line); background: var(--bh-bg); color: var(--bh-text); box-shadow: var(--bh-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  font-family: 'Manrope', system-ui, sans-serif;
+  animation: bhPop .8s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes bhPop { from { opacity: 0; transform: scale(.97); filter: blur(6px); } }
+
+/* Bal: logó-csempe + BREMAT <Oldal> + alcím */
+.bh-brand { grid-area: brand; display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.bh-ico { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bh-c) 78%, #fff), var(--bh-c));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--bh-c) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45);
+  transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.bh-ico .ms { font-size: 25px; width: 1em; color: #fff; vertical-align: 0; }
+.bh-brand:hover .bh-ico { transform: scale(1.08) rotate(-4deg); }
+.bh-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.bh-t b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; text-transform: none; color: var(--bh-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bh-t b span { color: var(--bh-c); }
+.bh-t small { margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--bh-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.bh-t small:empty { display: none; }
+
+/* Közép-jobb: az oldal saját gombjai */
+.bh-act { grid-area: act; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.bh-act:empty, .bh-act[hidden] { display: none; }
+.bh-in.bh-grow { grid-template-columns: auto minmax(0, 1fr) auto; }
+.bh-in.bh-grow .bh-act { justify-content: flex-start; flex-wrap: nowrap; }
+.bh-in > .bh-row { grid-column: 1 / -1; }
+.bh-in > .bh-row:empty { display: none; }
+
+/* Jobb szél: Központ gomb – minden oldalon ugyanaz */
+.bh .bh-kp { grid-area: kp; justify-self: end; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; min-width: 46px; margin: 0; padding: 0 14px; border-radius: 14px; border: 1px solid var(--bh-btn-line); background: var(--bh-btn);
+  color: var(--bh-text); font: 700 14px/1 'Manrope', system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background .25s, transform .2s, border-color .25s; }
+.bh .bh-kp:hover { background: var(--bh-hover); border-color: color-mix(in srgb, var(--bh-c) 40%, transparent); }
+.bh .bh-kp:active { transform: scale(.96); }
+.bh .bh-kp .ms { font-size: 21px; width: 1em; color: inherit; vertical-align: 0; }
+.bh .bh-kp:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+.bh .bh-kp[hidden] { display: none; }
+
+/* Telefon: Központ marad a jobb felső sarokban (csak ikon), az oldal gombjai alatta, teljes szélességben */
+@media (max-width: 760px) {
+  .bh { position: relative; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .bh-in, .bh-in.bh-grow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand kp" "act act"; padding: 8px 10px; border-radius: 20px; min-height: 62px; }
+  .bh-act { justify-content: flex-start; }
+  .bh-in.bh-inline { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand act kp"; }   /* kevés gomb: egy sorban marad */
+  .bh-ico { width: 38px; height: 38px; } .bh-ico .ms { font-size: 22px; }
+  .bh-t b { font-size: 18px; }
+  .bh .bh-kp { padding: 0; width: 46px; }
+  .bh .bh-kp .lbl { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bh-in { animation: none; } .bh-ico, .bh .bh-kp { transition: none; } }
+@media print { .bh { display: none !important; } }

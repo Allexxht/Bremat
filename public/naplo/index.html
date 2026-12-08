@@ -156,7 +156,6 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .wk { margin: 18px 0 14px; padding: 14px 16px 12px; }
 /* 2026-12-03, 2. kör (Alex: „az info panel nem fér ki”): szélesebb lap, tömörebb összegző; ha így sem fér, saját sorba kerül balra */
 .wrap { max-width: 1140px; }
-header.top .wrap { max-width: 1108px; }
 .wk-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
 .wk-title { display: flex; flex-direction: column; line-height: 1.15; margin-right: 6px; }
 .wk-title b { font-family: var(--font-cond); font-size: 22px; letter-spacing: -.01em; }
@@ -238,8 +237,8 @@ html.ro .sr { grid-template-columns: 52px 4px minmax(0, 1fr) auto; }
   .sr-ed { width: 30px; }
 }
 /* Keresés a fejlécben (2026-12-03) */
-.srch-btn { width: 44px; padding: 0; margin-left: auto; }
-header.top .btn.srch-btn.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); color: #fff; border-color: transparent; }
+.srch-btn { width: 44px; padding: 0; }
+header.bh .btn.srch-btn.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); color: #fff; border-color: transparent; }
 .srch-row input[type=search]::-webkit-search-cancel-button { display: none; }
 .srch-wrap { position: relative; z-index: 2; }
 .srch { margin-top: 12px; padding: 10px 12px; }
@@ -249,7 +248,7 @@ header.top .btn.srch-btn.on { background: linear-gradient(145deg, color-mix(in s
 .srch-row input[type=search]:focus { box-shadow: none; background: transparent; }
 .srch .results { max-height: min(60vh, 560px); overflow-y: auto; padding: 0 4px 4px; }
 .srch .results:empty { display: none; }
-@media (max-width: 600px) { .srch-row #csv { display: none; } .kp-btn .lbl { display: none; } .kp-btn { width: 44px; padding: 0; } }
+@media (max-width: 600px) { .srch-row #csv { display: none; } }
 /* Új bejegyzés: összecsukható (2026-12-03, Alex kérése) */
 details.newbox { padding: 0; }
 details.newbox > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: inherit; }
@@ -439,21 +438,7 @@ body { background: var(--bg); color: var(--text); }
 h2 .ms, h1 .ms { color: var(--hot); font-size: 1.1em; margin-right: 8px; }
 h2 { display: flex; align-items: center; }
 
-/* Fejléc: lebegő üveg sáv, mint a kezdőlap kereső-sávja; logó Archivo Black */
-.top { background: transparent; border: 0; box-shadow: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.top .wrap { max-width: 868px; background: rgba(255, 255, 255, .62); border: 1px solid var(--glass-line); border-radius: 22px; box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); padding: 8px 10px 8px 12px; animation: su-pop .8s var(--pop) both; }
-.brand { flex-direction: row; align-items: center; gap: 12px; }
-.brand .bi { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 82%, #fff), var(--hot)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hot) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5);
-  transition: transform .35s var(--pop); }
-.brand .bi .ms { font-size: 25px; vertical-align: 0; }
-.brand:hover .bi { transform: scale(1.08) rotate(-4deg); }
-.brand:hover .bi .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-.brand .bt { display: flex; flex-direction: column; line-height: 1.15; }
-.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; text-transform: none; }
-.brand b span { color: var(--hot); }
-.brand small { margin-top: 2px; }
+/* Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.) */
 
 /* Felületek: áttetszőbb üveg, az oldal színével árnyalva */
 .panel, .card, .entry, .table-wrap, .howto, .col, .tl, .item {
@@ -509,19 +494,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 #toast { border-radius: 999px; padding-left: 22px; padding-right: 22px; box-shadow: 0 14px 34px rgba(60, 40, 140, .28); }
 .demo-bar { background: linear-gradient(90deg, #f2b84b, #ff9a3d); }
 
-@media (max-width: 560px) {
-  .top .wrap { border-radius: 20px; }
-  .brand .bi { width: 38px; height: 38px; }
-  .brand .bi .ms { font-size: 22px; }
-  .brand b { font-size: 18px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .backdrop i, #app > *, dialog[open], .top .wrap, .card:hover::after, .entry:hover::after { animation: none; }
-  .card, .entry, .btn, .brand .bi, .ms { transition: none; }
+  .backdrop i, #app > *, dialog[open], .card:hover::after, .entry:hover::after { animation: none; }
+  .card, .entry, .btn, .ms { transition: none; }
 }
 @media print {
   .backdrop { display: none; }
-  .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
+  .panel, .card, .entry, .table-wrap, .col, .tl, .item { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
 
@@ -554,7 +533,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--hot); box-shadow
 .pay-sub { color: var(--muted); font-size: 14px; } .pay-sub b { color: var(--text); }
 .pay-hint { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #166534; } .pay-hint .ms { font-size: 18px; vertical-align: -4px; }
 .penz-btn { margin-left: 6px; }
-header.top .btn.penz-btn.on { background: linear-gradient(145deg, #4ade80, #16a34a); color: #fff; border-color: transparent; }
+header.bh .btn.penz-btn.on { background: linear-gradient(145deg, #4ade80, #16a34a); color: #fff; border-color: transparent; }
 .penz .srch-row > .ms { color: #16a34a; }
 .pz-res { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; margin: 6px 0 12px; }
 .pz-big { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: rgba(220, 252, 231, .8); }
@@ -571,7 +550,7 @@ html.ro .penz-btn, html.ro .penz { display: none !important; }
 html.ro .st-pay, html.ro .st-ft, html.ro .adj-btn, html.ro .adj { display: none !important; }
 /* Túlóra kézi javítása */
 .adj .srch-row > .ms { color: var(--hot-text); }
-header.top .btn.adj-btn.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); }
+header.bh .btn.adj-btn.on { background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 80%, #fff), var(--hot)); }
 .adj-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; }
 .adj-f label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .adj-f label small { font-weight: 500; }
@@ -620,18 +599,21 @@ header.top .btn.adj-btn.on { background: linear-gradient(145deg, color-mix(in sr
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
 html.ro #newBox, html.ro [data-edit], html.ro [data-add] { display: none !important; }
 </style>
+<link rel="stylesheet" href="/fejlec.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ mód – mintaadatok, csak ebben a böngészőben tárolva. Az éles naplóhoz nyisd meg a címet ?demo nélkül.</div>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bt"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
-    <button class="btn ghost srch-btn no-print" type="button" id="srchBtn" aria-label="Keresés" aria-expanded="false" aria-controls="srch" title="Keresés (/)"><span class="ms" aria-hidden="true">search</span></button>
-    <button class="btn ghost srch-btn penz-btn no-print" type="button" id="penzBtn" aria-label="Túlóra forintban" aria-expanded="false" aria-controls="penz" title="Túlóra forintban"><span class="ms" aria-hidden="true">payments</span></button>
-    <button class="btn ghost srch-btn penz-btn adj-btn no-print" type="button" id="adjBtn" aria-label="Túlóra javítása kézzel" aria-expanded="false" aria-controls="adj" title="Túlóra javítása kézzel"><span class="ms" aria-hidden="true">more_time</span></button>
-    <nav class="vtabs no-print" aria-label="Nézet"><a href="#/" data-v="naplo"><span class="ms" aria-hidden="true">view_week</span>Napló</a><a href="#/stat" data-v="stat"><span class="ms" aria-hidden="true">monitoring</span>Statisztika</a></nav>
-    <a class="btn ghost kp-btn" href="/" aria-label="Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
+<header class="bh" style="--bh-c: #0a9bb0">
+  <div class="bh-in">
+    <a class="bh-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">edit_note</span></span><span class="bh-t"><b>BREMAT <span>Munkanapló</span></b><small>Mit csináltam – hetente, napokra bontva</small></span></a>
+    <div class="bh-act no-print">
+      <button class="btn ghost srch-btn" type="button" id="srchBtn" aria-label="Keresés" aria-expanded="false" aria-controls="srch" title="Keresés (/)"><span class="ms" aria-hidden="true">search</span></button>
+      <button class="btn ghost srch-btn penz-btn" type="button" id="penzBtn" aria-label="Túlóra forintban" aria-expanded="false" aria-controls="penz" title="Túlóra forintban"><span class="ms" aria-hidden="true">payments</span></button>
+      <button class="btn ghost srch-btn penz-btn adj-btn" type="button" id="adjBtn" aria-label="Túlóra javítása kézzel" aria-expanded="false" aria-controls="adj" title="Túlóra javítása kézzel"><span class="ms" aria-hidden="true">more_time</span></button>
+      <nav class="vtabs" aria-label="Nézet"><a href="#/" data-v="naplo"><span class="ms" aria-hidden="true">view_week</span>Napló</a><a href="#/stat" data-v="stat"><span class="ms" aria-hidden="true">monitoring</span>Statisztika</a></nav>
+    </div>
+    <a class="bh-kp" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
 </header>
 <!-- Keresés (2026-12-03, Alex: „a fejlécbe egy nagyító, rányomsz, kinyílik”) – a lap tetején, minden nézetben -->
