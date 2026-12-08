@@ -27,7 +27,7 @@ export const GY_STATES = {
   wait: { t: 'Vár', c: '#9aa3b2' },
   run: { t: 'Folyamatban', c: '#0e8ea3' },
   meo: { t: 'MEO-nál', c: '#1e9a4e' },
-  done: { t: 'Lezárva', c: '#12151b' },
+  done: { t: 'Lezárva', c: 'var(--text)' },   // sötét témában világos
 };
 /** Műszak szünetek (Budapest idő, perc) – Alex, 2026. nov. 16. */
 export const BREAKS = [[480, 495], [615, 630], [720, 750]];
