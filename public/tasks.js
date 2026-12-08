@@ -14,7 +14,8 @@
    LEGACY_TITLES-be (régi lapok így is olvashatók maradnak).
    ================================================================ */
 
-export const FORM_VERSION = 4;   // 4: a „Robot sínje” és a „Sín átsöprése” egy feladat lett (2026. 11. 18.)
+export const FORM_VERSION = 5;   // 5: jigek fröccstelenítése kétheti, fénykapuk tisztítása és a légszűrők szemrevételezése havi (2026. 12. 08.)
+                                 // 4: a „Robot sínje” és a „Sín átsöprése” egy feladat lett (2026. 11. 18.)
 
 // Helyi értékek. A gáz irányértéke általános gyakorlat (EWM: 10–12 × huzalátmérő
 // l/min), amíg a hegesztési utasításból vagy a Valk-tól nincs pontos érték.
@@ -458,15 +459,15 @@ export const TASKS = [
       'Ha a kés kopott vagy kevés a folyadék (lásd a szemrevételezésnél): cseréld, töltsd utána.'],
     bad: 'Ha a tisztító nem működik rendesen: a Thielmann kézikönyve az irányadó – jelezd.',
     more: pick('cleaner', 'Programok', 'Biztonság', 'Hiba esetén'), figs: [] },
-  { key: 'jig-tisztit', title: 'Jigek fröccstelenítése', route: 'A', kind: 'do', freq: W1,
+  { key: 'jig-tisztit', title: 'Jigek fröccstelenítése', route: 'A', kind: 'do', freq: W2,
     todo: 'Drótkefével szedd le a fröccsöt a befogókról és az ütközőkről.',
-    src: 'Valk 6.6/11', tools: ['drótkefe', 'kaparó (a fröccshöz)'],
+    src: 'Valk 6.6/11', freqNote: 'A Valk hetente írja; a befogást hetente nézed a „Forgató jig és készülékek” feladatnál.', tools: ['drótkefe', 'kaparó (a fröccshöz)'],
     steps: ['Szedd le a fröccsöt a befogókról, az ütközőkről és a pozicionáló lapokról.'],
     bad: 'Ha sérülést találsz: jelezd a karbantartásnak.',
     more: pick('jigs', 'Vigyázz', 'Pozicionálók'), figs: [] },
-  { key: 'fenykapu-tisztit', title: 'Fénykapuk tisztítása', route: 'A', kind: 'do', freq: W1,
+  { key: 'fenykapu-tisztit', title: 'Fénykapuk tisztítása', route: 'A', kind: 'do', freq: M1,
     todo: 'Töröld tisztára a fénykapuk tükreit és lencséit.',
-    src: 'Valk 6.6/8', tools: ['tiszta rongy'],
+    src: 'Valk 6.6/8', freqNote: 'A Valk hetente írja; a fénykapukat hetente nézed a „Fénykapuk és kerítés” feladatnál.', tools: ['tiszta rongy'],
     steps: ['Töröld tisztára a fénykapuk tükreit és lencséit.'],
     bad: 'Ha sérült vagy elmozdult: karbantartás.',
     more: pick('fence', 'Fénysorompók', 'Szabály'), figs: [] },
@@ -502,9 +503,9 @@ export const TASKS = [
     steps: ['A vízszint a jelölésig ér.', 'Nincs szivárgás a hűtőn, a tömlőkön és a csatlakozásoknál.'],
     bad: 'Kevés víz: töltsd utána – csak a hűtő saját folyadékával (Beavatkozás kellett). Szivárgás: karbantartás.',
     more: pick('cool', 'Mi ez, hol van', 'Biztonság', 'Utántöltés', 'Hiba esetén'), figs: [fig('cool', 'cooler.jpg')] },
-  { key: 'szuro-nez', title: 'Vezérlő légszűrői', route: 'B', kind: 'look', freq: W1,
+  { key: 'szuro-nez', title: 'Vezérlő légszűrői', route: 'B', kind: 'look', freq: M1,
     todo: 'Nézd meg a vezérlő légszűrőit: nincsenek eltömődve.',
-    src: 'Panasonic V 7.2 (naponta)', tools: ['zseblámpa'],
+    src: 'Panasonic V 7.2 (naponta)', freqNote: 'A Panasonic naponta írja; a szűrőt kéthetente úgyis kitisztítod. Ha W1210 / W1220 hibaüzenet jön, azonnal.', tools: ['zseblámpa'],
     steps: ['Nézd meg a vezérlő oldalpaneljein lévő légszűrőket: nincsenek-e eltömődve porral, fröccsel.'],
     bad: 'Eltömődött szűrő: tisztítsd ki most is (lásd a „Vezérlő légszűrőinek tisztítása” feladatot), és jelöld Beavatkozásként.',
     more: pick('controller', 'Légszűrő (Panasonic V 7.2)'), figs: [fig('controller', 'controller-filter.jpg')] },
