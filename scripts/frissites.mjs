@@ -27,6 +27,7 @@ export const FILES = [
   ['BrematKozpont/OLVASS.txt', 'helyi/OLVASS.txt', 'txt'],
   ['BrematKozpont/web/index.html', 'helyi/web/index.html', 'raw'],
   ['BrematKozpont/web/dtps.html', 'helyi/web/dtps.html', 'raw'],
+  ['BrematKozpont/web/fejlec.css', 'public/fejlec.css', 'raw'],   // közös fejléc (ugyanaz, mint a webes oldalakon)
 ];
 
 const BOM = Buffer.from([0xef, 0xbb, 0xbf]);

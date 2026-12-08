@@ -415,6 +415,14 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   gyász). Új oldalnál/elemnél a sötétet is nézd meg (`?tema=sotet`); a Központé az `index.html`-ben
   (`:root:is(.hw-on,.sg-on)[data-theme="dark"]`), a többi oldalé a `tema.css`-ben. Az Alaphelyzet gomb csak a megjelenés
   kulcsait törli (belépés, név, Valk fájlok marad).
+- **Egységes fejléc** (2026. dec. 8., Alex: „minden oldalon ugyanaz a fejléc, ugyanott; a Központ gomb is ugyanott”):
+  `public/fejlec.css`, minden oldal a saját `<style>`-ja UTÁN tölti be. Szerkezet: `header.bh > .bh-in` →
+  `.bh-brand` (kerek színes ikon + „BREMAT <Oldal>” + alcím), `.bh-act` (az oldal saját gombjai), `.bh-kp` (Központ –
+  mindig az utolsó, jobb felső sarok, telefonon csak ikon). Szélesség `min(1180px, 100%-32px)`, 12 px-re felülről;
+  asztalon sticky, telefonon (≤760 px) elgördül, és a `.bh-act` második sorba kerül (`.bh-inline`: marad egy sorban).
+  Oldalszín: `style="--bh-c: …"`. Sötét téma: `html[data-theme=dark]` a fejlec.css-ben. A Központ kezdőlapja a saját
+  kereső-sávját (`.hw-top.bh-like`) tartja, de ugyanazzal a logóval és mérettel; aloldalain az alcím az aloldal neve
+  (`BH_SUB`). A helyi Központ a fájlt önfrissítéssel kapja (`BrematKozpont/web/fejlec.css`). Teszt: `tests/fejlec.test.mjs`.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd

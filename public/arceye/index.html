@@ -10,7 +10,7 @@
 <!-- BREMAT Központ: ARC-EYE edző (önálló oldal, /arceye/). Az előrehaladás a böngészőben marad (localStorage aeT_*), a Központ kezdőlapja is ebből olvas. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Saira:wght@500;700&family=Inter:wght@400;600&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Saira:wght@500;700&family=Inter:wght@400;600&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday learning that plays like a game, technical underneath
    IDEA the ARC-EYE control screen itself: dark graph panel, red bar, three status lamps
@@ -27,18 +27,15 @@ h1{font-size:clamp(30px,4.5vw,44px);text-wrap:balance}
 h2{font-size:clamp(24px,3vw,32px)}
 h3{font-size:20px;margin-bottom:10px}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
-header{background:var(--pan);border-bottom:3px solid var(--red)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding-block:14px 10px}
-.brand{font:700 26px Saira,sans-serif}
-.brand b{color:var(--red)}
-.home{display:inline-flex;align-items:center;min-height:44px;margin-right:14px;padding:0 12px;border-radius:10px;background:var(--pan2);color:var(--mut);font:600 14px Inter,sans-serif;text-decoration:none;vertical-align:middle}
-.home:hover{color:var(--ink)}
-.xp{display:flex;align-items:center;gap:12px;flex:0 1 340px}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;display:inline-block;width:1em;overflow:hidden;flex:none;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24}
+.xp{display:flex;align-items:center;gap:12px;width:300px}
+@media(max-width:760px){.xp{width:100%}}
 .lv{font:700 17px Saira,sans-serif;white-space:nowrap}
 .xpt{font-size:13px;color:var(--mut);white-space:nowrap}
 .bar{height:8px;border-radius:4px;background:var(--pan2);flex:1;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .4s}
-nav{display:flex;gap:6px;padding-bottom:12px;overflow-x:auto}
+nav{display:flex;gap:6px;overflow-x:auto}
+.ae-tabs{width:min(1180px,calc(100% - 32px));margin:10px auto 0;padding:6px;border-radius:18px}
 nav a{flex:none;padding:0 16px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}
 nav a.on{background:var(--red);color:#fff}
 main{padding-block:22px 56px}
@@ -298,14 +295,8 @@ h1,h2,h3,.lv,.qq,.bxn,.mc .n,.shh{font-family:Sora,Saira,Inter,sans-serif}
 @keyframes su-drift{to{transform:translate(6vmax,-4vmax) scale(1.12)}}
 @keyframes su-morph{0%,100%{border-radius:50%}33%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%}66%{border-radius:61% 39% 36% 64%/58% 63% 37% 42%}}
 @keyframes su-pop{from{opacity:0;transform:scale(.96);filter:blur(6px)}}
-/* Fejléc: lebegő üveg sáv */
-header{background:transparent;border:0;padding-top:12px}
-header>.wrap{background:rgba(255,255,255,.62);border:1px solid var(--glass-line);border-radius:24px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
-  max-width:calc(1180px - 2*max(16px,4vw));margin-inline:max(16px,4vw);margin-inline:auto;width:calc(100% - 2*max(16px,4vw));padding-inline:16px;animation:su-pop .8s var(--pop) both}
-.brand{font:400 24px 'Archivo Black','Arial Black',sans-serif;letter-spacing:.01em;display:flex;align-items:center}
-.brand b{color:var(--red)}
-.home{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-family:Manrope,Inter,sans-serif;transition:transform .3s var(--pop),background .3s}
-.home:hover{background:#fff;transform:translateY(-1px)}
+/* Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.). Alatta a fülek: saját üvegcsík */
+.ae-tabs{background:rgba(255,255,255,.62);border:1px solid var(--glass-line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);animation:su-pop .8s var(--pop) both}
 .bar{background:rgba(40,30,90,.08)}
 .bar i{background:linear-gradient(90deg,var(--red),#ff9a3d);border-radius:4px}
 nav a{border-radius:14px;transition:background .25s,color .25s}
@@ -341,17 +332,21 @@ main>section>*{animation:su-pop .8s var(--pop) both}
 .rb{background:linear-gradient(90deg,var(--red),#ff6a3d);border-radius:0 0 20px 20px}
 .ae{border-radius:18px;box-shadow:0 24px 60px rgba(60,40,140,.22)}
 .toast{background:var(--grn);color:#fff}
-@media(prefers-reduced-motion:reduce){.su-aura i,header>.wrap,.mc,main>section>*{animation:none}}
+@media(prefers-reduced-motion:reduce){.su-aura i,.ae-tabs,.mc,main>section>*{animation:none}}
 /* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
+<link rel="stylesheet" href="/fejlec.css">
 </head>
 <body>
 <div class="su-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<header><div class="wrap">
-<div class="top"><div class="brand"><a class="home" href="/" aria-label="Vissza a Központba">‹ Központ</a>ARC<b>|</b>EYE edző</div>
-<div class="xp"><div><div class="lv" id="lvl">Tanonc</div><div class="xpt" id="xpn">0 XP</div></div><div class="bar"><i id="xpb"></i></div></div></div>
-<nav><a href="#kuldetesek" data-t="kuldetesek">Küldetések</a><a href="#iskola" data-t="iskola">Beállítás-iskola</a><a href="#eles" data-t="eles">Éles feladat</a><a href="#kepernyo" data-t="kepernyo">Képernyő</a><a href="#hibakereso" data-t="hibakereso">Hibakereső</a><a href="#kerdesek" data-t="kerdesek">Gyorskérdések</a><a href="#program" data-t="program">Programrakó</a></nav>
-</div></header>
+<header class="bh" style="--bh-c:#ff6a3d">
+  <div class="bh-in">
+    <a class="bh-brand" href="#kuldetesek"><span class="bh-ico" aria-hidden="true"><span class="ms">center_focus_strong</span></span><span class="bh-t"><b>BREMAT <span>ARC-EYE edző</span></b><small>Szenzorbeállítás gyakorlás</small></span></a>
+    <div class="bh-act"><div class="xp"><div><div class="lv" id="lvl">Tanonc</div><div class="xpt" id="xpn">0 XP</div></div><div class="bar"><i id="xpb"></i></div></div></div>
+    <a class="bh-kp" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
+  </div>
+</header>
+<nav class="ae-tabs" aria-label="Fülek"><a href="#kuldetesek" data-t="kuldetesek">Küldetések</a><a href="#iskola" data-t="iskola">Beállítás-iskola</a><a href="#eles" data-t="eles">Éles feladat</a><a href="#kepernyo" data-t="kepernyo">Képernyő</a><a href="#hibakereso" data-t="hibakereso">Hibakereső</a><a href="#kerdesek" data-t="kerdesek">Gyorskérdések</a><a href="#program" data-t="program">Programrakó</a></nav>
 <main class="wrap">
 <section id="v-kuldetesek">
 <div id="mlist">

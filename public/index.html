@@ -92,19 +92,9 @@ button, input { font: inherit; color: inherit; }
   box-shadow: var(--shadow);
 }
 
-/* ---------- Fejléc: bal oldalt menügomb, középen a cím ---------- */
-.topbar {
-  position: fixed; z-index: 20;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
-  height: 64px; border-radius: 20px;
-  display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 0 10px;
-  animation: dropIn .7s var(--ease) both;
-}
-.title { grid-column: 2; text-align: center; margin: 0; font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: .02em; }
-.title a { text-decoration: none; }
-.title span { color: var(--muted); font-weight: 500; }
-@keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } }
+/* ---------- Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.) – bal: logó + aloldal neve, jobb: Menü, Központ ---------- */
+.bh .icon-btn { width: 46px; height: 46px; border: 1px solid var(--bh-btn-line); background: var(--bh-btn); }
+.bh .icon-btn:hover { background: var(--bh-hover); }
 
 .icon-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid transparent; display: grid; place-items: center; background: transparent; color: var(--text); cursor: pointer;
   transition: background .25s var(--ease), transform .2s var(--ease), border-color .25s; }
@@ -143,7 +133,7 @@ body.menu-open .nav a { opacity: 1; transform: none; transition: opacity .4s var
 /* ---------- Tartalom ---------- */
 main {
   position: relative; z-index: 1;
-  padding-top: calc(112px + env(safe-area-inset-top, 0px)); padding-bottom: 48px;
+  padding-top: 22px; padding-bottom: 48px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 16px;
 }
@@ -175,9 +165,6 @@ main {
 }
 .sg-aura { display: none; }
 :root.sg-on .sg-aura { display: block; }
-.sg-on .topbar { border-radius: 22px; animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
-.sg-on .title a { font: 400 21px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; }
-.sg-on .title span { color: var(--accent); font-weight: 400; }
 .sg-on .card, .sg-on .pcard { border-radius: 30px; animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
 .sg-on .greet { animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes sgPop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
@@ -194,8 +181,7 @@ main {
 .rp-prod.ps-auto .ps .ms.lc, .n-tm .ms.lc { font-size: 15px; }
 .rp-pn > .ms.lc { font-size: 20px; flex: none; margin-top: 1px; color: var(--st-tweak); }
 .nav a:hover .ms, a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-@media (max-width: 480px) { .sg-on .title a { font-size: 18px; } }
-@media (prefers-reduced-motion: reduce) { .sg-on .topbar, .sg-on .card, .sg-on .pcard, .sg-on .greet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-on .card, .sg-on .pcard, .sg-on .greet { animation: none; } }
 
 /* ---------- Kezdőlap „Színes üveg”: kereső, óra + műszak, színezett widgetek, dokk, Widgetek panel ---------- */
 /* A kezdőlapon (html.hw-on) a makett színei és háttere: a selyemszalag-canvas és a felső sáv nem kell
@@ -206,7 +192,7 @@ main {
   --naplo: #0a9bb0; --valk: #e0244a; --pt: #3366ff; --ae: #ff6a3d; --idea: #e39400; --proj: #8a4dff;
   --shadow: 0 22px 60px rgba(60, 40, 140, .16), 0 2px 8px rgba(60, 40, 140, .06);
 }
- .hw-on .topbar { display: none; }
+ .hw-on .bh { display: none; }
 :root:is(.hw-on, .sg-on)[data-theme="dark"] {
   /* Sötét Színes üveg (2026. dec. 8.): mély indigó alap, halvány színes foltok – nem fekete, nincs mozgó szalag */
   --bg: #14132b; --glass: rgba(36, 34, 70, .5); --glass-strong: rgba(30, 28, 60, .92); --glass-line: rgba(255, 255, 255, .1);
@@ -214,7 +200,7 @@ main {
   --naplo: #3fc4d8; --valk: #ff5a6e; --pt: #6f9bff; --ae: #ff8355; --idea: #f2b84b; --proj: #a98bff;
   --shadow: 0 22px 60px rgba(0, 0, 0, .38), 0 2px 8px rgba(0, 0, 0, .2);
 }
-.hw-on main { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+.hw-on main { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
 .ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
   display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
@@ -242,10 +228,8 @@ main {
 .hw-body.in > * { animation: hwIn .5s var(--ease) both; }
 @keyframes hwIn { from { opacity: 0; transform: translateY(6px); } }
 
-.hw-top { display: flex; align-items: center; gap: 14px 18px; padding: 10px 12px 10px 20px; border-radius: 22px; position: relative; z-index: 5; }
-.hw-top.menu { padding-left: 10px; gap: 10px 14px; }
-.hw-logo { font: 400 21px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; white-space: nowrap; text-decoration: none; }
-.hw-logo span { color: var(--accent); }
+.hw-top { display: flex; align-items: center; gap: 10px 14px; min-height: 68px; padding: 10px 12px; border-radius: 22px; position: relative; z-index: 5; }
+.hw-logo { flex: none; }   /* a logó a közös fejléc része (/fejlec.css: .bh-brand) */
 .hw-search { flex: 1 1 280px; position: relative; min-width: 0; }
 .hw-search label { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px 0 14px; border-radius: 14px; background: rgba(255, 255, 255, .62); border: 1px solid var(--line); cursor: text; transition: border-color .3s, box-shadow .3s; }
 .hw-search label:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
@@ -383,8 +367,8 @@ main {
 @media (max-width: 600px) {
   .hw-grid { grid-template-columns: minmax(0, 1fr); }
   .hw.wide { grid-column: auto; } .hw.tall { grid-row: auto; }
-  .hw-search kbd, .hw-edit span:not(.ms), .hw-logo { display: none; }
-  .hw-top { padding: 10px; gap: 10px; }
+  .hw-search kbd, .hw-edit span:not(.ms), .hw-logo .bh-t { display: none; }
+  .hw-top { padding: 8px 10px; gap: 10px; min-height: 62px; border-radius: 20px; }
   .hw-edit { padding: 0 12px; }
   .hw-dock { left: 12px; right: 12px; transform: none; overflow-x: auto; scrollbar-width: none; padding: 8px; gap: 8px; border-radius: 30px; }
   .hw-dock::-webkit-scrollbar { display: none; }
@@ -434,7 +418,7 @@ main {
 .err { color: var(--bad); font-weight: 600; margin: 0; }
 .gate { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
 /* Belépés (2026. dec. 3., Alex): a kezdőlap Színes üveg háttere, fejléc nélkül, középen; fölötte nagy BREMAT Központ cím */
-.gate-on .topbar { display: none; }
+.gate-on .bh { display: none; }
 .gate-wrap { min-height: calc(100dvh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 16px 0 8vh; }
 .gate-logo { margin: 0; text-align: center; font: 400 clamp(36px, 8vw, 64px)/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; color: var(--text); animation: sgPop .8s cubic-bezier(.34, 1.56, .64, 1) both; }
 .gate-logo span { color: var(--accent); }
@@ -904,7 +888,7 @@ main {
 @media print { .print-only-h { display: block !important; } }
 @media (max-width: 760px) { .st-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-kpi b { font-size: 23px; } .st-card { padding: 14px; } }
 @media print {
-  .topbar, .drawer, .scrim, #demo, #toast, .no-print { display: none !important; }
+  .drawer, .scrim, #demo, #toast, .no-print { display: none !important; }
   body, html { background: #fff !important; }
   .glass, .st-kpi > div, .st-chart, .st-tw { box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #fff !important; }
   .page { animation: none !important; }
@@ -918,10 +902,9 @@ main {
 .rp-ver .h { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .topbar, .greet, .card, .pcard, .skeleton, .idea-row, .rp-panel { animation: none; }
+  .greet, .card, .pcard, .skeleton, .idea-row, .rp-panel { animation: none; }
   .drawer, .scrim, .nav a, body.menu-open .nav a { transition: none; }
 }
-@media (max-width: 480px) { .title { font-size: 17px; } }
 /* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
 html.ro #gyNew, html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
@@ -1055,14 +1038,18 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 [data-theme="dark"] .hw-dock a .hw-badge { box-shadow: 0 0 0 3px rgba(20, 19, 43, .9); }
 [data-theme="dark"] .set-seg input:checked + span { box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
 </style>
+<link rel="stylesheet" href="/fejlec.css">
 </head>
 <body>
 <div class="hw-aura sg-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ – mintaadatok</div>
 
-<header class="topbar glass">
-  <button class="icon-btn" id="menuBtn" type="button" aria-label="Menü megnyitása" aria-expanded="false" aria-controls="drawer"><i data-lucide="menu"></i></button>
-  <h1 class="title"><a href="#/">BREMAT <span>Központ</span></a></h1>
+<header class="bh" style="--bh-c: #7b3fe4">
+  <div class="bh-in bh-inline">
+    <a class="bh-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">hub</span></span><span class="bh-t"><b>BREMAT <span>Központ</span></b><small id="bhSub"></small></span></a>
+    <div class="bh-act"><button class="icon-btn" id="menuBtn" type="button" aria-label="Menü megnyitása" title="Menü" aria-expanded="false" aria-controls="drawer"><i data-lucide="menu"></i></button></div>
+    <a class="bh-kp" href="#/" title="Kezdőlap"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
+  </div>
 </header>
 
 <div class="scrim" id="scrim"></div>
@@ -1553,9 +1540,9 @@ function renderHome() {
   $('#app').innerHTML = `<div class="hw-page">
     <div class="hw-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${hwVis.intro ? `<div class="hero" id="hero" role="img" aria-label="BREMAT"></div>` : ''}
-    <div class="hw-top glass hw-rise${dockOn ? '' : ' menu'}">
+    <div class="hw-top bh-like glass hw-rise${dockOn ? '' : ' menu'}" style="--bh-c: #7b3fe4">
       ${dockOn ? '' : `<button class="icon-btn" type="button" id="hwMenu" aria-label="Menü megnyitása">${ms('menu')}</button>`}
-      <a class="hw-logo" href="#/">BREMAT <span>Központ</span></a>
+      <a class="hw-logo bh-brand" href="#/"><span class="bh-ico" aria-hidden="true">${ms('hub')}</span><span class="bh-t"><b>BREMAT <span>Központ</span></b></span></a>
       <div class="hw-search" id="hwSearch">
         <label>${ms('search')}<input id="hwQ" type="search" placeholder="Keress: cikkszám, rész, teendő, oldal…" autocomplete="off" aria-label="Keresés a Központban" aria-controls="hwRes" aria-expanded="false"><kbd>Ctrl K</kbd></label>
         <div class="hw-res glass" id="hwRes" role="listbox" hidden></div>
@@ -3075,6 +3062,8 @@ async function renderGyStats() {
    ===================================================================== */
 const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats };
 const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
+// Fejléc alcíme: melyik aloldalon vagy (egységes fejléc, 2026. dec. 8.)
+const BH_SUB = { '#/otletek': 'Ötletek', '#/projektek': 'Projektek', '#/beallitasok': 'Beállítások', '#/teszt': 'Robot programok', '#/gyartas': 'Gyártás' };
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
 function route() {
   document.documentElement.classList.remove('hw-on', 'sg-on', 'gate-on');   // a kezdőlap a renderHome-ban kapcsolja vissza
@@ -3085,6 +3074,7 @@ function route() {
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
   const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
+  $('#bhSub').textContent = BH_SUB[key.replace(/\/(stat|\*)$/, '')] || '';
   // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
   if (key !== '#/') { document.documentElement.classList.add('sg-on'); }
   $$('.nav a[data-view]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.view === key));

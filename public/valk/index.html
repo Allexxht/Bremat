@@ -567,21 +567,7 @@ body { background: var(--bg); color: var(--text); }
 h2 .ms, h1 .ms { color: var(--hot); font-size: 1.1em; margin-right: 8px; }
 h2 { display: flex; align-items: center; }
 
-/* Fejléc: lebegő üveg sáv, mint a kezdőlap kereső-sávja; logó Archivo Black */
-.top { background: transparent; border: 0; box-shadow: none; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.top .wrap { max-width: 948px; background: rgba(255, 255, 255, .62); border: 1px solid var(--glass-line); border-radius: 22px; box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); padding: 8px 10px 8px 12px; animation: su-pop .8s var(--pop) both; }
-.brand { flex-direction: row; align-items: center; gap: 12px; }
-.brand .bi { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--hot) 82%, #fff), var(--hot)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hot) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5);
-  transition: transform .35s var(--pop); }
-.brand .bi .ms { font-size: 25px; vertical-align: 0; }
-.brand:hover .bi { transform: scale(1.08) rotate(-4deg); }
-.brand:hover .bi .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-.brand .bt { display: flex; flex-direction: column; line-height: 1.15; }
-.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; text-transform: none; }
-.brand b span { color: var(--hot); }
-.brand small { margin-top: 2px; }
+/* Fejléc: közös, a /fejlec.css-ben (2026. dec. 8.) */
 
 /* Felületek: áttetszőbb üveg, az oldal színével árnyalva */
 .panel, .card, .entry, .table-wrap, .howto, .col, .tl, .item {
@@ -646,21 +632,17 @@ th { background: color-mix(in srgb, var(--hot) 5%, rgba(255, 255, 255, .4)); }
 .demo-bar { background: linear-gradient(90deg, #f2b84b, #ff9a3d); }
 
 @media (max-width: 560px) {
-  .top .wrap { border-radius: 20px; }
-  .brand .bi { width: 38px; height: 38px; }
-  .brand .bi .ms { font-size: 22px; }
-  .brand b { font-size: 18px; }
-  .nav { width: 100%; gap: 6px; }
+  .nav { width: 100%; gap: 6px; flex-wrap: nowrap; }
   .nav .btn { flex: 1 1 auto; padding: 0 10px; gap: 6px; }
 }
 @media (max-width: 440px) { .nav .btn .ms { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .backdrop i, #app > *, dialog[open], .top .wrap, .card:hover::after, .entry:hover::after { animation: none; }
+  .backdrop i, #app > *, dialog[open], .card:hover::after, .entry:hover::after { animation: none; }
   .card, .entry, .btn, .brand .bi, .ms { transition: none; }
 }
 @media print {
   .backdrop { display: none; }
-  .panel, .card, .entry, .table-wrap, .col, .tl, .item, .top .wrap { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
+  .panel, .card, .entry, .table-wrap, .col, .tl, .item { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
 /* Olvasói nézet: kitöltés, jóváhagyás, törlés, „Nem üzemelt” nem látszik (a szerver amúgy is elutasítja) */
@@ -682,18 +664,19 @@ html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprFo
 .edited { margin: 8px 0 0; }
 @media (max-width: 560px) { .parts { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="/fejlec.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ mód – mintaadatok, csak ebben a böngészőben tárolva. Az éles lapokhoz nyisd meg a címet ?demo nélkül.</div>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#/"><span class="bi" aria-hidden="true"><span class="ms">assignment_turned_in</span></span><span class="bt"><b>BREMAT <span>Valk robot</span></b><small>Heti karbantartási lap</small></span></a>
-    <nav class="nav" id="nav" hidden>
-      <a class="btn ghost" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span>Központ</a>
+<header class="bh" style="--bh-c: #e0244a">
+  <div class="bh-in">
+    <a class="bh-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">assignment_turned_in</span></span><span class="bh-t"><b>BREMAT <span>Valk robot</span></b><small>Heti karbantartási lap</small></span></a>
+    <nav class="bh-act nav" id="nav" hidden>
       <a class="btn ghost" href="#/"><span class="ms" aria-hidden="true">dashboard</span>Áttekintés</a>
       <a class="btn primary" href="#/uj"><span class="ms" aria-hidden="true">add_task</span>Új heti lap</a>
     </nav>
+    <a class="bh-kp" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
 </header>
 <main class="wrap" id="app" aria-live="polite"></main>
@@ -1581,7 +1564,7 @@ async function renderForm(reuse = false) {
   const wideScreen = () => matchMedia('(min-width: 761px)').matches;
   // asztalon/tableten a fejléc és a Beküldés-sáv közé illeszkedik; telefonon teljes képernyő (CSS)
   placeDrawer = () => {
-    const dr = document.getElementById('drawer'), top = $('.top'), bar = $('.submitbar');
+    const dr = document.getElementById('drawer'), top = $('.bh-in'), bar = $('.submitbar');
     if (!dr || !top || !bar) return;
     if (wideScreen()) {
       dr.style.top = `${Math.max(12, top.getBoundingClientRect().bottom + 10)}px`;

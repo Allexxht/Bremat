@@ -75,13 +75,9 @@ label.field { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px
 label.field .input { font-weight: 500; color: var(--text); font-size: 15px; }
 
 /* ---------- Fejléc + kereső ---------- */
-.top { position: sticky; top: 10px; z-index: 30; margin: 10px 16px 0; padding: 10px 12px; border-radius: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(255, 255, 255, .8); }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand .ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
-.brand b { font: 600 18px/1.1 var(--display); display: block; }
-.brand small { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
-.brand small svg { width: 12px; height: 12px; color: var(--ok); }
-.search { position: relative; flex: 1 1 320px; max-width: 640px; margin: 0 auto; }
+/* A fejléc kerete közös: fejlec.css (2026. dec. 8., ugyanaz, mint a webes Központ oldalain) */
+.bh-t small .ms { font-size: 13px; color: var(--ok); }
+.search { position: relative; flex: 1 1 320px; max-width: 640px; margin: 0 auto 0 0; }
 .search > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .search input { width: 100%; padding: 11px 44px 11px 40px; border-radius: 14px; border: 1px solid var(--line); background: #fff; outline: none; font-size: 15px; }
 .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -332,12 +328,10 @@ h2.sec .lvi svg { width: 15px; height: 15px; }
 .ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 18px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
   display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
-.btn:hover .ms, .icon-btn:hover .ms, .nav-btn:hover .ms, .card:hover .ms, .res:hover .ms, .res.on .ms, a.step:hover .ms, .step.cur .ms, .pop button:hover .ms, .roots button:hover .ms, .row:hover .ti .ms, .brand:hover .ms
+.btn:hover .ms, .icon-btn:hover .ms, .nav-btn:hover .ms, .card:hover .ms, .res:hover .ms, .res.on .ms, a.step:hover .ms, .step.cur .ms, .pop button:hover .ms, .roots button:hover .ms, .row:hover .ti .ms
   { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
 .btn .ms { font-size: 19px; } .btn.sm .ms { font-size: 17px; }
 .search > .ms { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 20px; }
-.brand .ico .ms { font-size: 25px; }
-.brand small .ms { font-size: 13px; color: var(--ok); }
 .pic > .ms { font-size: 40px; }
 .card.cell .pic > .ms { font-size: 56px; color: var(--accent); }
 .card.cell .camera .ms { font-size: 16px; color: var(--accent); }
@@ -354,12 +348,6 @@ h2.sec .lvi svg { width: 15px; height: 15px; }
 .ti .ms { font-size: 19px; } .sh-head .ti .ms { font-size: 22px; }
 .res .ti .ms { font-size: 19px; }
 
-/* Fejléc: lebegő üveg sáv, a logó a kezdőlap dokkjának kerek gombja */
-.top { background: rgba(255, 255, 255, .62); border-radius: 22px; animation: su-pop .8s var(--pop) both; }
-.brand .ico { width: 44px; height: 44px; border-radius: 50%; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5); transition: transform .35s var(--pop); }
-.brand:hover .ico { transform: scale(1.08) rotate(-4deg); }
-.brand b { font: 400 21px/1.05 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .01em; }
 .search input { background: rgba(255, 255, 255, .62); }
 .search input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); background: #fff; }
 .results, .pop { background: var(--glass-strong); border-radius: 18px; }
@@ -402,29 +390,34 @@ h2.sec .lvi svg { width: 15px; height: 15px; }
 #toast { border-radius: 999px; padding: 10px 20px; background: var(--text); box-shadow: 0 14px 34px rgba(60, 40, 140, .28); }
 @keyframes su-pop { from { opacity: 0; transform: scale(.96); filter: blur(6px); } }
 @media (prefers-reduced-motion: reduce) {
-  .backdrop i, .top, .card, .card:hover::after, .page > *, .sheet { animation: none; }
+  .backdrop i, .card, .card:hover::after, .page > *, .sheet { animation: none; }
   .card, .btn, .brand .ico, .ms { transition: none; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
 </style>
+<link rel="stylesheet" href="/fejlec.css">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<header class="top glass">
-  <a class="brand" href="#/"><span class="ico"><span class="ms" data-i="folder-lock"></span></span>
-    <span><b>Valk</b><small><span class="ms" data-i="shield-check"></span>Csak ezen a gépen</small></span></a>
-  <div class="search" id="sbox">
-    <span class="ms" data-i="search"></span>
-    <input id="q" type="search" placeholder="Keresés: jig, adapter, termék, adat, jegyzet, fájl…" autocomplete="off" aria-label="Keresés mindenben">
-    <kbd>/</kbd>
-    <div class="results glass" id="sres" hidden></div>
+<header class="bh" style="--bh-c: #e0244a">
+  <div class="bh-in bh-grow">
+    <a class="bh-brand" href="#/"><span class="bh-ico"><span class="ms" data-i="folder-lock"></span></span>
+      <span class="bh-t"><b>BREMAT <span>Valk fájlok</span></b><small><span class="ms" data-i="shield-check"></span>Csak ezen a gépen</small></span></a>
+    <div class="bh-act">
+      <div class="search" id="sbox">
+        <span class="ms" data-i="search"></span>
+        <input id="q" type="search" placeholder="Keresés: jig, adapter, termék, adat, jegyzet, fájl…" autocomplete="off" aria-label="Keresés mindenben">
+        <kbd>/</kbd>
+        <div class="results glass" id="sres" hidden></div>
+      </div>
+      <nav class="tnav">
+        <a class="btn ghost" href="#/fajlok" title="Minden fájl, mappák szerint"><span class="ms" data-i="folder-tree"></span><span class="lbl">Fájlok</span></a>
+        <a class="btn ghost" href="#/beallitasok" title="Beállítások"><span class="ms" data-i="settings"></span><span class="lbl">Beállítások</span></a>
+      </nav>
+    </div>
+    <a class="bh-kp" id="kozpontLink" href="https://brematkozpont.alexbremat.workers.dev/?helyi=1" title="BREMAT Központ"><span class="ms" data-i="layout-grid"></span><span class="lbl">Központ</span></a>
+    <div class="where bh-row" id="where"></div>
   </div>
-  <nav class="tnav">
-    <a class="btn ghost" href="#/fajlok" title="Minden fájl, mappák szerint"><span class="ms" data-i="folder-tree"></span><span class="lbl">Fájlok</span></a>
-    <a class="btn ghost" href="#/beallitasok" title="Beállítások"><span class="ms" data-i="settings"></span><span class="lbl">Beállítások</span></a>
-    <a class="btn" id="kozpontLink" href="https://brematkozpont.alexbremat.workers.dev/?helyi=1"><span class="ms" data-i="layout-grid"></span><span class="lbl">Központ</span></a>
-  </nav>
-  <div class="where" id="where"></div>
 </header>
 <main id="app"></main>
 <div class="modal" id="pv" hidden></div>

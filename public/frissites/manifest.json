@@ -1,5 +1,5 @@
 {
-  "version": "000b2e597c19",
+  "version": "2d137ff0e81b",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
@@ -39,15 +39,21 @@
     },
     {
       "p": "BrematKozpont/web/index.html",
-      "sha256": "9fb2882894f39f3f212e4da1f199a2c6f9ce7f9ab24bfab4250b1bc2fbfee150",
-      "size": 122987,
-      "u": "f/9fb2882894f39f3f212e4da1f199a2c6f9ce7f9ab24bfab4250b1bc2fbfee150"
+      "sha256": "ca739a130d53e1efbcfe8a2ce351d433624b53cd65be9f6571ebe2dc1e0cd5ab",
+      "size": 121936,
+      "u": "f/ca739a130d53e1efbcfe8a2ce351d433624b53cd65be9f6571ebe2dc1e0cd5ab"
     },
     {
       "p": "BrematKozpont/web/dtps.html",
       "sha256": "34669412e8c68ab3ce0f0e4e5a67400e3ea115b0ea834b34f6191d3e34b8c633",
       "size": 5191,
       "u": "f/34669412e8c68ab3ce0f0e4e5a67400e3ea115b0ea834b34f6191d3e34b8c633"
+    },
+    {
+      "p": "BrematKozpont/web/fejlec.css",
+      "sha256": "fb75a8448da54607684356e5e1aa583b372dd92dcbcbdab1f11290f50f048ff2",
+      "size": 7113,
+      "u": "f/fb75a8448da54607684356e5e1aa583b372dd92dcbcbdab1f11290f50f048ff2"
     }
   ]
 }
