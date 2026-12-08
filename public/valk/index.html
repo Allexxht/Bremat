@@ -669,16 +669,17 @@ html.ro a[href="#/uj"], html.ro [data-del], html.ro [data-idle], html.ro #apprFo
 <body>
 <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="demo-bar" hidden>DEMÓ mód – mintaadatok, csak ebben a böngészőben tárolva. Az éles lapokhoz nyisd meg a címet ?demo nélkül.</div>
-<header class="bh" style="--bh-c: #e0244a">
-  <div class="bh-in">
-    <a class="bh-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">assignment_turned_in</span></span><span class="bh-t"><b>BREMAT <span>Valk robot</span></b><small>Heti karbantartási lap</small></span></a>
-    <nav class="bh-act nav" id="nav" hidden>
+<header class="bh" id="bh"></header>
+<script src="/fejlec.js"></script>
+<div class="pb" style="--bh-c: #e0244a">
+  <div class="pb-in">
+    <a class="pb-brand" href="#/"><span class="bh-ico" aria-hidden="true"><span class="ms">assignment_turned_in</span></span><span class="pb-t"><b>Valk robot</b><small>Heti karbantartási lap</small></span></a>
+    <nav class="pb-act nav" id="nav" hidden>
       <a class="btn ghost" href="#/"><span class="ms" aria-hidden="true">dashboard</span>Áttekintés</a>
       <a class="btn primary" href="#/uj"><span class="ms" aria-hidden="true">add_task</span>Új heti lap</a>
     </nav>
-    <a class="bh-kp" href="/" title="BREMAT Központ"><span class="ms" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>
-</header>
+</div>
 <main class="wrap" id="app" aria-live="polite"></main>
 <div id="toast" role="status"></div>
 <dialog id="dlg"></dialog>

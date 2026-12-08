@@ -415,14 +415,17 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   gyász). Új oldalnál/elemnél a sötétet is nézd meg (`?tema=sotet`); a Központé az `index.html`-ben
   (`:root:is(.hw-on,.sg-on)[data-theme="dark"]`), a többi oldalé a `tema.css`-ben. Az Alaphelyzet gomb csak a megjelenés
   kulcsait törli (belépés, név, Valk fájlok marad).
-- **Egységes fejléc** (2026. dec. 8., Alex: „minden oldalon ugyanaz a fejléc, ugyanott; a Központ gomb is ugyanott”):
-  `public/fejlec.css`, minden oldal a saját `<style>`-ja UTÁN tölti be. Szerkezet: `header.bh > .bh-in` →
-  `.bh-brand` (kerek színes ikon + „BREMAT <Oldal>” + alcím), `.bh-act` (az oldal saját gombjai), `.bh-kp` (Központ –
-  mindig az utolsó, jobb felső sarok, telefonon csak ikon). Szélesség `min(1180px, 100%-32px)`, 12 px-re felülről;
-  asztalon sticky, telefonon (≤760 px) elgördül, és a `.bh-act` második sorba kerül (`.bh-inline`: marad egy sorban).
-  Oldalszín: `style="--bh-c: …"`. Sötét téma: `html[data-theme=dark]` a fejlec.css-ben. A Központ kezdőlapja a saját
-  kereső-sávját (`.hw-top.bh-like`) tartja, de ugyanazzal a logóval és mérettel; aloldalain az alcím az aloldal neve
-  (`BH_SUB`). A helyi Központ a fájlt önfrissítéssel kapja (`BrematKozpont/web/fejlec.css`). Teszt: `tests/fejlec.test.mjs`.
+- **Egységes fejléc** (2026. dec. 8., 2. változat – Alex: „tényleg mindenhol ugyanaz a fejléc”, a régi logó „gyatra”):
+  minden oldalon (Központ minden nézete, Valk lap, Munkanapló, ARC-EYE, helyi Valk fájlok) PONTOSAN ugyanaz a felső sáv:
+  BREMAT logó (SVG: lila→piros négyzet, fehér „B” két varratívből, sárga szikra) + kereső + Központ gomb (jobb felül).
+  Az oldalban csak `<header class="bh" id="bh"></header><script src="/fejlec.js"></script>` van, a tartalmat a
+  `public/fejlec.js` írja be; kinézet `public/fejlec.css` (a lap `<style>`-ja után). Az oldal neve, alcíme és saját
+  gombjai alatta, a `.pb` sávban (`.pb-brand`, `.bh-ico`, `.pb-t`, `.pb-act`, `.pb-row`). A Központ nézeteiben nincs `.pb`
+  (ott a lap saját címe van), a Widgetek gomb a kezdőlapon az óra alatt. Kereső: a Központban `BH.wire({ index })` a
+  `hwIndex`-ből (oldalak + termékek, ötletek…); máshol az oldalak listája, Enter találat nélkül → `/?q=…` (a Központ
+  ott folytatja). A helyi Valk fájlokban `BH.claim()` + a saját helyi keresés (`#bhQ`, `#bhRes`). Ctrl+K mindenhol.
+  Asztalon sticky, telefonon elgördül. Sötét: `html[data-theme=dark]` a fejlec.css-ben. A helyi Központ a két fájlt
+  önfrissítéssel kapja. Teszt: `tests/fejlec.test.mjs`.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
