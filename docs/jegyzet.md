@@ -64,7 +64,7 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   vízhűtés, a szűrők (vezérlő), a levegőegység, a gázpalack. Egy műszak, a vezérlő csak
   használatkor megy (kb. napi 4 óra) – ezért a Panasonic óraközeinél a naptár jön el előbb.
   1,0 mm-es huzal. Új gép (2026. szeptember), a garanciás szervizfeltételek nem ismertek.
-- **Hetente 24 feladat**; a ritkábbak (kétheti, havi, 2 havi, negyedéves, féléves, éves,
+- **Hetente 20 feladat** (2026. december 8. óta, `FORM_VERSION` 5); a ritkábbak (kétheti, havi, 2 havi, negyedéves, féléves, éves,
   több éves) **csak akkor kerülnek a lapra, amikor esedékesek**: utolsó elvégzés (vagy, ha még
   nem volt, `LOCAL.COMMISSIONING_DATE`) + időköz, ha ez a lap hetének vasárnapjáig eljön.
   Lejárt = a hét hétfője előtt volt esedékes. Az Áttekintés „Ütemezés” fülén mind látszik.
@@ -122,6 +122,10 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - Gáz: van gáztesztelőjük (kézi gázáramlás-mérő), hátul tartják – a hátsó körben veszik
   magukhoz, elöl a pisztolynál mérnek vele (gas check közben). Irányérték 10–12 l/min (EWM
   ökölszabály, 10–12 × huzalátmérő), `nk`, amíg nincs hegesztési utasítás szerinti érték.
+- **Ritkítás (2026. december 8., Alex kérése, `FORM_VERSION` 5):** „Jigek fröccstelenítése”
+  kétheti, „Fénykapuk tisztítása” és „Vezérlő légszűrői” (szemrevételezés) havi. A Valk / Panasonic
+  hetente / naponta írja – a kártya „Gyakoriság” sora (`freqNote`) ezt jelzi. A jigek feladat
+  tartalmát Alex később pontosítja.
 
 ## Korábbi változatok
 - **2. változat (2026. szeptember 30.)**: a Valk 6.6 heti lista szó szerinti fordítása
