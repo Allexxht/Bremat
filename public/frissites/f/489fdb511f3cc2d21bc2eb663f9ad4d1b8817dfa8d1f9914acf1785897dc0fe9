@@ -1649,7 +1649,7 @@ addEventListener('hashchange', () => { closeModal('pv'); route(); if (pendingPv)
 async function init(quiet) {
   const d = await api('/api/init');
   TOKEN = d.token; ROOTS = d.roots; APPDIR = d.dir || '';
-  if (d.kozpont) $$('.bh-logo, .bh-kp').forEach((a) => { a.href = d.kozpont; });
+  if (d.kozpont) $$('.bh-logo').forEach((a) => { a.href = d.kozpont; });
   if (!quiet) await loadData();
 }
 icons();

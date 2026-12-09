@@ -417,7 +417,7 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   kulcsait törli (belépés, név, Valk fájlok marad).
 - **Egységes fejléc** (2026. dec. 8., 2. változat – Alex: „tényleg mindenhol ugyanaz a fejléc”, a régi logó „gyatra”):
   minden oldalon (Központ minden nézete, Valk lap, Munkanapló, ARC-EYE, helyi Valk fájlok) PONTOSAN ugyanaz a felső sáv:
-  BREMAT logó (csak felirat, Archivo Black – 2026. dec. 9., Alex választása; a „B” ikon nem kellett) + kereső + Központ gomb (jobb felül).
+  BREMAT logó (csak felirat, Archivo Black – 2026. dec. 9., Alex választása; a „B” ikon nem kellett) + kereső. A felirat visz a Központ kezdőlapjára; külön Központ gomb nincs (dec. 9., Alex: „semmi értelme”).
   Az oldalban csak `<header class="bh" id="bh"></header><script src="/fejlec.js"></script>` van, a tartalmat a
   `public/fejlec.js` írja be; kinézet `public/fejlec.css` (a lap `<style>`-ja után). Az oldal neve, alcíme és saját
   gombjai alatta, a `.pb` sávban (`.pb-brand`, `.bh-ico`, `.pb-t`, `.pb-act`, `.pb-row`). A Központ nézeteiben nincs `.pb`
