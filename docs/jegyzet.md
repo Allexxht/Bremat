@@ -762,8 +762,8 @@ A robot (Panasonic TM-2000 WGH4, G4 vezérlő, nincs hálózat) **backupjából*
 - Formátumok (`public/robot.js`, Alex backupjaiból visszafejtve, a pendanttal igazolva):
   MGR_TIME = BE uint16 év/hó/hét napja/nap/óra/perc/mp; ACCUM = uint32 LE 0,1 mp @22 Power ON, @26 Running, @30 Arc ON;
   hibanapló = 143 bájtos rekordok (5: lista, 21–23: kód, 30–36: idő, 54: program, 86: lépés), listánként 100 körkörös
-  (az E-lista ~2 hét → sűrű backup kell); változók = BE uint32 hossz + rekord, GI érték LE (a bájtsorrend **még nem igazolt**,
-  Alex GI0050 tesztje után ellenőrizni). A hibakódok jelentését NEM írjuk ki (nincs forrás) – csak a kódot.
+  (az E-lista ~2 hét → sűrű backup kell); változók = BE uint32 hossz + rekord, a GI érték **2 bájt, előjeles LE – IGAZOLVA dec. 9.**
+  (pendant 3 = 03 00 03 00; a régi, 4 bájtos olvasás értékeit a `gi16` javítja). A hibakódok jelentését NEM írjuk ki (nincs forrás) – csak a kódot.
 - Tárolás: `rbb` = az összes backup egy blobban (`{ ÉÉÉÉHHNN_ÓÓPPMM: számlálók + nem 0 GI-k }` – a D1 ingyenes
   kerete 50 lekérdezés / kérés, ezért nem kulcsonként), `rbe/<YYYY-MM>` (hibák, kulcs szerint egyszer), `rbs` (beállítás).
 - Számolás: két egymás utáni backup különbsége = egy nap (előző 14:45 → aznap 14:45). Nap: zöld = ≥5 p futás vagy ≥1 p ív,

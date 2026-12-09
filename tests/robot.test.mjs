@@ -36,7 +36,7 @@ function alarmFile(recs, empty = 2) {
   });
   return b;
 }
-function varsFile(list) {   // [{ type: 0x1b, idx, name, v, be? }]
+function varsFile(list) {   // [{ type: 0x1b, idx, name, v }]
   const parts = [];
   let chk = 0x31;
   for (const x of list) {
@@ -44,7 +44,8 @@ function varsFile(list) {   // [{ type: 0x1b, idx, name, v, be? }]
     r[3] = 35; r[4] = 0; r[5] = x.type; r[6] = x.idx >> 16; r[7] = (x.idx >> 8) & 255; r[8] = x.idx & 255;
     r[10] = 0x14; r[12] = 4; r[13] = chk++;
     for (let i = 0; i < x.name.length; i++) r[14 + i] = x.name.charCodeAt(i);
-    if (x.be) { r[34] = (x.v >>> 24) & 255; r[35] = (x.v >> 16) & 255; r[36] = (x.v >> 8) & 255; r[37] = x.v & 255; } else le32(r, 34, x.v);
+    // GI: 2 bájt LE, utána még 2 bájt (a valódi backupban ugyanaz az érték: 03 00 03 00 – Alex, dec. 9., pendant 3)
+    r[34] = x.v & 255; r[35] = (x.v >> 8) & 255; r[36] = x.v & 255; r[37] = (x.v >> 8) & 255;
     r[38] = chk++;
     parts.push(r);
   }
@@ -84,11 +85,12 @@ test('FUNC_VARIABLE: csak a GI-k, átnevezett nevek, 0 kimarad, BE érték felis
   const v = parseVars(varsFile([
     { type: 0x1a, idx: 0, name: 'GB0001', v: 9 },
     { type: 0x1b, idx: 49, name: 'GI0050', v: 7 },
-    { type: 0x1b, idx: 50, name: 'GI0051', v: 3, be: true },
+    { type: 0x1b, idx: 50, name: 'GI0051', v: 3 },
+    { type: 0x1b, idx: 52, name: 'GI0053', v: -2 },
     { type: 0x1b, idx: 51, name: 'GI0052', v: 0 },
     { type: 0x1b, idx: 97, name: 'Counter MTC', v: 0 },
   ]));
-  assert.deepEqual(v.gi, { 50: 7, 51: 3 });
+  assert.deepEqual(v.gi, { 50: 7, 51: 3, 53: -2 });
   assert.deepEqual(v.names, { 98: 'Counter MTC' });
 });
 
@@ -231,4 +233,9 @@ test('túlóra: a mentés utáni futás a saját napjára kerül (nyomok szerint
   const d2 = rbSplit(per, rbEvidence({ errs: [{ k: 'weld', t: '2026-12-08T16:00:00' }] }));
   assert.deepEqual(d2.map((p) => [p.to.slice(0, 10), p.run]), [['2026-12-08', 20000], ['2026-12-09', 0]]);
   assert.equal(d2[1].st, 'on');   // a 12-09-i reggeli műszakban be volt kapcsolva
+});
+
+test('GI: a régi (4 bájtos) olvasás értékei is javulnak (196611 = 3)', () => {
+  const per = rbPeriods([{ at: '2026-12-08T14:45:00', pon: 0, run: 0, arc: 0, gi: { 1: 65537 } }, { at: '2026-12-09T13:20:00', pon: 10, run: 5, arc: 2, gi: { 1: 196611 } }]);
+  assert.deepEqual(per[0].gi, { 1: 2 });
 });
