@@ -913,8 +913,9 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .gy-new { display: flex; flex-direction: column; gap: 12px; }
 .gy-new select, .gy-ctl input, .gy-head input, .gy-meo textarea { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass-strong); font: inherit; color: var(--text); width: 100%; }
 .gy-meo textarea { padding: 10px 12px; }
-.gy-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.gy-part { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--hover); font-weight: 700; }
+.gy-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.gy-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--hover); font-weight: 700; }
+.gy-part span { min-width: 0; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .gy-part input { width: 4.2em; min-height: 40px; text-align: center; font: 700 18px var(--display); border-radius: 10px; border: 1px solid var(--line); background: var(--glass-strong); color: var(--text); }
 .gy-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .gy-row > input { flex: 1 1 200px; }
@@ -2855,7 +2856,7 @@ async function renderGyList() {
           ${autos.length ? `<optgroup label="Automatizált">${autos.map((x) => `<option value="${esc(x.id)}"${x.id === pick ? ' selected' : ''}>${esc(x.sku)} ${esc(x.name || '')}</option>`).join('')}</optgroup>` : ''}
           ${others.length ? `<optgroup label="Többi (még nem automatizált)">${others.map((x) => `<option value="${esc(x.id)}"${x.id === pick ? ' selected' : ''}>${esc(x.sku)} ${esc(x.name || '')}</option>`).join('')}</optgroup>` : ''}</select></label>
         ${!autos.length ? '<p class="muted" style="margin:0">Még nincs automatizált termék (Robot programok → termék → Automatizált).</p>' : ''}
-        ${p ? `<div class="gy-parts">${(partsOf(p).length ? partsOf(p) : [{ key: '', name: 'Darab' }]).map((x, i) => `<label class="gy-part"><span>${esc(x.name)}</span><input type="number" inputmode="numeric" min="0" max="10000" data-key="${esc(x.key)}" data-label="${esc(x.name)}" value="${i < 2 ? 5 : 0}" aria-label="${esc(x.name)} darab"></label>`).join('')}</div>` : ''}
+        ${p ? `<div class="gy-parts">${(partsOf(p).length ? partsOf(p) : [{ key: '', name: 'Darab' }]).map((x, i) => `<label class="gy-part" title="${esc(x.name)}"><span>${esc(String(x.name).replace(/_/g, '_\u200b'))}</span><input type="number" inputmode="numeric" min="0" max="10000" data-key="${esc(x.key)}" data-label="${esc(x.name)}" value="${i < 2 ? 5 : 0}" aria-label="${esc(x.name)} darab"></label>`).join('')}</div>` : ''}
         <label class="field"><span>Infó (nem kötelező)</span><input type="text" id="gyInfo" maxlength="300" placeholder="pl. a lakatos szólt, 2. tétel"></label>
         <div class="gy-row"><button class="btn primary" type="submit"><i data-lucide="check"></i>Felvesz</button><button class="btn" type="button" data-a="close">Mégse</button></div></form>`;
     icons();
