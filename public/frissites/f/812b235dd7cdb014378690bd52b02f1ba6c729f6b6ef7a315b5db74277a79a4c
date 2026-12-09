@@ -1,0 +1,125 @@
+/* =====================================================================
+   EGYSÉGES FEJLÉC (2026. december 8., Alex kérése; 2. változat ugyanaznap):
+   „tényleg mindenhol ugyanaz a fejléc” – minden oldalon (Központ, Valk heti lap, Munkanapló,
+   ARC-EYE, helyi Valk fájlok) PONTOSAN ugyanaz a felső sáv:
+
+   <header class="bh">                                   ← minden oldalon betűre ugyanaz (a teszt figyeli)
+     <div class="bh-in">
+       <a class="bh-logo" href="/"><b>BREMAT</b></a>      (logó: csak felirat)
+       <div class="bh-search" id="bhSearch">…kereső (#bhQ, #bhRes)…</div>
+       <a class="bh-kp" href="/">Központ</a>
+     </div>
+   </header>
+
+   Alatta az oldal saját sávja (név + alcím + az oldal gombjai):
+   <div class="pb" style="--bh-c: <oldal színe>"><div class="pb-in">
+     <div class="pb-brand"><span class="bh-ico">ikon</span><span class="pb-t"><b>Oldal</b><small>alcím</small></span></div>
+     <div class="pb-act">…</div>
+   </div></div>
+
+   Hely: felül, középen, legfeljebb 1180 px széles (mint a kezdőlap), 12 px-re a tetejétől.
+   Asztalon görgetéskor fent marad, telefonon elgördül. A Központ gomb mindig jobb felül.
+   A keresőt a /fejlec.js köti be (a Központ és a helyi oldal a sajátját köti rá).
+   Sötét téma: html[data-theme="dark"] – itt van a felülírás is.
+   ===================================================================== */
+.bh, .pb {
+  --bh-c: #7b3fe4;
+  --bh-bg: rgba(255, 255, 255, .62); --bh-line: rgba(255, 255, 255, .9); --bh-btn: rgba(255, 255, 255, .62); --bh-btn-line: rgba(40, 30, 90, .1);
+  --bh-text: #16142a; --bh-muted: #5d5a78; --bh-hover: rgba(255, 255, 255, .92); --bh-field: rgba(255, 255, 255, .62); --bh-pop: rgba(255, 255, 255, .94);
+  --bh-shadow: 0 22px 60px rgba(60, 40, 140, .14), 0 2px 8px rgba(60, 40, 140, .05);
+}
+html[data-theme="dark"] :is(.bh, .pb) {
+  --bh-bg: rgba(30, 28, 48, .72); --bh-line: rgba(255, 255, 255, .1); --bh-btn: rgba(255, 255, 255, .06); --bh-btn-line: rgba(255, 255, 255, .12);
+  --bh-text: #ecebf5; --bh-muted: #a9a6c4; --bh-hover: rgba(255, 255, 255, .12); --bh-field: rgba(255, 255, 255, .06); --bh-pop: rgba(30, 28, 60, .97);
+  --bh-shadow: 0 22px 60px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .2);
+}
+.bh {
+  position: sticky; top: 0; z-index: 40; display: block;
+  margin: 0; border: 0; background: transparent; box-shadow: none;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.bh-in {
+  pointer-events: auto; box-sizing: border-box;
+  width: min(1180px, 100%); max-width: none; min-height: 68px; margin: 0 auto; padding: 10px 12px 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 22px; border: 1px solid var(--bh-line); background: var(--bh-bg); color: var(--bh-text); box-shadow: var(--bh-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  font-family: 'Manrope', system-ui, sans-serif;
+  animation: bhPop .8s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes bhPop { from { opacity: 0; transform: scale(.97); filter: blur(6px); } }
+
+/* Logó: csak a BREMAT felirat (Archivo Black), mint a nyitó animációban és a belépésnél (2026. dec. 9.) */
+.bh-logo { flex: none; display: flex; align-items: center; padding: 0 6px 0 8px; color: var(--bh-text); text-decoration: none; }
+.bh-logo b { font: 400 27px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .02em; color: var(--bh-text); transition: color .25s; }
+.bh-logo:hover b { color: var(--bh-c); }
+
+/* Kereső: kitölti a közepet */
+.bh-search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 720px; margin-left: auto; }
+.bh-search label { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 10px 0 14px; border-radius: 14px; background: var(--bh-field); border: 1px solid var(--bh-btn-line); cursor: text; transition: border-color .3s, box-shadow .3s; }
+.bh-search label:focus-within { border-color: var(--bh-c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bh-c) 16%, transparent); }
+.bh-search label > .ms { font-size: 22px; width: 1em; color: var(--bh-muted); vertical-align: 0; }
+.bh .bh-search input[type=search] { flex: 1; width: auto; height: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; outline: none; color: var(--bh-text);   /* a lapok saját mező-stílusa (pl. sötétben) ne üssön át */ font: 500 15.5px 'Manrope', system-ui, sans-serif; }
+.bh .bh-search input[type=search]:focus { border: 0; box-shadow: none; background: transparent; }
+.bh-search input::placeholder { color: var(--bh-muted); }
+.bh-search input::-webkit-search-cancel-button { display: none; }
+.bh-search kbd { flex: none; font: 600 12px 'Manrope', system-ui, sans-serif; border: 1px solid var(--bh-btn-line); border-radius: 6px; padding: 2px 6px; color: var(--bh-muted); background: transparent; }
+.bh-res { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 50; box-sizing: border-box; max-height: min(70vh, 620px); overflow-y: auto;
+  border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--bh-pop); color: var(--bh-text);
+  border: 1px solid var(--bh-line); box-shadow: 0 24px 60px rgba(40, 30, 90, .22); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.bh-res[hidden] { display: none; }
+.bh-res .bh-hit { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; min-height: 48px; }
+.bh-res .bh-hit:hover, .bh-res .bh-hit[aria-selected="true"] { background: color-mix(in srgb, var(--bh-text) 7%, transparent); }
+.bh-res .bh-hit .ri { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; color: var(--c, #7b3fe4); background: color-mix(in srgb, var(--c, #7b3fe4) 14%, transparent); }
+.bh-res .bh-hit .ri .ms { font-size: 21px; width: 1em; color: inherit; }
+.bh-res .bh-hit b { font: 700 15px 'Manrope', system-ui, sans-serif; display: block; overflow-wrap: anywhere; }
+.bh-res .bh-hit small { color: var(--bh-muted); font-size: 13px; }
+.bh-res .bh-hit mark { background: color-mix(in srgb, var(--bh-c) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.bh-res .bh-none { margin: 0; padding: 10px 12px; font-size: 14px; color: var(--bh-muted); }
+
+/* Jobb szél: Központ gomb */
+.bh .bh-kp { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; min-width: 46px; margin: 0; padding: 0 14px; border-radius: 14px; border: 1px solid var(--bh-btn-line); background: var(--bh-btn);
+  color: var(--bh-text); font: 700 14px/1 'Manrope', system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background .25s, transform .2s, border-color .25s; }
+.bh .bh-kp:hover { background: var(--bh-hover); border-color: color-mix(in srgb, var(--bh-c) 40%, transparent); }
+.bh .bh-kp:active { transform: scale(.96); }
+.bh .bh-kp .ms { font-size: 21px; width: 1em; color: inherit; vertical-align: 0; }
+.bh .bh-kp:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+
+/* ---------- Az oldal saját sávja a fejléc alatt: ikon + név + alcím | az oldal gombjai ---------- */
+.pb { position: relative; z-index: 2; display: block; box-sizing: border-box; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); color: var(--bh-text); font-family: 'Manrope', system-ui, sans-serif; }
+.pb-in { box-sizing: border-box; width: min(1180px, 100%); margin: 0 auto; padding: 0 6px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.pb-brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; color: inherit; text-decoration: none; }
+.bh-ico { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--bh-c) 78%, #fff), var(--bh-c));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--bh-c) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.bh-ico .ms { font-size: 25px; width: 1em; color: #fff; vertical-align: 0; }
+.pb-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.pb-t b { font: 700 22px/1.1 'Sora', 'Manrope', system-ui, sans-serif; letter-spacing: -.005em; color: var(--bh-text); }
+.pb-t small { margin-top: 3px; font-size: 13.5px; font-weight: 500; color: var(--bh-muted); display: flex; align-items: center; gap: 4px; }
+.pb-t small:empty { display: none; }
+.pb-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.pb-act:empty, .pb-act[hidden], .pb[hidden] { display: none; }
+.pb-in > .pb-row { flex-basis: 100%; min-width: 0; }
+.pb-in > .pb-row:empty { display: none; }
+
+/* Telefon: logó csak a jel, kereső középen, Központ csak ikon; az oldal gombjai a név alatt */
+@media (max-width: 760px) {
+  .bh { position: relative; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .bh-in { padding: 8px; gap: 8px; border-radius: 20px; min-height: 62px; }
+  .bh-search kbd { display: none; }
+  .bh-logo { padding: 0 2px 0 6px; }
+  .bh-logo b { font-size: 19px; }
+  .bh-search label { padding-left: 11px; gap: 8px; }
+  .bh .bh-kp { padding: 0; width: 46px; }
+  .bh .bh-kp .lbl { display: none; }
+  .pb { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .pb-in { padding: 0 2px; }
+  .pb-act { flex-basis: 100%; }
+  .bh-ico { width: 40px; height: 40px; } .bh-ico .ms { font-size: 22px; }
+  .pb-t b { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .bh-in { animation: none; } .bh-logo b, .bh .bh-kp { transition: none; } }
+@media print { .bh { display: none !important; } }
