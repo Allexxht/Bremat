@@ -230,7 +230,12 @@ function splitInt(n, shares) {
   raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
   return out;
 }
-export const SPLIT_MAX_DAYS = 7;   // hosszabb kimaradást (pl. júl. → dec.) nem osztunk szét a ritka nyomokra – egyben marad (↤)
+export const SPLIT_MAX_DAYS = 7;
+/**
+ * Hosszú kimaradás (Alex, dec. 9.: a júl. 10-i backup után a júl.–dec. futás a mai napra került): 7 napnál hosszabb
+ * időszakot nem teszünk egy napra, és nem osztunk szét a ritka nyomokra – külön sorban látszik („napokra nem bontható”).
+ */
+export const rbLong = (periods) => (periods || []).filter((p) => p.days > SPLIT_MAX_DAYS);
 export function rbSplit(periods, ev = []) {
   const byDay = new Map();
   const put = (d, p, f, fp, gi, est, days) => {
@@ -246,7 +251,8 @@ export function rbSplit(periods, ev = []) {
   for (const p of periods) {
     const d0 = dayOf(p.from), d1 = dayOf(p.to), a = localMs(p.from), b = localMs(p.to);
     const days = [];
-    if (d0 !== d1 && ev.length && p.days <= SPLIT_MAX_DAYS) {
+    if (p.days > SPLIT_MAX_DAYS) continue;   // hosszú kimaradás: nem egy nap munkája → rbLong, külön sor
+    if (d0 !== d1 && ev.length) {
       for (let d = d0; d <= d1; d = addDay(d, 1)) {
         const s = Math.max(a, localMs(`${d}T00:00:00`)), e = Math.min(b, localMs(`${addDay(d, 1)}T00:00:00`));
         const wd = new Date(d + 'T00:00:00Z').getUTCDay();
@@ -439,6 +445,22 @@ export function giAuto(products, gi = {}) {
 export function giSame(a, b) {
   const f = (g) => JSON.stringify(Object.keys(g || {}).sort().map((n) => { const x = g[n] || {}; return [n, x.pid || null, x.label || '', x.min ?? null, !!x.fin, !!x.auto]; }));
   return f(a) === f(b);
+}
+/**
+ * Kézi darabjavítás (Alex, dec. 9.: a tesztfutások ne számítsanak): adj = [{ d: 'ÉÉÉÉ-HH-NN', n: '1', v: -3 }].
+ * A napi időszakokhoz adjuk (ha aznap nincs, új üres nap). Vissza: új lista.
+ */
+export function rbApplyAdj(daily, adj) {
+  if (!Array.isArray(adj) || !adj.length) return daily;
+  const byDay = new Map((daily || []).map((p) => [dayOf(p.to), { ...p, gi: { ...p.gi } }]));
+  for (const a of adj) {
+    if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(a.d) || !a.v) continue;
+    const p = byDay.get(a.d) || { from: `${a.d}T00:00:00`, to: `${a.d}T23:59:59`, days: 1, pon: 0, run: 0, arc: 0, gi: {}, st: 'off' };
+    p.gi[a.n] = (p.gi[a.n] || 0) + a.v;
+    p.adj = (p.adj || 0) + a.v;
+    byDay.set(a.d, p);
+  }
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, p]) => p);
 }
 /** A termék darabot záró GI-i (a Gyártás kísérőhöz). */
 export function finGis(pid, gi = {}) {
