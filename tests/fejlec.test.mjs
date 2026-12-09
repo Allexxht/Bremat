@@ -17,10 +17,11 @@ for (const p of PAGES) {
   });
 }
 
-test('fejlec.js: logó, kereső, Központ gomb – ebben a sorrendben', () => {
+test('fejlec.js: BREMAT felirat (haza visz), utána a kereső; Központ gomb nincs (2026-12-09, Alex)', () => {
   const s = read('public/fejlec.js');
   const i = (x) => s.indexOf(x);
-  assert.ok(i('class="bh-logo"') > 0 && i('class="bh-logo"') < i('id="bhQ"') && i('id="bhQ"') < i('class="bh-kp"'));
+  assert.ok(i('class="bh-logo"') > 0 && i('class="bh-logo"') < i('id="bhQ"'));
+  assert.doesNotMatch(s, /class="bh-kp"/);
 });
 
 test('a helyi Központ is megkapja a fejlécet (önfrissítés)', () => {

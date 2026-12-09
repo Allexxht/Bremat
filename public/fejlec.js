@@ -3,7 +3,7 @@
    Minden oldal így tölti be, közvetlenül a <body> elején:
      <header class="bh" id="bh"></header>
      <script src="/fejlec.js"></script>
-   A fejléc tartalmát EZ a fájl írja be, így betűre ugyanaz mindenhol: BREMAT logó, kereső, Központ gomb.
+   A fejléc tartalmát EZ a fájl írja be, így betűre ugyanaz mindenhol: BREMAT felirat (a Központ kezdőlapjára visz) és kereső.
    Kinézet: /fejlec.css. Az oldal saját neve és gombjai a fejléc alatti .pb sávban vannak (az oldalban).
 
    Kereső: alapból a Központ oldalai között keres; Enterre, ha nincs találat, a Központ kezdőlapján
@@ -29,7 +29,6 @@
       <label><span class="ms" data-i="search" aria-hidden="true">search</span><input id="bhQ" type="search" placeholder="Keresés…" autocomplete="off" aria-label="Keresés" aria-controls="bhRes" aria-expanded="false"><kbd>Ctrl K</kbd></label>
       <div class="bh-res" id="bhRes" role="listbox" hidden></div>
     </div>
-    <a class="bh-kp" href="${HOME}" title="BREMAT Központ"><span class="ms" data-i="layout-grid" aria-hidden="true">grid_view</span><span class="lbl">Központ</span></a>
   </div>`;
 
   // A Központ oldalai (a kereső alaplistája). k: szín és ikon kulcsa.
