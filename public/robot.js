@@ -473,18 +473,32 @@ export function finGis(pid, gi = {}) {
 
 /**
  * Kopóalkatrészek: ívidő a legutóbbi csere óta. checks: a Valk lapok (check_date, parts: [{ key, n }]),
- * backups: a mentések (at, arc). A csere napja előtti utolsó backup ív-számlálójához mérünk.
+ * periods: két mentés közti szakaszok (rbPeriods), ev: nyomok (rbEvidence) a túlóra-bontáshoz.
+ * A csere napján vagy utána induló szakasz teljesen számít; a cserén átnyúló rövid szakaszból csak a
+ * csere napjától (rbSplit szerint); a hosszú (> SPLIT_MAX_DAYS) átnyúló szakasz nem bontható → unk, külön jelezzük
+ * (Alex, dec. 9.: júl. 10. → dec. 9. mentés, dec. 7-i csere, azóta nem hegesztett, mégis 59 p jött).
  */
-export function wearSince(checks, backups, keys) {
-  const bs = (backups || []).filter((b) => b && b.at).slice().sort((a, b) => a.at.localeCompare(b.at));
-  if (!bs.length) return [];
-  const last = bs[bs.length - 1];
+export function wearSince(checks, periods, keys, ev = []) {
+  const ps = (periods || []).filter((p) => p && p.from && p.to).slice().sort((a, b) => a.from.localeCompare(b.from));
+  if (!ps.length) return [];
   return keys.map((key) => {
     const c = (checks || []).filter((x) => (x.parts || []).some((p) => p.key === key)).sort((a, b) => String(b.check_date).localeCompare(String(a.check_date)))[0];
     if (!c) return { key, date: null, arc: null };
-    const before = bs.filter((b) => dayOf(b.at) <= c.check_date).pop();
-    if (!before) return { key, date: c.check_date, arc: null };
-    return { key, date: c.check_date, arc: Math.max(0, delta(last.arc, before.arc)) };
+    const cd = String(c.check_date).slice(0, 10);
+    let arc = 0, unk = null, any = false;
+    for (const p of ps) {
+      const d0 = dayOf(p.from), d1 = dayOf(p.to);
+      if (d1 < cd || (d1 === cd && d0 < cd)) continue;   // a csere napi mentéstől mérünk
+      any = true;
+      if (d0 >= cd) { arc += p.arc; continue; }
+      if (p.days > SPLIT_MAX_DAYS) { unk = { from: p.from, to: p.to, arc: p.arc }; continue; }
+      for (const x of rbSplit([p], ev)) if (dayOf(x.to) >= cd) arc += x.arc;
+    }
+    if (!any) return { key, date: cd, arc: null, wait: true };
+    const out = { key, date: cd, arc: Math.round(arc * 10) / 10 };
+    if (unk) out.unk = unk;
+    if (cd < dayOf(ps[0].from)) out.first = true;   // a csere az első mentés előtt volt: csak onnan mérünk
+    return out;
   });
 }
 

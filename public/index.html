@@ -890,6 +890,9 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-code { display: inline-block; font: 700 13px ui-monospace, Consolas, monospace; padding: 1px 7px; border-radius: 7px; background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); color: var(--c, var(--text)); }
 .rb-step { display: inline-flex; flex-direction: column; margin: 2px 10px 2px 0; padding: 4px 10px; border-radius: 10px; background: var(--hover); font-size: 13px; }
 .rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
+.rb-pc-tog { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--muted); font: 600 12.5px inherit; cursor: pointer; } .rb-pc-tog svg { width: 15px; height: 15px; transition: transform .15s; } .rb-pc-tog[aria-expanded="true"] :is(svg, i) { display: inline-block; transform: rotate(90deg); }
+.rb-pc-sub > td { padding-top: 0; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
+.rb-st { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
 .rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
 .rb-wear > div { padding: 8px 10px; border-radius: 14px; background: var(--hover); display: flex; flex-direction: column; }
@@ -3051,12 +3054,13 @@ async function rbLoad(force = false) {
 }
 const rbDur = (sec) => gyMin((sec || 0) * 1000);
 // Napi bontás (túlóra a saját napjára): nyomok = Gyártás kísérő hegesztés, Robot programok tesztjei, hibák
-function rbDaily(rb, products, gyItems) {
+function rbEv(rb, products, gyItems) {
   const now = Date.now(), segs = [];
   for (const g of gyItems || []) for (const x of gyStats(g, gyOffice(g.id), now).segs) if (x.k === 'heg') segs.push(x);
   for (const p of products || []) for (const r of p.runs || []) if (r.to) segs.push({ from: Date.parse(r.from), to: Date.parse(r.to) });
-  return rbSplit(rb.periods, rbEvidence({ errs: rb.errs || [], segs }));
+  return rbEvidence({ errs: rb.errs || [], segs });
 }
+const rbDaily = (rb, products, gyItems) => rbSplit(rb.periods, rbEv(rb, products, gyItems));
 const rbPct = (v) => `${Math.round((v || 0) * 100)}%`;
 const rbWhen = (lt) => (lt ? `${huShort.format(toDate(lt.slice(0, 10)))} ${lt.slice(11, 16)}` : '–');
 const RB_WEAR = ['aramatado', 'gazfuvoka', 'spiral', 'huzalvezeto', 'adagologorgo', 'hegesztohuzal'];
@@ -3079,11 +3083,12 @@ async function renderRobot() {
   // GI számok a DTPS mappanevekből (Alex, dec. 9.: „… GI-2”) – a szerver is elmenti a Robot programok betöltésekor
   if (products.length) rb.settings = { ...rb.settings, gi: giAuto(products, rb.settings.gi || {}) };
   const mkDaily = () => rbApplyAdj(rbDaily(rb, products, gyCache?.items), rb.settings.adj);
-  let daily = mkDaily(), pcEdit = null;   // pcEdit: a Darab tábla szerkesztett sora (termék kulcs)
+  let daily = mkDaily(), pcEdit = null; const pcOpen = new Set();   // pcEdit: a Darab tábla szerkesztett sora (termék kulcs)
   let per = 'het', off = 0, setOpen = false, setRows = null;
   const last = (rb.backups || []).at(-1), first = (rb.backups || [])[0];
   $('#rbSub').innerHTML = last ? `A robot napi backupjából. Utolsó mentés: <b>${esc(rbWhen(last.at))}</b> · ${rb.backups.length} mentés ${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta.`
     : 'Még nincs feltöltött backup. Lent: hogyan működik.';
+  const prodOf = (pid) => (pid ? products.find((x) => x.id === pid) : null);
   const prodName = (pid) => { const p = products.find((x) => x.id === pid); return p ? `${p.sku}${p.name ? ' ' + p.name : ''}` : 'ismeretlen termék'; };
 
   const daysHtml = (r) => {
@@ -3119,7 +3124,7 @@ async function renderRobot() {
   };
   // egy GI sor a Darab tábla szerkesztőjében (változat / program): szám, név, zárja, darabjavítás, törlés
   const pcStepHtml = (x) => `<div class="gy-row rb-pc-step"${x.n ? ` data-n="${esc(x.n)}"` : ''} style="gap:6px;margin:0 0 6px;flex-wrap:nowrap">GI <input type="number" min="1" max="9999" data-f="n" value="${esc(x.n || '')}" style="width:4.6em" aria-label="GI szám">
-      <input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. Jobb, Bal, Tárcsa" style="width:8.5em" aria-label="Változat / program">
+      <input type="text" data-f="label" list="rbPcParts" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. Jobb, Bal, Tárcsa" style="width:8.5em" aria-label="Változat / program">
       <label class="muted" title="Ez zárja a darabot (ez számít kész darabnak)"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''}> zárja</label>
       <input type="number" step="1" data-f="adj" value="0" style="width:4.2em" aria-label="Darab javítás" title="Darab javítás (pl. −3 a tesztfutásokra)">
       <button class="icon-btn" type="button" data-a="pc-step-del" aria-label="GI sor törlése" title="Törlés"><i data-lucide="x"></i></button></div>`;
@@ -3133,14 +3138,22 @@ async function renderRobot() {
     const row = (g) => {
       if (pcEdit === key(g)) {
         return `<tr class="rb-pc-edit" data-k="${esc(key(g))}"><td><select data-f="pid" aria-label="Termék">${opts(g.pid)}</select></td>
-          <td><div class="muted" style="font-size:12px;margin-bottom:4px">GI · változat / program · zárja · javítás (db)</div>${g.steps.map((x) => pcStepHtml({ ...x, label: rb.settings.gi?.[x.n]?.label || '' })).join('')}
+          <td><datalist id="rbPcParts">${(prodOf(g.pid) ? visibleParts(prodOf(g.pid)) : []).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist><div class="muted" style="font-size:12px;margin-bottom:4px">GI · változat / program · zárja · javítás (db)</div>${g.steps.map((x) => pcStepHtml({ ...x, label: rb.settings.gi?.[x.n]?.label || '' })).join('')}
             <button class="btn" type="button" data-a="pc-step-add"><i data-lucide="plus"></i>Változat / program (GI)</button></td>
           <td class="r"><b style="font-size:18px">${g.done}</b><small class="muted" style="display:block">javítás: ${esc(huShort.format(toDate(adjDay)))} napra</small>
             <div class="gy-row gy-end" style="margin-top:6px"><button class="btn" type="button" data-a="pc-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="pc-save"><i data-lucide="check"></i>Mentés</button></div></td></tr>`;
       }
-      return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}</td>
-        <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
-        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>`;
+      const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g));
+      const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${parts.length} program</button>` : '';
+      const norm = (t) => String(t || '').trim().toLowerCase();
+      const sub = open ? `<tr class="rb-pc-sub"><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
+        const v = latestOf(x), st = stateOf(x), mine = g.steps.filter((y) => norm(y.label) === norm(x.name));
+        return `<tr><td><b>${esc(x.name)}</b><small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
+          <td class="r">${mine.length ? mine.map((y) => `<span class="rb-step${y.fin ? ' fin' : ''}"><b>${y.count}</b><small>GI${String(y.n).padStart(4, '0')}${y.fin ? ' · zárja' : ''}</small></span>`).join('') : '<small class="muted">nincs saját GI</small>'}</td></tr>`;
+      }).join('')}</tbody></table><p class="muted gy-foot" style="text-align:left;margin:6px 0 0">Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.</p></td></tr>` : '';
+      return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}${tog}</td>
+        <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(/^GI\d{4}$/.test(x.label) ? (x.fin ? 'kész darab' : 'lépés') : x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
+        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
     };
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map(row).join('')}</tbody></table></div>
@@ -3156,9 +3169,12 @@ async function renderRobot() {
       <p class="muted gy-foot" style="text-align:left;margin-top:8px">Napokra bontva csak két mentés között látszik (az első napi szám a második mentés után jön). A régebbi napokat a robot nem tárolja – csak ezt az összeget és az utolsó ~2 hét hibáit.</p></div>`;
   };
   const wearHtml = () => {
-    const w = wearSince(Array.isArray(ch) ? ch : [], rb.backups, RB_WEAR);
     if (!rb.backups?.length) return '';
-    return `<div class="card glass"><h2>Kopóalkatrészek – ívidő a csere óta</h2><div class="rb-wear">${w.map((x) => `<div><span>${esc(PART_BY_KEY[x.key]?.label || x.key)}</span><b>${x.arc === null ? '–' : rbDur(x.arc)}</b><small>${x.date ? `csere ${esc(huShort.format(toDate(x.date)))}` : 'a Valk lapon még nincs csere'}${x.date && x.arc === null ? ' (előtte nincs mentés)' : ''}</small></div>`).join('')}</div>
+    const w = wearSince(Array.isArray(ch) ? ch : [], rb.periods, RB_WEAR, rbEv(rb, products, gyCache?.items));
+    const dd = (t) => esc(huShort.format(toDate(t.slice(0, 10))));
+    const note = (x) => !x.date ? 'a Valk lapon még nincs csere'
+      : `csere ${dd(x.date)}${x.wait ? ' · azóta még nincs mentés' : ''}${x.first ? ' · csak az első mentés óta' : ''}${x.unk ? ` · a ${dd(x.unk.from)}–${dd(x.unk.to)} közti ${rbDur(x.unk.arc)} nincs benne (nem tudni, a csere előtt vagy után volt)` : ''}`;
+    return `<div class="card glass"><h2>Kopóalkatrészek – ívidő a csere óta</h2><div class="rb-wear">${w.map((x) => `<div><span>${esc(PART_BY_KEY[x.key]?.label || x.key)}</span><b>${x.arc === null ? '–' : rbDur(x.arc)}</b><small>${note(x)}</small></div>`).join('')}</div>
       <p class="muted gy-foot" style="text-align:left;margin-top:8px">A cserét a Valk heti lap „Elhasznált alkatrész” mezőjéből vesszük. Csereintervallumot nem adunk meg (a kézikönyvben nincs).</p></div>`;
   };
   const setHtml = () => {
@@ -3211,6 +3227,7 @@ async function renderRobot() {
     const a = b.dataset.a;
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
     if (a === 'pc-edit') { pcEdit = b.dataset.k; draw(); return; }
+    if (a === 'pc-open') { const k = b.dataset.k; if (pcOpen.has(k)) pcOpen.delete(k); else pcOpen.add(k); draw(); return; }
     if (a === 'pc-cancel') { pcEdit = null; draw(); return; }
     if (a === 'pc-step-add') {
       const tr = b.closest('tr'), used = new Set(Object.keys(rb.settings.gi || {}).concat($$('.rb-pc-step [data-f="n"]', tr).map((x) => x.value)));

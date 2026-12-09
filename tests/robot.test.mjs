@@ -175,7 +175,13 @@ test('darab termékenként: a Tárcsa zárja a darabot, az R és az L csak lép�
 test('kopóalkatrész: ívidő a csere óta; megtérülés', () => {
   const bs = [day('2026-12-01', 0, 0, 1000), day('2026-12-02', 0, 0, 1500), day('2026-12-05', 0, 0, 4600)];
   const checks = [{ check_date: '2026-12-02', parts: [{ key: 'aramatado', n: 1 }] }];
-  assert.deepEqual(wearSince(checks, bs, ['aramatado', 'spiral']), [{ key: 'aramatado', date: '2026-12-02', arc: 3100 }, { key: 'spiral', date: null, arc: null }]);
+  assert.deepEqual(wearSince(checks, rbPeriods(bs), ['aramatado', 'spiral']), [{ key: 'aramatado', date: '2026-12-02', arc: 3100 }, { key: 'spiral', date: null, arc: null }]);
+  // Alex, dec. 9.: júl. 10. → dec. 9. mentés, dec. 7-i csere: a hosszú szakasz nem kerül a csere utánra
+  const long = rbPeriods([day('2026-07-10', 0, 0, 3300), day('2026-12-09', 0, 0, 6840)]);
+  const w = wearSince([{ check_date: '2026-12-07', parts: [{ key: 'aramatado', n: 1 }] }], long, ['aramatado'])[0];
+  assert.equal(w.arc, 0); assert.equal(w.unk.arc, 3540);
+  // csere után még nincs mentés
+  assert.equal(wearSince([{ check_date: '2026-12-10', parts: [{ key: 'aramatado', n: 1 }] }], long, ['aramatado'])[0].wait, true);
   const pb = payback({ price: 12000000, wage: 3000, savedMin: 6000, months: 2 });
   assert.equal(pb.perMonth, 150000); assert.equal(pb.months, 80);
   assert.equal(payback({ price: 0, wage: 1, savedMin: 1, months: 1 }), null);
