@@ -494,3 +494,24 @@ test('a régi kód által már szétválasztott pár (rejtett régi + új üres)
   assert.equal((await store.get(`dpt/${dup.id}`)).merged_into, oldId);
   assert.equal((await store.get('rbs')).gi[50].pid, oldId);
 });
+
+test('GI szám a mappanévből → Robot napló beállítás (rbs.gi, auto), átnevezéskor követi', async () => {
+  const { store, c, wait } = harness();
+  await c({ action: 'pt_sync', products: [
+    { folder: '3100.0120 - Kontener eleje hatulja GI-2', programs: progs('R001_3100_0120_ELEJE.rp4') },
+    { folder: '2523.0140 - Kis lokharito', programs: [] },
+  ] }, NAPLO);
+  const p = (await c({ action: 'pt_list' })).products.find((x) => x.sku === '3100.0120');
+  let rbs = await store.get('rbs');
+  assert.deepEqual(Object.keys(rbs.gi), ['2']);
+  assert.equal(rbs.gi['2'].pid, p.id); assert.equal(rbs.gi['2'].auto, true); assert.equal(rbs.gi['2'].fin, true);
+  // kézi sor megmarad, a címke az auto soron is
+  await c({ action: 'rb_set', gi: { 2: { ...rbs.gi['2'], label: 'Eleje' }, 60: { pid: p.id, label: 'Tárcsa', fin: false } } });
+  wait(5);
+  // a mappában a szám GI-3-ra változik → a 2-es auto sor eltűnik, a 3-as jön
+  await c({ action: 'pt_sync', products: [{ folder: '3100.0120 - Kontener eleje hatulja GI-3', programs: progs('R001_3100_0120_ELEJE.rp4') }] }, NAPLO);
+  rbs = await store.get('rbs');
+  assert.deepEqual(Object.keys(rbs.gi).sort(), ['3', '60']);
+  assert.equal(rbs.gi['3'].pid, p.id);
+  assert.equal(rbs.gi['60'].label, 'Tárcsa');
+});

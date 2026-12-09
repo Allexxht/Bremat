@@ -771,6 +771,13 @@ A robot (Panasonic TM-2000 WGH4, G4 vezérlő, nincs hálózat) **backupjából*
 - Darab: minden program végén DTPS `ADD GI00xx 1` (csak automata futás, a végén). Programonként más GI (Alex, dec. 9.:
   3100.0611 R, 0610 L és a közös Tárcsa külön). A beállításban GI → termék + program; amelyik **zárja a darabot** (`fin`,
   pl. a Tárcsa, mert az fut utoljára), az a kész darab; a többi csak lépés. GI0050 = 3100.0611 cső (dec. 9.).
+- GI a mappanévből (dec. 9.): a DTPS termékmappa neve végén „GI-2” → GI0002 ehhez a termékhez (`giFromFolder`/`giAuto`,
+  `rbs.gi[n].auto = true`, zárja a darabot). A szerver a `pt_sync`-nél és az admin `pt_list`-nél menti, ha változott;
+  a mappanév nyer a kézi sor ellen. Az ADD csak a termék utolsó programja végére kerüljön (különben duplán számol).
+- Túlóra (dec. 9., Alex döntése): ami a 14:45-ös mentés után fut, a következő mentésbe kerül. `rbSplit` a két mentés
+  közötti időszakot a naptári napokra osztja a nyomok szerint (Gyártás kísérő hegesztés, Robot programok tesztjei,
+  hibák ±5 p); futás/ív/darab a nyomok arányában, bekapcsolva-idő nyomok + műszak (6–15) arányában. Nyom nélkül marad
+  a mentés napján. Becsült napon ≈ jel. A `rbForGy` továbbra is a nyers időszakokból számol.
 - Összekötés: Gyártás kísérő (egy gyártás futása/íve a hegesztés-idő arányában – becslés; hibák a gyártás ideje alatt – pontos;
   darab a termék záró GI-jéből), Robot programok (hibák részenként / verziónként: javult-e), Valk lap (kopóalkatrész:
   ívidő a lapon jelzett csere óta; intervallumot nem adunk meg), megtérülés (kész darab × kézi perc/db × órabér; a robot ára

@@ -202,6 +202,76 @@ export function rbDays(periods, start, end, first = null, last = null) {
   return out;
 }
 
+/**
+ * Túlóra (Alex, dec. 9.): a backup 14:45-kor megy, ami utána fut (túlóra), a következő mentésbe kerül.
+ * Ezért a két mentés közötti időszakot szétosztjuk a naptári napokra a „nyomok” szerint: Gyártás kísérő
+ * hegesztés-szakaszai, Robot programok tesztjei, a hibanapló időpontjai. Nyom nélkül marad a mentés napján (mint eddig).
+ * Futás, ív, darab a nyomok arányában; bekapcsolva-idő a nyomok + a műszak (6–15, hétköznap) arányában.
+ * ev: [{ from, to }] ms. Vissza: napi időszakok (a rbPeriods formájában, napra összeadva), est: true = becsült szétosztás.
+ */
+export const EV_ERR_MS = 5 * 60000;   // egy hiba ±5 perc „robot ment” nyom
+export function rbEvidence({ errs = [], segs = [] } = {}) {
+  const ev = [];
+  for (const x of segs) if (x && x.to > x.from) ev.push({ from: x.from, to: x.to });
+  for (const e of errs) {
+    if (!e || e.k === 'warn' || e.k === 'other') continue;
+    const t = localMs(e.t); if (Number.isFinite(t)) ev.push({ from: t - EV_ERR_MS, to: t + EV_ERR_MS });
+  }
+  return ev.sort((a, b) => a.from - b.from);
+}
+const ovl = (ev, a, b) => ev.reduce((acc, x) => acc + Math.max(0, Math.min(x.to, b) - Math.max(x.from, a)), 0);
+/** Egész darabszám szétosztása arányosan, az összeg pontosan megmarad (legnagyobb maradék). */
+function splitInt(n, shares) {
+  const raw = shares.map((f) => n * f), out = raw.map(Math.floor);
+  let left = n - out.reduce((a, x) => a + x, 0);
+  raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+  return out;
+}
+export function rbSplit(periods, ev = []) {
+  const byDay = new Map();
+  const put = (d, p, f, fp, gi, est, days) => {
+    const cur = byDay.get(d) || { from: p.from, to: p.to, days: 0, pon: 0, run: 0, arc: 0, gi: {}, est: false };
+    if (p.from < cur.from) cur.from = p.from;
+    if (p.to > cur.to) cur.to = p.to;
+    cur.days = Math.max(cur.days, days);
+    cur.run += p.run * f; cur.arc += p.arc * f; cur.pon += p.pon * fp;
+    for (const [n, x] of Object.entries(gi)) if (x) cur.gi[n] = (cur.gi[n] || 0) + x;
+    cur.est = cur.est || est;
+    byDay.set(d, cur);
+  };
+  for (const p of periods) {
+    const d0 = dayOf(p.from), d1 = dayOf(p.to), a = localMs(p.from), b = localMs(p.to);
+    const days = [];
+    if (d0 !== d1 && ev.length) {
+      for (let d = d0; d <= d1; d = addDay(d, 1)) {
+        const s = Math.max(a, localMs(`${d}T00:00:00`)), e = Math.min(b, localMs(`${addDay(d, 1)}T00:00:00`));
+        const wd = new Date(d + 'T00:00:00Z').getUTCDay();
+        const shift = wd === 0 || wd === 6 ? 0 : Math.max(0, Math.min(e, localMs(`${d}T15:00:00`)) - Math.max(s, localMs(`${d}T06:00:00`)));
+        days.push({ d, w: ovl(ev, s, e), shift });
+      }
+    }
+    const W = days.reduce((acc, x) => acc + x.w, 0);
+    if (!W) { put(d1, p, 1, 1, p.gi, false, p.days); continue; }
+    const used = days.filter((x) => x.w);
+    const S = days.reduce((acc, x) => acc + x.shift + x.w, 0);
+    const parts = Object.fromEntries(Object.entries(p.gi).map(([n, x]) => [n, splitInt(x, used.map((y) => y.w / W))]));
+    const est = used.length > 1;
+    // a bekapcsolva-idő a nyom nélküli (de műszakos) napra is jut
+    for (const x of days) {
+      const i = used.indexOf(x), f = x.w / W, fp = S ? (x.shift + x.w) / S : f;
+      if (!f && !fp) continue;
+      put(x.d, p, f, fp, i < 0 ? {} : Object.fromEntries(Object.entries(parts).map(([n, arr]) => [n, arr[i]])), est || x.d !== d1, 1);
+    }
+  }
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, x]) => {
+    const r = Math.round;
+    const p = { ...x, to: dayOf(x.to) === d ? x.to : `${d}T23:59:59`, pon: r(x.pon * 10) / 10, run: r(x.run * 10) / 10, arc: r(x.arc * 10) / 10 };
+    if (p.days > 1 && dayOf(p.from) < d && p.est) p.days = 1;
+    p.st = classify(p);
+    return p;
+  });
+}
+
 /** Hibák időszakra (ymd [start, end)), listánként és kódonként. */
 export function errStats(errs, start, end) {
   const list = (errs || []).filter((e) => e.t >= start && e.t < end);
@@ -332,6 +402,37 @@ export function rbPieces(counts, gi = {}) {
     g.steps.sort((a, b) => Number(a.n) - Number(b.n));
     return g;
   }).sort((a, b) => b.done - a.done);
+}
+/**
+ * GI szám a DTPS termékmappa nevéből (Alex, dec. 9.: a PC toolban a mappa neve végén „GI-2”):
+ * „3100.0120 - Kontener eleje hatulja GI-2” → 2 (= GI0002). Nincs benne: null.
+ */
+export function giFromFolder(folder) {
+  const m = String(folder || '').match(/(?:^|[\s_\-(])GI[\s_\-]?0*(\d{1,4})(?![\d.])/i);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 9999 ? n : null;
+}
+/**
+ * A GI beállítás a mappanevekkel kiegészítve: a mappanév GI-je (auto: true) a terméké, darabot zár.
+ * A kézzel megadott sorok maradnak; ha ugyanaz a szám egy mappanévben másik terméknél van, a mappanév nyer.
+ * Az auto sor eltűnik, ha a mappanévből kikerült a GI. Vissza: új objektum (a bemenetet nem módosítja).
+ */
+export function giAuto(products, gi = {}) {
+  const out = {};
+  for (const [n, x] of Object.entries(gi || {})) if (!x?.auto) out[n] = { ...x };
+  for (const p of products || []) {
+    if (!p || p.gone) continue;
+    const n = giFromFolder(p.folder);
+    if (!n) continue;
+    const cur = out[n] || (gi || {})[n];
+    out[n] = cur && cur.pid === p.id ? { ...cur, auto: true } : { pid: p.id, label: '', min: null, fin: true, auto: true };
+  }
+  return out;
+}
+/** Két GI beállítás ugyanaz-e (a mentés elkerüléséhez). */
+export function giSame(a, b) {
+  const f = (g) => JSON.stringify(Object.keys(g || {}).sort().map((n) => { const x = g[n] || {}; return [n, x.pid || null, x.label || '', x.min ?? null, !!x.fin, !!x.auto]; }));
+  return f(a) === f(b);
 }
 /** A termék darabot záró GI-i (a Gyártás kísérőhöz). */
 export function finGis(pid, gi = {}) {
