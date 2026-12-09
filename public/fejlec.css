@@ -5,7 +5,7 @@
 
    <header class="bh">                                   ← minden oldalon betűre ugyanaz (a teszt figyeli)
      <div class="bh-in">
-       <a class="bh-logo" href="/">[BREMAT logó: B + szikra]<b>BREMAT</b></a>
+       <a class="bh-logo" href="/"><b>BREMAT</b></a>      (logó: csak felirat)
        <div class="bh-search" id="bhSearch">…kereső (#bhQ, #bhRes)…</div>
        <a class="bh-kp" href="/">Központ</a>
      </div>
@@ -50,11 +50,10 @@ html[data-theme="dark"] :is(.bh, .pb) {
 }
 @keyframes bhPop { from { opacity: 0; transform: scale(.97); filter: blur(6px); } }
 
-/* Logó: lekerekített négyzet, lila→piros átmenet, fehér „B” két varratívből, sárga szikra */
-.bh-logo { flex: none; display: flex; align-items: center; gap: 11px; color: var(--bh-text); text-decoration: none; }
-.bh-logo svg { width: 44px; height: 44px; flex: none; display: block; filter: drop-shadow(0 8px 16px rgba(160, 40, 120, .28)); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
-.bh-logo:hover svg { transform: rotate(-6deg) scale(1.06); }
-.bh-logo b { font: 400 23px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .03em; color: var(--bh-text); }
+/* Logó: csak a BREMAT felirat (Archivo Black), mint a nyitó animációban és a belépésnél (2026. dec. 9.) */
+.bh-logo { flex: none; display: flex; align-items: center; padding: 0 6px 0 8px; color: var(--bh-text); text-decoration: none; }
+.bh-logo b { font: 400 27px/1 'Archivo Black', 'Arial Black', sans-serif; letter-spacing: .02em; color: var(--bh-text); transition: color .25s; }
+.bh-logo:hover b { color: var(--bh-c); }
 
 /* Kereső: kitölti a közepet */
 .bh-search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 720px; margin-left: auto; }
@@ -110,8 +109,9 @@ html[data-theme="dark"] :is(.bh, .pb) {
 @media (max-width: 760px) {
   .bh { position: relative; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   .bh-in { padding: 8px; gap: 8px; border-radius: 20px; min-height: 62px; }
-  .bh-logo b, .bh-search kbd { display: none; }
-  .bh-logo svg { width: 42px; height: 42px; }
+  .bh-search kbd { display: none; }
+  .bh-logo { padding: 0 2px 0 6px; }
+  .bh-logo b { font-size: 19px; }
   .bh-search label { padding-left: 11px; gap: 8px; }
   .bh .bh-kp { padding: 0; width: 46px; }
   .bh .bh-kp .lbl { display: none; }
@@ -121,5 +121,5 @@ html[data-theme="dark"] :is(.bh, .pb) {
   .bh-ico { width: 40px; height: 40px; } .bh-ico .ms { font-size: 22px; }
   .pb-t b { font-size: 19px; }
 }
-@media (prefers-reduced-motion: reduce) { .bh-in { animation: none; } .bh-logo svg, .bh .bh-kp { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bh-in { animation: none; } .bh-logo b, .bh .bh-kp { transition: none; } }
 @media print { .bh { display: none !important; } }

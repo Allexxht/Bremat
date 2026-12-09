@@ -19,17 +19,12 @@
   const DEMO = new URLSearchParams(location.search).has('demo');
   const HOME = HELYI ? WEB + '/?helyi=1' : DEMO ? '/?demo' : '/';
 
-  // A logó: lekerekített négyzet lila→piros átmenettel, benne fehér „B” két varratívből, sárga szikra.
-  const LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="bhLg" x1="0" y1="0" x2="1" y2="1">'
-    + '<stop offset="0" stop-color="#8a4dff"/><stop offset="1" stop-color="#e0244a"/></linearGradient></defs>'
-    + '<rect width="48" height="48" rx="14" fill="url(#bhLg)"/>'
-    + '<path d="M15 12h11a7 7 0 0 1 0 14H15z M15 26h13a7.5 7.5 0 0 1 0 15H15z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
-    + '<path d="M37 7l1.6 3.4L42 12l-3.4 1.6L37 17l-1.6-3.4L32 12l3.4-1.6z" fill="#ffe08a"/></svg>';
+  // A logó: csak a BREMAT felirat (Archivo Black), mint a nyitó animációban (2026. dec. 9., Alex választása)
 
   const hdr = document.getElementById('bh');
   if (!hdr) return;
   hdr.innerHTML = `<div class="bh-in">
-    <a class="bh-logo" href="${HOME}" aria-label="BREMAT Központ – kezdőlap">${LOGO}<b>BREMAT</b></a>
+    <a class="bh-logo" href="${HOME}" aria-label="BREMAT Központ – kezdőlap"><b>BREMAT</b></a>
     <div class="bh-search" id="bhSearch" role="search">
       <label><span class="ms" data-i="search" aria-hidden="true">search</span><input id="bhQ" type="search" placeholder="Keresés…" autocomplete="off" aria-label="Keresés" aria-controls="bhRes" aria-expanded="false"><kbd>Ctrl K</kbd></label>
       <div class="bh-res" id="bhRes" role="listbox" hidden></div>
