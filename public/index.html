@@ -3146,7 +3146,7 @@ async function renderRobot() {
       const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g));
       const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${parts.length} program</button>` : '';
       const norm = (t) => String(t || '').trim().toLowerCase();
-      const sub = open ? `<tr class="rb-pc-sub"><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
+      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
         const v = latestOf(x), st = stateOf(x), mine = g.steps.filter((y) => norm(y.label) === norm(x.name));
         return `<tr><td><b>${esc(x.name)}</b><small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
           <td class="r">${mine.length ? mine.map((y) => `<span class="rb-step${y.fin ? ' fin' : ''}"><b>${y.count}</b><small>GI${String(y.n).padStart(4, '0')}${y.fin ? ' · zárja' : ''}</small></span>`).join('') : '<small class="muted">nincs saját GI</small>'}</td></tr>`;
@@ -3227,7 +3227,11 @@ async function renderRobot() {
     const a = b.dataset.a;
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
     if (a === 'pc-edit') { pcEdit = b.dataset.k; draw(); return; }
-    if (a === 'pc-open') { const k = b.dataset.k; if (pcOpen.has(k)) pcOpen.delete(k); else pcOpen.add(k); draw(); return; }
+    if (a === 'pc-open') {   // csak a fület nyitjuk – nincs újrarajzolás (Alex: „újratölt az egész oldal”)
+      const k = b.dataset.k, on = !pcOpen.has(k), sub = [...document.querySelectorAll('.rb-pc-sub')].find((x) => x.dataset.k === k);
+      if (on) pcOpen.add(k); else pcOpen.delete(k);
+      b.setAttribute('aria-expanded', String(on)); if (sub) sub.hidden = !on; return;
+    }
     if (a === 'pc-cancel') { pcEdit = null; draw(); return; }
     if (a === 'pc-step-add') {
       const tr = b.closest('tr'), used = new Set(Object.keys(rb.settings.gi || {}).concat($$('.rb-pc-step [data-f="n"]', tr).map((x) => x.value)));
