@@ -38,13 +38,14 @@
     { t: 'Valk heti lap', s: 'Robot karbantartás', k: 'valk', u: '/valk/' },
     { t: 'Robot programok', s: 'Mi vár tesztre, mit kell javítani', k: 'pt', u: '/#/teszt' },
     { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '/#/gyartas' },
+    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások, megtérülés', k: 'rb', u: '/#/robot' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '/#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '/#/projektek' },
     { t: 'Beállítások', s: 'Megjelenés, név, belépés', k: 'settings', u: '/#/beallitasok' },
   ].map((p) => ({ ...p, u: HELYI ? WEB + p.u : DEMO ? p.u.replace(/^\/(#|$)/, '/?demo$1').replace(/^\/(naplo|valk)\/$/, '/$1/?demo') : p.u }));
-  const COLOR = { naplo: '#0a9bb0', valk: '#e0244a', pt: '#3366ff', gy: '#0e8ea3', ae: '#ff6a3d', idea: '#e39400', proj: '#8a4dff', settings: '#7b3fe4', files: '#e0244a' };
-  const ICON = { naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', gy: 'precision_manufacturing', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', settings: 'settings', files: 'folder_supervised', box: 'package_2', page: 'description' };
+  const COLOR = { naplo: '#0a9bb0', valk: '#e0244a', pt: '#3366ff', gy: '#0e8ea3', rb: '#2f9e44', ae: '#ff6a3d', idea: '#e39400', proj: '#8a4dff', settings: '#7b3fe4', files: '#e0244a' };
+  const ICON = { naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', gy: 'precision_manufacturing', rb: 'monitoring', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', settings: 'settings', files: 'folder_supervised', box: 'package_2', page: 'description' };
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

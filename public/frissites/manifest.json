@@ -1,11 +1,11 @@
 {
-  "version": "079eb47f538d",
+  "version": "957a3f638944",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
-      "sha256": "73ff537b9d89ff99a0a5b1a7028dde6a3691863859925a04ebf1124432102f9d",
-      "size": 205077,
-      "u": "f/73ff537b9d89ff99a0a5b1a7028dde6a3691863859925a04ebf1124432102f9d"
+      "sha256": "1a92447ea52091ace887117e3897e90277974231cbaccf05aa45ae6aa346c0be",
+      "size": 212423,
+      "u": "f/1a92447ea52091ace887117e3897e90277974231cbaccf05aa45ae6aa346c0be"
     },
     {
       "p": "Teendoim/Teendoim.bat",
@@ -57,9 +57,9 @@
     },
     {
       "p": "BrematKozpont/web/fejlec.js",
-      "sha256": "c31f3370bacc11a7cad7c30c978b92ca4e57438dc232594bf4978b2013f71c5e",
-      "size": 7016,
-      "u": "f/c31f3370bacc11a7cad7c30c978b92ca4e57438dc232594bf4978b2013f71c5e"
+      "sha256": "17af5d4752425ec4f290201d3e90e828bdf29afe44f6332cdb450a42a9f3032d",
+      "size": 7163,
+      "u": "f/17af5d4752425ec4f290201d3e90e828bdf29afe44f6332cdb450a42a9f3032d"
     }
   ]
 }
