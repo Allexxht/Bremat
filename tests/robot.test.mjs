@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBackupTime, parseAccum, parseAlarm, parseVars, parseBackup, rbPeriods, rbDays, rbStats, normProg, progMatch,
-  errsForProduct, localMs, rbForGy, wearSince, payback, RbError } from '../public/robot.js';
+  errsForProduct, localMs, rbForGy, rbPieces, finGis, wearSince, payback, RbError } from '../public/robot.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -153,9 +153,19 @@ test('gyártás: hibák az idején belül, futás a hegesztés arányában, dara
   const segs = { g1: [{ k: 'heg', from: at('07:00'), to: at('10:00') }], g2: [{ k: 'heg', from: at('11:00'), to: at('12:00') }] };
   const gyList = [{ id: 'g1' }, { id: 'g2' }];
   const errs = [{ k: 'weld', code: 'E7001', t: '2026-12-02T08:00:00', prog: 'X', step: 'P1' }, { k: 'weld', code: 'E7001', t: '2026-12-02T11:30:00', prog: 'X', step: 'P1' }];
-  const r = rbForGy(gyList[0], { periods, errs, gyList, segsOf: (g) => segs[g.id], giOf: () => '50' });
+  const r = rbForGy(gyList[0], { periods, errs, gyList, segsOf: (g) => segs[g.id], giOf: () => ['50'] });
   assert.equal(r.run, 3 * 3600); assert.equal(r.arc, 1.5 * 3600); assert.equal(r.est, true);
   assert.equal(r.pieces, 5); assert.equal(r.errs.list.length, 1);
+});
+
+test('darab termékenként: a Tárcsa zárja a darabot, az R és az L csak lépés', () => {
+  const gi = { 50: { pid: 'p1', label: '0611 R', fin: false }, 51: { pid: 'p1', label: '0610 L' }, 52: { pid: 'p1', label: 'Tárcsa', fin: true, min: 40 }, 60: { pid: 'p2', label: 'Más' } };
+  const r = rbPieces({ 50: 6, 51: 5, 52: 10, 60: 3, 77: 2 }, gi);
+  const p1 = r.find((x) => x.pid === 'p1');
+  assert.equal(p1.done, 10); assert.equal(p1.saved, 400); assert.deepEqual(p1.steps.map((x) => x.count), [6, 5, 10]);
+  assert.equal(r.find((x) => x.pid === 'p2').done, 3, 'nincs megjelölve: minden GI kész darab');
+  assert.equal(r.find((x) => x.pid === null).steps[0].label, 'GI0077');
+  assert.deepEqual(finGis('p1', gi), ['52']); assert.deepEqual(finGis('p2', gi), ['60']);
 });
 
 test('kopóalkatrész: ívidő a csere óta; megtérülés', () => {
@@ -181,10 +191,10 @@ test('szerver: rb_up (kétszer is), rb_list, rb_set; olvasó nem látja az órab
   const r2 = await call('rb_up', { files });
   assert.equal(r2.known, true); assert.equal(r2.errs, 0);
   await assert.rejects(call('rb_up', { files: { ...files, time: b64(new Uint8Array(20)) } }), /MGR_TIME/);
-  await call('rb_set', { gi: { 50: { pid: '0b0b0b0b-1111-2222-3333-444444444444', label: '3100.0611 cső', min: 40 }, x: { label: 'rossz' } }, price: 15000000, wage: 3450 }, 'admin-kod-123456');
+  await call('rb_set', { gi: { 50: { pid: '0b0b0b0b-1111-2222-3333-444444444444', label: '3100.0611 cső', min: 40, fin: true }, x: { label: 'rossz' } }, price: 15000000, wage: 3450 }, 'admin-kod-123456');
   const l = await call('rb_list', {}, 'admin-kod-123456');
   assert.equal(l.backups.length, 1); assert.deepEqual(l.backups[0].gi, { 50: 4 }); assert.equal(l.errs.length, 2);
-  assert.deepEqual(Object.keys(l.settings.gi), ['50']); assert.equal(l.settings.wage, 3450);
+  assert.deepEqual(Object.keys(l.settings.gi), ['50']); assert.equal(l.settings.gi[50].fin, true); assert.equal(l.settings.wage, 3450);
   const v = await call('rb_list', {}, 'olvaso-kod-12345');
   assert.equal(v.settings.wage, undefined); assert.equal(v.settings.price, 15000000);
   await assert.rejects(call('rb_set', { price: 1 }, 'olvaso-kod-12345'), /Olvasói/);

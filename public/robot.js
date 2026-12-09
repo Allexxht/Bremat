@@ -290,7 +290,7 @@ export function rbForGy(g, { periods, errs, gyList, segsOf, giOf }) {
   const from = Math.min(...segs.map((s) => s.from)), to = Math.max(...segs.map((s) => s.to));
   const ov = (list, a, b) => list.reduce((acc, s) => acc + Math.max(0, Math.min(s.to, b) - Math.max(s.from, a)), 0);
   let run = 0, arc = 0, pieces = 0, est = false, covered = false;
-  const gi = giOf(g);
+  const gi = giOf(g) || [];   // a termék darabot záró GI-i
   for (const p of periods) {
     const a = localMs(p.from), b = localMs(p.to);
     if (!(b > from && a < to)) continue;
@@ -300,10 +300,42 @@ export function rbForGy(g, { periods, errs, gyList, segsOf, giOf }) {
     const share = my / all;
     if (share < 1) est = true;
     run += p.run * share; arc += p.arc * share;
-    if (gi && p.gi[gi]) pieces += Math.round(p.gi[gi] * share);
+    for (const n of gi) if (p.gi[n]) pieces += Math.round(p.gi[n] * share);
   }
   const list = (errs || []).filter((e) => { const t = localMs(e.t); return t >= from && t <= to; });
   return { covered, run, arc, pieces, gi, est, errs: errStats(list, '0000', '9999') };
+}
+
+/**
+ * Darab termékenként (Alex, dec. 9.): egy terméknek több programja lehet (0611 R, 0610 L, a közös Tárcsa),
+ * mindegyiknek saját GI számlálója. Ami „zárja a darabot” (fin, pl. a Tárcsa – az fut utoljára), az a kész darab;
+ * a többi csak lépés (látszik, ha valami félbemaradt). Ha egyik sincs megjelölve: minden GI kész darab.
+ * counts: { '50': 6, … }, gi: a beállítás ({ '50': { pid, label, min, fin } }).
+ * Vissza: [{ pid, label, done, steps: [{ n, label, count, fin }], min }] – a hozzá nem rendelt GI-k is (pid: null).
+ */
+export function rbPieces(counts, gi = {}) {
+  const groups = new Map();
+  for (const n of new Set([...Object.keys(counts || {}), ...Object.keys(gi || {})])) {
+    const m = gi[n] || {}, count = (counts || {})[n] || 0;
+    if (!count && !gi[n]) continue;
+    const key = m.pid || `gi${n}`;
+    const g = groups.get(key) || { pid: m.pid || null, label: '', done: 0, steps: [], min: 0 };
+    g.steps.push({ n, label: m.label || `GI${String(n).padStart(4, '0')}`, count, fin: !!m.fin, min: m.min || 0 });
+    groups.set(key, g);
+  }
+  return [...groups.values()].map((g) => {
+    const fin = g.steps.some((x) => x.fin) ? g.steps.filter((x) => x.fin) : g.steps;
+    g.done = fin.reduce((a, x) => a + x.count, 0);
+    g.saved = fin.reduce((a, x) => a + x.count * x.min, 0);   // kézi perc a kész darabokra
+    g.steps.sort((a, b) => Number(a.n) - Number(b.n));
+    return g;
+  }).sort((a, b) => b.done - a.done);
+}
+/** A termék darabot záró GI-i (a Gyártás kísérőhöz). */
+export function finGis(pid, gi = {}) {
+  const mine = Object.entries(gi).filter(([, m]) => m.pid === pid);
+  const fin = mine.filter(([, m]) => m.fin);
+  return (fin.length ? fin : mine).map(([n]) => n);
 }
 
 /**
