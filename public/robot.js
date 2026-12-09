@@ -408,6 +408,8 @@ export function rbPieces(counts, gi = {}) {
   return [...groups.values()].map((g) => {
     const fin = g.steps.some((x) => x.fin) ? g.steps.filter((x) => x.fin) : g.steps;
     g.done = fin.reduce((a, x) => a + x.count, 0);
+    // változatok (Alex, dec. 9.: egy mappában jobbos + balos, eleje + hátulja): több záró GI = több külön számolt darab
+    g.vars = fin.length > 1 ? fin.map((x) => ({ n: x.n, label: x.label, count: x.count })).sort((a, b) => Number(a.n) - Number(b.n)) : null;
     g.saved = fin.reduce((a, x) => a + x.count * x.min, 0);   // kézi perc a kész darabokra
     g.steps.sort((a, b) => Number(a.n) - Number(b.n));
     return g;
