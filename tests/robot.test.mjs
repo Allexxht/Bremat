@@ -251,3 +251,16 @@ test('hónapos kimaradás (régi backup): nem a mai napé, külön sor', () => {
   assert.equal(d.length, 0);   // nem kerül a dec. 9-i napra
   assert.equal(rbLong(per).length, 1); assert.equal(rbLong(per)[0].run, 30000);
 });
+
+test('kézi darabjavítás (adj): a napra kerül, a szerver menti és megtartja', async () => {
+  const { rbApplyAdj } = await import('../public/robot.js');
+  const d = rbApplyAdj([{ from: '2026-12-08T14:45:00', to: '2026-12-09T14:20:00', days: 1, pon: 1, run: 1, arc: 1, gi: { 1: 3 }, st: 'prod' }], [{ d: '2026-12-09', n: '1', v: -3 }, { d: '2026-12-10', n: '1', v: 2 }]);
+  assert.deepEqual(d.map((p) => [p.to.slice(0, 10), p.gi[1]]), [['2026-12-09', 0], ['2026-12-10', 2]]);
+  const store = memoryStore();
+  const ctx = { accessCode: 'admin-kod-123456', store, now: new Date('2026-12-09T13:00:00Z') };
+  const call = (action, extra = {}) => handle(JSON.stringify({ action, code: 'admin-kod-123456', ...extra }), ctx);
+  await call('rb_set', { gi: { 1: { pid: null, label: 'x', fin: true } }, adj: [{ d: '2026-12-09', n: 1, v: -3 }, { d: 'rossz', n: 1, v: 1 }, { d: '2026-12-09', n: 1, v: 1.5 }] });
+  assert.deepEqual((await call('rb_list')).settings.adj.map((a) => [a.d, a.n, a.v]), [['2026-12-09', '1', -3]]);
+  await call('rb_set', { gi: { 1: { pid: null, label: 'y', fin: true } } });   // a GI számok mentése nem törli a javítást
+  assert.equal((await call('rb_list')).settings.adj.length, 1);
+});

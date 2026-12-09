@@ -446,6 +446,22 @@ export function giSame(a, b) {
   const f = (g) => JSON.stringify(Object.keys(g || {}).sort().map((n) => { const x = g[n] || {}; return [n, x.pid || null, x.label || '', x.min ?? null, !!x.fin, !!x.auto]; }));
   return f(a) === f(b);
 }
+/**
+ * Kézi darabjavítás (Alex, dec. 9.: a tesztfutások ne számítsanak): adj = [{ d: 'ÉÉÉÉ-HH-NN', n: '1', v: -3 }].
+ * A napi időszakokhoz adjuk (ha aznap nincs, új üres nap). Vissza: új lista.
+ */
+export function rbApplyAdj(daily, adj) {
+  if (!Array.isArray(adj) || !adj.length) return daily;
+  const byDay = new Map((daily || []).map((p) => [dayOf(p.to), { ...p, gi: { ...p.gi } }]));
+  for (const a of adj) {
+    if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(a.d) || !a.v) continue;
+    const p = byDay.get(a.d) || { from: `${a.d}T00:00:00`, to: `${a.d}T23:59:59`, days: 1, pon: 0, run: 0, arc: 0, gi: {}, st: 'off' };
+    p.gi[a.n] = (p.gi[a.n] || 0) + a.v;
+    p.adj = (p.adj || 0) + a.v;
+    byDay.set(a.d, p);
+  }
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, p]) => p);
+}
 /** A termék darabot záró GI-i (a Gyártás kísérőhöz). */
 export function finGis(pid, gi = {}) {
   const mine = Object.entries(gi).filter(([, m]) => m.pid === pid);
