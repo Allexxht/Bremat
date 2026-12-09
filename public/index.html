@@ -1237,7 +1237,7 @@ function demoPt(newId) {
   const day = 86400000, base = Date.now();
   const at = (daysAgo, h = 8) => new Date(base - daysAgo * day + (h - 8) * 3600000);
   const P = (dir, daysAgo) => ({ n: dir, m: at(daysAgo).toISOString() });
-  const F1 = '2950.7510 - Voorraadmenger S-series - kad extra';
+  const F1 = '2950.7510 - Voorraadmenger S-series - kad extra GI-5';
   let s1 = [P('R001_2950_7510_MAIN.rp4', 6), P('R001_2950_7510_OLDAL_LEMEZ_B.rp4', 10), P('R001_2950_7510_SZOGVAS.rp4', 10), P('R001_2950_7510_VALASZFAL_B.rp4', 10),
     P('R001_V5_2950_7510_KULSO_TOMPA.rp4', 5), P('R001_V6_2950_7510_OLDAL_L_K+Tube.rp4', 4), P('R001_V7_2950_7510_V-FAL_K+EGYEB.rp4', 4)];
   const ctx = (d) => ({ now: at(d, 15), newId });
@@ -3142,10 +3142,10 @@ async function renderRobot() {
     const rows = setRows || [];
     const opts = (pid) => `<option value="">– termék –</option>${products.map((p) => `<option value="${esc(p.id)}"${p.id === pid ? ' selected' : ''}>${esc(p.sku)} ${esc(p.name || '')}</option>`).join('')}`;
     return `<div class="card glass rb-set"><h2>GI számok</h2>
-      <p class="muted" style="margin:0">A DTPS termékmappa nevében lévő GI szám magától bekerül (pl. „… GI-2” → GI0002), azt a mappanévben írod át. Csak annak a programnak a végére tedd az <b>ADD GI0002 1</b>-et, amelyik utoljára fut (pl. a Tárcsa), különben duplán számol. Ha programonként külön számot akarsz, itt adj hozzá sort, és jelöld, melyik „zárja a darabot”.</p>
+      <p class="muted" style="margin:0">A DTPS termékmappa nevében lévő GI szám magától bekerül (pl. „… GI-2” → GI0002), itt is átírhatod (akkor a tiéd marad). Csak annak a programnak a végére tedd az <b>ADD GI0002 1</b>-et, amelyik utoljára fut (pl. a Tárcsa), különben duplán számol. Ha programonként külön számot akarsz, itt adj hozzá sort, és jelöld, melyik „zárja a darabot”.</p>
       <div class="gy-scroll"><table class="gy-tb"><thead><tr><th>GI</th><th>Termék</th><th>Program / rész</th><th>Zárja a darabot</th><th></th></tr></thead><tbody>
-      ${rows.map((x, i) => `<tr data-i="${i}"${x.auto ? ' data-auto="1"' : ''}><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"${x.auto ? ' disabled' : ''}></td><td><select data-f="pid" aria-label="Termék"${x.auto ? ' disabled' : ''}>${opts(x.pid)}</select>${x.auto ? '<small class="muted" style="display:block">a mappanévből</small>' : ''}</td>
-        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td><td>${x.auto ? '' : `<button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
+      ${rows.map((x, i) => `<tr data-i="${i}"${x.auto ? ' data-auto="1"' : ''}><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"></td><td><select data-f="pid" aria-label="Termék">${opts(x.pid)}</select>${x.auto ? '<small class="muted" style="display:block">a mappanévből – ha átírod, a tiéd marad</small>' : ''}</td>
+        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td><td><button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button></td></tr>`).join('')}
       </tbody></table></div>
       <div class="gy-row"><button class="btn" type="button" data-a="row-add"><i data-lucide="plus"></i>Új GI sor</button></div>
       <div class="gy-row gy-end"><button class="btn" type="button" data-a="set-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="set-save"><i data-lucide="check"></i>Mentés</button></div></div>`;
@@ -3173,7 +3173,9 @@ async function renderRobot() {
   };
   const readRows = () => $$('.rb-set tr[data-i]').map((tr) => {
     const v = (f) => tr.querySelector(`[data-f="${f}"]`);
-    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: setRows?.[Number(tr.dataset.i)]?.min ?? null, auto: tr.dataset.auto === '1' };
+    const o = setRows?.[Number(tr.dataset.i)] || {}, n = v('n').value, pid = v('pid').value || null;
+    // az auto sor csak addig auto, amíg a számát és a termékét nem írod át – utána kézi, a mappanév nem írja felül
+    return { n, pid, label: v('label').value, fin: v('fin').checked, min: o.min ?? null, auto: tr.dataset.auto === '1' && String(o.n) === String(n) && o.pid === pid };
   });
   const openSet = () => { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 1, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   $('#rbSetBtn')?.addEventListener('click', () => (setOpen ? (setOpen = false, draw()) : openSet()));

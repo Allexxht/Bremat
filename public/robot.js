@@ -417,18 +417,20 @@ export function giFromFolder(folder) {
 }
 /**
  * A GI beállítás a mappanevekkel kiegészítve: a mappanév GI-je (auto: true) a terméké, darabot zár.
- * A kézzel megadott sorok maradnak; ha ugyanaz a szám egy mappanévben másik terméknél van, a mappanév nyer.
- * Az auto sor eltűnik, ha a mappanévből kikerült a GI. Vissza: új objektum (a bemenetet nem módosítja).
+ * A kézi sor nyer (Alex, dec. 9.: „lehessen szerkeszteni”): ha a szám már kézzel ki van osztva, vagy a terméknek
+ * van kézi, darabot záró sora (pl. átszámozta), a mappanév nem írja felül. Az auto sor eltűnik, ha a mappanévből kikerült a GI.
+ * Vissza: új objektum (a bemenetet nem módosítja).
  */
 export function giAuto(products, gi = {}) {
   const out = {};
-  for (const [n, x] of Object.entries(gi || {})) if (!x?.auto) out[n] = { ...x };
+  for (const [n, x] of Object.entries(gi || {})) if (x && !x.auto) out[n] = { ...x };
+  const manualPid = new Set(Object.values(out).filter((x) => x.fin).map((x) => x.pid).filter(Boolean));   // kézzel zárt darab: a mappanév nem kell
   for (const p of products || []) {
-    if (!p || p.gone) continue;
+    if (!p || p.gone || manualPid.has(p.id)) continue;
     const n = giFromFolder(p.folder);
-    if (!n) continue;
-    const cur = out[n] || (gi || {})[n];
-    out[n] = cur && cur.pid === p.id ? { ...cur, auto: true } : { pid: p.id, label: '', min: null, fin: true, auto: true };
+    if (!n || out[n]) continue;
+    const cur = (gi || {})[n];
+    out[n] = cur && cur.auto && cur.pid === p.id ? { ...cur } : { pid: p.id, label: '', min: null, fin: true, auto: true };
   }
   return out;
 }

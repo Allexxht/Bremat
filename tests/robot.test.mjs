@@ -211,11 +211,16 @@ test('GI a mappanévből (PC tool lista)', () => {
   assert.equal(giFromFolder('2523.0140 - Kis lokharito'), null);
   assert.equal(giFromFolder('2950.GIGA - x'), null);
   const prods = [{ id: 'a', folder: 'x - A GI-1' }, { id: 'b', folder: 'y - B GI-2', gone: true }, { id: 'c', folder: 'z - C' }];
-  const g = giAuto(prods, { 1: { pid: 'zz', label: 'régi', fin: false }, 7: { pid: 'c', label: 'Tárcsa', fin: true }, 9: { pid: 'q', auto: true } });
+  const g = giAuto(prods, { 7: { pid: 'c', label: 'Tárcsa', fin: true }, 9: { pid: 'q', auto: true } });
   assert.deepEqual(Object.keys(g).sort(), ['1', '7']);
   assert.equal(g[1].pid, 'a'); assert.equal(g[1].auto, true); assert.equal(g[1].fin, true);
   assert.equal(g[7].label, 'Tárcsa');
   assert.ok(giSame(g, giAuto(prods, g)));
+  // kézi sor nyer: ugyanaz a szám másik terméknél, vagy a termék kézzel átszámozva (Alex, dec. 9.)
+  assert.deepEqual(giAuto(prods, { 1: { pid: 'zz', label: 'kézi' } }), { 1: { pid: 'zz', label: 'kézi' } });
+  assert.deepEqual(Object.keys(giAuto(prods, { 20: { pid: 'a', fin: true } })), ['20']);
+  // az auto sor címkéje / záró jele megmarad
+  assert.equal(giAuto(prods, { 1: { pid: 'a', label: 'Cső', fin: false, auto: true } })[1].label, 'Cső');
 });
 
 test('túlóra: a mentés utáni futás a saját napjára kerül (nyomok szerint), az összeg megmarad', () => {
