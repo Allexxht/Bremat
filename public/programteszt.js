@@ -187,6 +187,39 @@ export function syncProduct(src, item, { now = new Date(), newId }) {
   return p;
 }
 
+/**
+ * Átnevezett termékmappa (Alex, 2026. dec. 9.: a név végére „GI-1” került): a régi (rejtett) termék
+ * adatai mennek tovább az új mappanévvel. old: a régi dokumentum; dup: ha az új néven közben új,
+ * üres-ish dokumentum keletkezett, annak a tartalma is átjön (tesztek, idők, pontok, infók). A régi
+ * mappanév az aka listába kerül (a Teendőim régi DTPS-mérései így is a termékhez tartoznak).
+ * Utána a syncProduct állítja be az új mappát.
+ */
+export function mergeRenamed(old, dup) {
+  const p = structuredClone(old);
+  p.aka = [...new Set([...(old.aka || []), old.folder, ...(dup ? [dup.folder, ...(dup.aka || [])] : [])])].filter((f) => f).slice(-10);
+  if (!dup) return p;
+  const map = new Map();   // az új dokumentum rész-azonosítói → a régiéi (kulcs szerint)
+  for (const dp of dup.parts || []) {
+    const op = p.parts.find((x) => x.key === dp.key);
+    if (!op) { p.parts.push(structuredClone(dp)); continue; }
+    map.set(dp.id, op.id);
+    const used = dp.points?.length || dp.notes?.length || dp.tests?.length || dp.info || (dp.status && dp.status !== 'wait') || dp.mark;
+    if (!used) continue;
+    op.points = [...(op.points || []), ...(dp.points || [])].slice(-MAX.points);
+    op.notes = [...(op.notes || []), ...(dp.notes || [])].slice(-MAX.notes);
+    op.tests = [...(op.tests || []), ...(dp.tests || [])].slice(-MAX.tests);
+    if (dp.status && dp.status !== 'wait') { op.status = dp.status; op.custom = dp.custom; op.tested = dp.tested; op.ok_at = dp.ok_at; }
+    if (dp.info && !op.info) op.info = dp.info;
+    if (dp.mark && !op.mark) op.mark = dp.mark;
+  }
+  const re = (x) => (x && map.has(x) ? map.get(x) : x);
+  p.runs = [...(p.runs || []), ...(dup.runs || []).map((r) => ({ ...structuredClone(r), part: re(r.part) }))].slice(-MAX.runs);
+  p.time = [...(p.time || []), ...(dup.time || []).map((e) => ({ ...structuredClone(e), part: re(e.part) }))].slice(-MAX.time);
+  if (!p.note && dup.note) p.note = dup.note;
+  if (!p.pstate && dup.pstate) p.pstate = dup.pstate;
+  return p;
+}
+
 /** A mappában már nem szereplő termék: elrejtve (az adatai megmaradnak). */
 export function markGone(src, now = new Date()) {
   if (src.gone) return src;
@@ -609,9 +642,9 @@ export const entryMs = (e, now = Date.now()) => (e.ms ?? Math.min(RUN_CAP, Math.
  * a termékmappa és a programnév alapján → { id, part, k: 'prog', v, from, ms, src: 'pc' }.
  */
 export function pcEntries(p, pc) {
-  const f = String(p.folder || '').toLowerCase(), out = [];
+  const fs = new Set([p.folder, ...(p.aka || [])].map((x) => String(x || '').toLowerCase())), out = [];   // a régi mappanéven mért is
   for (const e of pc || []) {
-    if (String(e.folder || '').toLowerCase() !== f) continue;
+    if (!fs.has(String(e.folder || '').toLowerCase())) continue;
     const pr = parseProgram(e.program, p.sku); if (!pr) continue;
     const part = p.parts.find((x) => x.key === pr.key); if (!part) continue;
     out.push({ id: e.cid, part: part.id, k: pr.v === 'Alap' || pr.uj ? 'prog' : 'fix', v: pr.v, from: e.from, ms: e.ms, src: 'pc' });

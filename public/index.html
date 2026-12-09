@@ -883,7 +883,10 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-day small { color: var(--muted); overflow-wrap: anywhere; }
 .rb-day.prod { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); border-color: #1f9d55; }
 .rb-day.on { background: color-mix(in srgb, #c27c00 14%, var(--glass-strong)); border-color: #c27c00; }
-.rb-day.off { opacity: .65; } .rb-day.none { opacity: .35; } .rb-day.fut { visibility: hidden; }
+.rb-day.off { opacity: .65; } .rb-day.none { opacity: .35; } .rb-day.pad { visibility: hidden; } .rb-day.fut { opacity: .25; min-height: 0; }
+#rbS { display: flex; flex-direction: column; gap: 16px; }
+#rbS > .card, #rbS > .gy-two > .card { margin: 0; }
+.rb-hbtn { display: flex; justify-content: center; margin-top: 10px; }
 .rb-code { display: inline-block; font: 700 13px ui-monospace, Consolas, monospace; padding: 1px 7px; border-radius: 7px; background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); color: var(--c, var(--text)); }
 .rb-step { display: inline-flex; flex-direction: column; margin: 2px 10px 2px 0; padding: 4px 10px; border-radius: 10px; background: var(--hover); font-size: 13px; }
 .rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
@@ -1049,7 +1052,7 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
-import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, payback } from '/robot.js';
+import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
@@ -1147,7 +1150,6 @@ const live = {
   gyDelete: (id) => post('/api/kozpont', 'gy_delete', { id }, kmCode()),
   rbList: () => post('/api/kozpont', 'rb_list', {}, kmCode()),
   rbSet: (x) => post('/api/kozpont', 'rb_set', x, kmCode()),
-  otCfg: () => post('/api/naplo', 'ot_cfg_get', {}, naploCode()),
 };
 
 /* ---------- Dátum (budapesti idő) ---------- */
@@ -1191,7 +1193,6 @@ function demoApi() {
   return {
     rbList: () => d(rbDemo),
     rbSet: (x) => { rbDemo.settings = { gi: x.gi || {}, price: x.price ?? null, wage: x.wage ?? null }; return d(rbDemo.settings); },
-    otCfg: () => d({ wage: 3000, pct: 50 }),
     gyList: () => d({ items: gys, office: gyOffice }),
     gyAdd: (pid, items, info) => {
       const p = pts.find((x) => x.id === pid);
@@ -1346,7 +1347,7 @@ function demoRb(pts) {
   }
   errs.sort((a, b) => a.t.localeCompare(b.t));
   const parts = countedParts(auto);
-  const settings = { gi: { 50: { pid: auto.id, label: parts[0]?.name || 'Cső R', fin: false, min: null }, 51: { pid: auto.id, label: parts[1]?.name || 'Cső L', fin: false, min: null }, 52: { pid: auto.id, label: 'Tárcsa', fin: true, min: 35 } }, price: 25000000, wage: 3000 };
+  const settings = { gi: { 50: { pid: auto.id, label: parts[0]?.name || 'Cső R', fin: false, min: null }, 51: { pid: auto.id, label: parts[1]?.name || 'Cső L', fin: false, min: null }, 52: { pid: auto.id, label: 'Tárcsa', fin: true, min: null } } };
   return { backups, errs, settings };
 }
 // Demó gyártások: az automatizált termékből (2950.5750) – egy lezárt (MEO 2. körre), egy fut, egy vár
@@ -1532,7 +1533,7 @@ const hwBase = () => [
     { t: 'Valk heti lap', s: 'Robot karbantartás', k: 'valk', u: '/valk/' },
     { t: 'Robot programok', s: 'Mi vár tesztre, mit kell javítani', k: 'pt', u: '#/teszt' },
     { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '#/gyartas' },
-    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások, megtérülés', k: 'rb', u: '#/robot' },
+    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások', k: 'rb', u: '#/robot' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '#/projektek' },
@@ -3037,7 +3038,7 @@ async function renderGyStats() {
 
 /* =====================================================================
    Robot napló (#/robot, 2026. dec. 9., Alex): a robot napi backupjából (pendrive → Teendőim → rb_up).
-   Mennyit ment, mennyi ív, hány darab (GI számlálók), hol áll meg (hibanapló), megtérülés, kopóalkatrészek.
+   Mennyit ment, mennyi ív, hány darab (GI számlálók), hol áll meg (hibanapló), kopóalkatrészek.
    A számolás a közös /robot.js-ben (a szerver is azt tölti).
    ===================================================================== */
 let rbCache = null;   // { backups, errs, settings, periods }
@@ -3050,7 +3051,6 @@ async function rbLoad(force = false) {
 const rbDur = (sec) => gyMin((sec || 0) * 1000);
 const rbPct = (v) => `${Math.round((v || 0) * 100)}%`;
 const rbWhen = (lt) => (lt ? `${huShort.format(toDate(lt.slice(0, 10)))} ${lt.slice(11, 16)}` : '–');
-const rbFt = (v) => `${Math.round(v).toLocaleString('hu-HU')} Ft`;
 const RB_WEAR = ['aramatado', 'gazfuvoka', 'spiral', 'huzalvezeto', 'adagologorgo', 'hegesztohuzal'];
 /** A programnévhez a Robot programok terméke / része / verziója (ha megvan). */
 function rbProgRef(prog, products) {
@@ -3060,15 +3060,15 @@ function rbProgRef(prog, products) {
 const rbCodeTag = (c) => `<span class="rb-code" style="--c:${(RB_KINDS[c.k] || RB_KINDS.other).c}">${esc(c.code)}</span>`;
 
 async function renderRobot() {
-  $('#app').innerHTML = `<div class="page" style="max-width:1100px">
-    <div class="greet"><h1>Robot napló</h1><p id="rbSub">A robot napi backupjából: mennyit ment, mennyit hegesztett, hány darab, hol áll meg.</p></div>
+  $('#app').innerHTML = `<div class="page" style="max-width:1200px">
+    <div class="greet"><h1>Robot napló</h1><p id="rbSub">A robot napi backupjából: mennyit ment, mennyit hegesztett, hány darab, hol áll meg.</p>
+      ${isRO() ? '' : '<div class="rb-hbtn"><button class="btn" type="button" id="rbSetBtn"><i data-lucide="settings"></i>GI számok</button></div>'}</div>
     <div id="rbS"><div class="card glass"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:40%"></div></div></div></div>`;
   icons();
   const [rb, pl, ch, gy] = await Promise.all([guarded(() => rbLoad(true)), api.ptList().catch(() => ({ products: [] })), api.checks().catch(() => []), api.gyList().catch(() => null)]);
   if (gy) gyCache = gy;
   const products = pl.products || [];
-  let per = 'het', off = 0, setOpen = false, setRows = null, wage = rb.settings.wage || null;
-  if (!wage && !isRO() && api.otCfg) api.otCfg().then((c) => { if (c?.wage && !rb.settings.wage) { wage = c.wage; draw(); } }).catch(() => {});
+  let per = 'het', off = 0, setOpen = false, setRows = null;
   const last = (rb.backups || []).at(-1), first = (rb.backups || [])[0];
   $('#rbSub').innerHTML = last ? `A robot napi backupjából. Utolsó mentés: <b>${esc(rbWhen(last.at))}</b> · ${rb.backups.length} mentés ${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta.`
     : 'Még nincs feltöltött backup. Lent: hogyan működik.';
@@ -3083,7 +3083,8 @@ async function renderRobot() {
     const start = per === 'het' ? r.start : mondayOf(r.start), t = today();
     const days = rbDays(rb.periods, start, r.end, first?.at, last?.at);
     const cell = (x) => {
-      if (x.d < r.start || x.d > t) return '<div class="rb-day fut"></div>';
+      if (x.d < r.start) return '<div class="rb-day pad"></div>';
+      if (x.d > t) return `<div class="rb-day fut"><span class="d">${Number(x.d.slice(8))}.</span></div>`;
       const p = x.p, pcs = p ? Object.values(p.gi).reduce((a, v) => a + v, 0) : 0;
       return `<div class="rb-day ${x.st}" title="${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}</span>
         ${p && x.st !== 'off' ? `<b>${rbDur(p.run)}</b><small>ív ${rbDur(p.arc)}${pcs ? ` · ${pcs} db` : ''}</small>` : `<small>${x.st === 'none' ? (x.d > (last?.at || '') ? 'még nincs feltöltve' : 'nincs adat') : 'nem ment'}</small>`}</div>`;
@@ -3110,17 +3111,14 @@ async function renderRobot() {
         <td class="n r"><b style="font-size:18px">${g.done}</b></td></tr>`).join('')}</tbody></table></div>
       <p class="muted gy-foot" style="text-align:left;margin-top:8px">Ha egy terméknek több programja van (pl. 0611 R, 0610 L, Tárcsa), a kész darab az, amelyik „zárja a darabot” (ami utoljára fut). Ha a számok nem egyeznek, valami félbemaradt.</p></div>`;
   };
-  const payHtml = () => {
-    const price = rb.settings.price, all = rbPieces(rbStats(rb.periods, [], '0000-01-01', '9999-12-31').gi, rb.settings.gi || {});
-    const savedMin = all.reduce((a, g) => a + g.saved, 0);
-    const months = first && last ? (localMs(last.at) - localMs(first.at)) / (30.44 * 86400000) : 0;
-    const pb = payback({ price, wage, savedMin, months });
-    const miss = [!(price > 0) && 'a robot ára', !(wage > 0) && 'az órabér', !savedMin && 'a kézi idő / db (a darabot záró programnál)'].filter(Boolean);
-    const yrs = (m) => (m >= 12 ? `${Math.floor(m / 12)} év ${Math.round(m % 12)} hónap` : `${Math.round(m)} hónap`);
-    return `<div class="card glass rb-pay"><h2>Megtérülés</h2>${pb && savedMin ? `<div class="gy-kpis"><div><span>Megtakarított kézi idő</span><b>${gyMin(savedMin * 60000)}</b><small>${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta</small></div>
-        <div><span>Megtakarítás</span><b>${rbFt(pb.savedFt)}</b></div><div><span>Havonta átlag</span><b>${rbFt(pb.perMonth)}</b></div><div><span>Megtérül</span><b>${pb.months ? yrs(pb.months) : '–'}</b><small>a robot ára: ${rbFt(price)}</small></div></div>
-        <p class="muted gy-foot" style="text-align:left;margin-top:8px">Megtakarítás = kész darab × kézi perc / db × órabér. Durva becslés: a felrakás, levétel ideje még nincs levonva (a Gyártás kísérő méri).</p>`
-      : `<p class="muted" style="margin:0">Még hiányzik: ${esc(miss.join(', ') || 'adat')}. ${isRO() ? '' : 'Beállítás lent.'}</p>`}</div>`;
+  // Eddig összesen (Alex, dec. 9.: „az eddigi hegesztéseket nem látja?”): a robot élettartam-számlálója az utolsó mentésben.
+  // Napokra csak két mentés között bontható – a korábbi napok nincsenek meg a robotban.
+  const totalHtml = () => {
+    if (!last) return '';
+    const since = last.since ? huShort.format(toDate(last.since.slice(0, 10))) + ' ' + last.since.slice(0, 4) : 'a számláló kezdete';
+    return `<div class="card glass"><h2>Eddig összesen <small class="muted" style="font-weight:500">(${esc(since)} óta, a robot számlálója)</small></h2>
+      <div class="gy-kpis"><div><span>Bekapcsolva</span><b>${rbDur(last.pon)}</b></div><div><span>Robot futott</span><b>${rbDur(last.run)}</b></div><div><span>Ív ég</span><b>${rbDur(last.arc)}</b><small>a futás ${rbPct(last.run ? last.arc / last.run : 0)}-a</small></div></div>
+      <p class="muted gy-foot" style="text-align:left;margin-top:8px">Napokra bontva csak két mentés között látszik (az első napi szám a második mentés után jön). A régebbi napokat a robot nem tárolja – csak ezt az összeget és az utolsó ~2 hét hibáit.</p></div>`;
   };
   const wearHtml = () => {
     const w = wearSince(Array.isArray(ch) ? ch : [], rb.backups, RB_WEAR);
@@ -3130,19 +3128,16 @@ async function renderRobot() {
   };
   const setHtml = () => {
     if (isRO()) return '';
-    if (!setOpen) return `<div class="gy-row gy-end"><button class="btn" type="button" data-a="set"><i data-lucide="settings"></i>Beállítás: GI számok, robot ára, órabér</button></div>`;
+    if (!setOpen) return '';
     const rows = setRows || [];
     const opts = (pid) => `<option value="">– termék –</option>${products.map((p) => `<option value="${esc(p.id)}"${p.id === pid ? ' selected' : ''}>${esc(p.sku)} ${esc(p.name || '')}</option>`).join('')}`;
-    return `<div class="card glass rb-set"><h2>Beállítás</h2>
+    return `<div class="card glass rb-set"><h2>GI számok</h2>
       <p class="muted" style="margin:0">Minden program végén: <b>ADD GI00xx 1</b> (termékenként, programonként más szám). Itt mondod meg, melyik szám melyik termék melyik programja. Ami utoljára fut (pl. a Tárcsa), az „zárja a darabot”.</p>
-      <div class="gy-scroll"><table class="gy-tb"><thead><tr><th>GI</th><th>Termék</th><th>Program / rész</th><th>Zárja a darabot</th><th>Kézi perc / db</th><th></th></tr></thead><tbody>
+      <div class="gy-scroll"><table class="gy-tb"><thead><tr><th>GI</th><th>Termék</th><th>Program / rész</th><th>Zárja a darabot</th><th></th></tr></thead><tbody>
       ${rows.map((x, i) => `<tr data-i="${i}"><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"></td><td><select data-f="pid" aria-label="Termék">${opts(x.pid)}</select></td>
-        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td>
-        <td><input type="number" min="0" step="1" data-f="min" value="${x.min ?? ''}" style="width:6em" aria-label="Kézi perc / db"></td><td><button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button></td></tr>`).join('')}
+        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td><td><button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button></td></tr>`).join('')}
       </tbody></table></div>
       <div class="gy-row"><button class="btn" type="button" data-a="row-add"><i data-lucide="plus"></i>Új GI sor</button></div>
-      <div class="gy-row"><label>A robot ára (Ft) <input type="number" min="0" id="rbPrice" value="${rb.settings.price ?? ''}"></label><label>Órabér (Ft/óra) <input type="number" min="0" id="rbWage" value="${wage ?? ''}"></label></div>
-      <p class="muted" style="margin:0">A kézi perc / db: mennyi idő lenne kézzel hegeszteni egy darabot. Csak a darabot záró sorba kell.</p>
       <div class="gy-row gy-end"><button class="btn" type="button" data-a="set-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="set-save"><i data-lucide="check"></i>Mentés</button></div></div>`;
   };
   const howHtml = `<details class="card glass rb-how"><summary><b>Hogyan működik?</b></summary>
@@ -3153,7 +3148,7 @@ async function renderRobot() {
       <p class="muted">Napok: zöld = legalább 5 perc futás vagy 1 perc ív, sárga = csak be volt kapcsolva, szürke = nem volt mentés (ki volt kapcsolva). A napi szám a két mentés közötti különbség (előző nap 14:45 → aznap 14:45).</p></details>`;
   const draw = () => {
     const r = statRange(per, off), s = rbStats(rb.periods, rb.errs || [], r.start, r.end);
-    $('#rbS').innerHTML = `<div class="gy-per"><div class="tm-tabs">${[['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
+    $('#rbS').innerHTML = `${setHtml()}<div class="gy-per"><div class="tm-tabs">${[['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
         <button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b>${esc(r.label)}</b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"${off >= 0 ? ' disabled' : ''}><i data-lucide="chevron-right"></i></button></div>
       <div class="gy-kpis gy-kpis-l glass card"><div><span>Robot futott</span><b>${rbDur(s.run)}</b><small>Running</small></div><div><span>Ív ég</span><b>${rbDur(s.arc)}</b><small>a futás ${rbPct(s.arcPct)}-a</small></div>
         <div><span>Kihasználtság</span><b>${rbPct(s.util)}</b><small>gyártási napokon a bekapcsolt időből</small></div><div><span>Gyártási nap</span><b>${s.prodDays}</b><small>${s.onDays ? `+ ${s.onDays} csak bekapcsolva` : 'bekapcsolva ' + rbDur(s.pon)}</small></div>
@@ -3161,29 +3156,29 @@ async function renderRobot() {
       <div class="card glass">${daysHtml(r)}</div>
       ${errHtml(s)}
       ${piecesHtml(s)}
-      <div class="gy-two">${payHtml()}${wearHtml() || '<div></div>'}</div>
-      ${setHtml()}
+      ${wearHtml()}
+      ${totalHtml()}
       ${howHtml}`;
     icons();
   };
   const readRows = () => $$('.rb-set tr[data-i]').map((tr) => {
     const v = (f) => tr.querySelector(`[data-f="${f}"]`);
-    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: v('min').value === '' ? null : Number(v('min').value) };
+    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: setRows?.[Number(tr.dataset.i)]?.min ?? null };
   });
+  const openSet = () => { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 50, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  $('#rbSetBtn')?.addEventListener('click', () => (setOpen ? (setOpen = false, draw()) : openSet()));
   $('#rbS').addEventListener('click', async (e) => {
     const p = e.target.closest('[data-per]'); if (p) { e.preventDefault(); per = p.dataset.per; off = 0; draw(); return; }
     const o = e.target.closest('[data-off]'); if (o && !o.disabled) { off = Math.min(0, off + Number(o.dataset.off)); draw(); return; }
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const a = b.dataset.a;
-    if (a === 'set') { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 50, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
     if (a === 'row-add') { setRows = readRows(); const mx = Math.max(49, ...setRows.map((x) => Number(x.n) || 0)); setRows.push({ n: mx + 1, pid: null, label: '', fin: false, min: null }); draw(); return; }
     if (a === 'row-del') { setRows = readRows(); setRows.splice(Number(b.dataset.i), 1); draw(); return; }
     if (a === 'set-save') {
       const rows = readRows(), gi = {};
       for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min }; }
-      const price = $('#rbPrice').value === '' ? null : Number($('#rbPrice').value), w = $('#rbWage').value === '' ? null : Number($('#rbWage').value);
-      try { rb.settings = await guarded(() => api.rbSet({ gi, price, wage: w })); wage = rb.settings.wage || wage; setOpen = false; toast('Elmentve.'); draw(); }
+      try { rb.settings = await guarded(() => api.rbSet({ gi, price: rb.settings.price ?? null, wage: rb.settings.wage ?? null })); setOpen = false; toast('Elmentve.'); draw(); }
       catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
     }
   });
