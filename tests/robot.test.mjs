@@ -264,3 +264,10 @@ test('kézi darabjavítás (adj): a napra kerül, a szerver menti és megtartja'
   await call('rb_set', { gi: { 1: { pid: null, label: 'y', fin: true } } });   // a GI számok mentése nem törli a javítást
   assert.equal((await call('rb_list')).settings.adj.length, 1);
 });
+
+test('változatok: egy mappában jobbos + balos, mindkettő zárja → külön számol + össz.', () => {
+  const g = rbPieces({ 1: 5, 10: 4, 3: 9 }, { 1: { pid: 'p', label: 'Jobb', fin: true }, 10: { pid: 'p', label: 'Bal', fin: true }, 3: { pid: 'p', label: 'Tárcsa', fin: false } });
+  assert.equal(g.length, 1); assert.equal(g[0].done, 9);
+  assert.deepEqual(g[0].vars.map((v) => [v.label, v.count]), [['Jobb', 5], ['Bal', 4]]);
+  assert.equal(rbPieces({ 1: 5 }, { 1: { pid: 'p', fin: true } })[0].vars, null);
+});

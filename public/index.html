@@ -3117,7 +3117,13 @@ async function renderRobot() {
         return `<tr><td>${ref ? `<a href="#/teszt/${esc(ref.p.id)}"><b>${esc(ref.p.sku)}</b> · ${esc(ref.x.name)} · ${esc(ref.v.v)}</a>` : `<b>${esc(x.prog)}</b>`}<small>${esc(x.step || '')}</small></td><td>${x.codes.map((c) => `<span class="rb-code">${esc(c)}</span>`).join(' ')}</td><td class="n r"><b>${x.n}×</b></td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Nincs programhoz kötött hiba.</p>'}</div></div>`;
   };
-  // Darab termékenként – soronként szerkeszthető (Alex, dec. 9.): GI szám, termék, program, zárja + darabjavítás
+  // egy GI sor a Darab tábla szerkesztőjében (változat / program): szám, név, zárja, darabjavítás, törlés
+  const pcStepHtml = (x) => `<div class="gy-row rb-pc-step"${x.n ? ` data-n="${esc(x.n)}"` : ''} style="gap:6px;margin:0 0 6px;flex-wrap:nowrap">GI <input type="number" min="1" max="9999" data-f="n" value="${esc(x.n || '')}" style="width:4.6em" aria-label="GI szám">
+      <input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. Jobb, Bal, Tárcsa" style="width:8.5em" aria-label="Változat / program">
+      <label class="muted" title="Ez zárja a darabot (ez számít kész darabnak)"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''}> zárja</label>
+      <input type="number" step="1" data-f="adj" value="0" style="width:4.2em" aria-label="Darab javítás" title="Darab javítás (pl. −3 a tesztfutásokra)">
+      <button class="icon-btn" type="button" data-a="pc-step-del" aria-label="GI sor törlése" title="Törlés"><i data-lucide="x"></i></button></div>`;
+  // Darab termékenként – soronként szerkeszthető (Alex, dec. 9.): GI szám, termék, változat/program, zárja + darabjavítás
   const piecesHtml = (s, r) => {
     const rows = rbPieces(s.gi, rb.settings.gi || {});
     if (!rows.length) return `<div class="card glass"><h2>Darab termékenként</h2><p class="muted" style="margin:0">Nincs darab. A darabot a program végén lévő <b>ADD GI0002 1</b> számolja. A számot a DTPS termékmappa nevéből veszi (pl. „3100.0120 - Kontener eleje hatulja <b>GI-2</b>” → GI0002), vagy fent a <b>GI számok</b> gombbal adod meg.</p></div>`;
@@ -3127,20 +3133,18 @@ async function renderRobot() {
     const row = (g) => {
       if (pcEdit === key(g)) {
         return `<tr class="rb-pc-edit" data-k="${esc(key(g))}"><td><select data-f="pid" aria-label="Termék">${opts(g.pid)}</select></td>
-          <td>${g.steps.map((x) => `<div class="gy-row rb-pc-step" data-n="${esc(x.n)}" style="gap:6px;margin:0 0 6px">GI <input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5em" aria-label="GI szám">
-            <input type="text" data-f="label" maxlength="80" value="${esc(rb.settings.gi?.[x.n]?.label || '')}" placeholder="program (pl. Tárcsa)" style="width:9em" aria-label="Program">
-            <label class="muted"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''}> zárja</label></div>`).join('')}</td>
-          <td class="r"><b style="font-size:18px">${g.done}</b><label class="muted" style="display:block;margin-top:6px">javítás<br><input type="number" step="1" data-f="adj" value="0" style="width:5em" aria-label="Darab javítás"></label>
-            <small class="muted">${esc(huShort.format(toDate(adjDay)))} napra</small>
+          <td><div class="muted" style="font-size:12px;margin-bottom:4px">GI · változat / program · zárja · javítás (db)</div>${g.steps.map((x) => pcStepHtml({ ...x, label: rb.settings.gi?.[x.n]?.label || '' })).join('')}
+            <button class="btn" type="button" data-a="pc-step-add"><i data-lucide="plus"></i>Változat / program (GI)</button></td>
+          <td class="r"><b style="font-size:18px">${g.done}</b><small class="muted" style="display:block">javítás: ${esc(huShort.format(toDate(adjDay)))} napra</small>
             <div class="gy-row gy-end" style="margin-top:6px"><button class="btn" type="button" data-a="pc-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="pc-save"><i data-lucide="check"></i>Mentés</button></div></td></tr>`;
       }
       return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
-        <td class="n r"><b style="font-size:18px">${g.done}</b>${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>`;
+        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>`;
     };
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map(row).join('')}</tbody></table></div>
-      <p class="muted gy-foot" style="text-align:left;margin-top:8px">Ha egy terméknek több programja van (pl. 0611 R, 0610 L, Tárcsa), a kész darab az, amelyik „zárja a darabot” (ami utoljára fut). Ha a számok nem egyeznek, valami félbemaradt. A ceruzával átírod a GI számot, a terméket, és javíthatod a darabot (pl. tesztfutás: −3).</p></div>`;
+      <p class="muted gy-foot" style="text-align:left;margin-top:8px">Ha egy terméknek több programja van (pl. 0611 R, 0610 L, Tárcsa), a kész darab az, amelyik „zárja a darabot” (ami utoljára fut). Ha a számok nem egyeznek, valami félbemaradt. A ceruzával átírod a GI számot, a terméket, és javíthatod a darabot (pl. tesztfutás: −3). Ha egy mappában két termék van (jobbos + balos, eleje + hátulja): „+ Változat” – mindegyik saját GI-vel, mindkettő „zárja”, külön számol.</p></div>`;
   };
   // Eddig összesen (Alex, dec. 9.: „az eddigi hegesztéseket nem látja?”): a robot élettartam-számlálója az utolsó mentésben.
   // Napokra csak két mentés között bontható – a korábbi napok nincsenek meg a robotban.
@@ -3208,19 +3212,29 @@ async function renderRobot() {
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
     if (a === 'pc-edit') { pcEdit = b.dataset.k; draw(); return; }
     if (a === 'pc-cancel') { pcEdit = null; draw(); return; }
+    if (a === 'pc-step-add') {
+      const tr = b.closest('tr'), used = new Set(Object.keys(rb.settings.gi || {}).concat($$('.rb-pc-step [data-f="n"]', tr).map((x) => x.value)));
+      let n = 1; while (used.has(String(n))) n++;
+      b.insertAdjacentHTML('beforebegin', pcStepHtml({ n, label: '', fin: true })); icons(); return;
+    }
+    if (a === 'pc-step-del') { const st = b.closest('.rb-pc-step'); st.hidden = true; st.dataset.del = '1'; return; }
     if (a === 'pc-save') {
       const tr = b.closest('tr'), pid = tr.querySelector('[data-f="pid"]').value || null;
       const old = rb.settings.gi || {}, adj = [...(rb.settings.adj || [])];
-      const steps = $$('.rb-pc-step', tr).map((x) => ({ old: x.dataset.n, n: String(Math.round(Number(x.querySelector('[data-f="n"]').value))), label: x.querySelector('[data-f="label"]').value.trim(), fin: x.querySelector('[data-f="fin"]').checked }));
+      const all = $$('.rb-pc-step', tr).map((x) => ({ old: x.dataset.n, del: x.dataset.del === '1', n: String(Math.round(Number(x.querySelector('[data-f="n"]').value))), label: x.querySelector('[data-f="label"]').value.trim(), fin: x.querySelector('[data-f="fin"]').checked, v: Math.round(Number(x.querySelector('[data-f="adj"]').value) || 0) }));
+      const steps = all.filter((x) => !x.del);
       if (steps.some((x) => !(Number(x.n) >= 1 && Number(x.n) <= 9999))) { toast('Hibás GI szám (1–9999).'); return; }
-      const olds = new Set(steps.map((x) => x.old));
+      if (new Set(steps.map((x) => x.n)).size < steps.length) { toast('Egy GI szám kétszer szerepel.'); return; }
+      const clash = steps.find((x) => x.n !== x.old && old[x.n] && !all.some((y) => y.old === x.n));
+      if (clash) { toast(`A GI${clash.n.padStart(4, '0')} már másik termékhez tartozik.`); return; }
+      const olds = new Set(all.map((x) => x.old).filter(Boolean));
       const gi = Object.fromEntries(Object.entries(old).filter(([n]) => !olds.has(n)));
       for (const x of steps) {
         const o = old[x.old] || {};
-        gi[x.n] = { pid, label: x.label, fin: x.fin, min: o.min ?? null, ...(o.auto && x.n === x.old && o.pid === pid ? { auto: true } : {}) };
+        gi[x.n] = { pid, label: x.label, fin: x.fin, min: o.min ?? null, ...(o.auto && steps.length === 1 && x.n === x.old && o.pid === pid && x.label === (o.label || '') ? { auto: true } : {}) };
       }
-      const v = Math.round(Number(tr.querySelector('[data-f="adj"]').value) || 0);
-      if (v) { const rr = statRange(per, off), fin = steps.find((x) => x.fin) || steps[0]; adj.push({ d: rr.end > today() ? today() : addDays(rr.end, -1), n: fin.n, v }); }
+      const rr = statRange(per, off), ad = rr.end > today() ? today() : addDays(rr.end, -1);
+      for (const x of steps) if (x.v) adj.push({ d: ad, n: x.n, v: x.v });
       try {
         const next = await guarded(() => api.rbSet({ gi, adj, price: rb.settings.price ?? null, wage: rb.settings.wage ?? null }));
         rb.settings = { ...next, gi: products.length ? giAuto(products, next.gi || {}) : next.gi };
