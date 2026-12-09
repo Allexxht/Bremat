@@ -892,6 +892,7 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
 .rb-pc-tog { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--muted); font: 600 12.5px inherit; cursor: pointer; } .rb-pc-tog svg { width: 15px; height: 15px; transition: transform .15s; } .rb-pc-tog[aria-expanded="true"] :is(svg, i) { display: inline-block; transform: rotate(90deg); }
 .rb-pc-sub > td { padding-top: 0; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
+.gy-tb .icon-btn.rb-pc-pen { width: 26px; height: 26px; border-radius: 8px; vertical-align: middle; color: var(--muted); } .rb-pc-pen svg { width: 15px; height: 15px; } .rb-pc-pen .ms.lc { font-size: 16px; }
 .rb-st { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
 .rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
@@ -3146,14 +3147,14 @@ async function renderRobot() {
       const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g));
       const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${parts.length} program</button>` : '';
       const norm = (t) => String(t || '').trim().toLowerCase();
-      const sub = open ? `<tr class="rb-pc-sub"><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
+      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
         const v = latestOf(x), st = stateOf(x), mine = g.steps.filter((y) => norm(y.label) === norm(x.name));
         return `<tr><td><b>${esc(x.name)}</b><small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
           <td class="r">${mine.length ? mine.map((y) => `<span class="rb-step${y.fin ? ' fin' : ''}"><b>${y.count}</b><small>GI${String(y.n).padStart(4, '0')}${y.fin ? ' · zárja' : ''}</small></span>`).join('') : '<small class="muted">nincs saját GI</small>'}</td></tr>`;
       }).join('')}</tbody></table><p class="muted gy-foot" style="text-align:left;margin:6px 0 0">Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.</p></td></tr>` : '';
       return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}${tog}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(/^GI\d{4}$/.test(x.label) ? (x.fin ? 'kész darab' : 'lépés') : x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
-        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
+        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn rb-pc-pen" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
     };
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map(row).join('')}</tbody></table></div>
@@ -3227,7 +3228,11 @@ async function renderRobot() {
     const a = b.dataset.a;
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
     if (a === 'pc-edit') { pcEdit = b.dataset.k; draw(); return; }
-    if (a === 'pc-open') { const k = b.dataset.k; if (pcOpen.has(k)) pcOpen.delete(k); else pcOpen.add(k); draw(); return; }
+    if (a === 'pc-open') {   // csak a fület nyitjuk – nincs újrarajzolás (Alex: „újratölt az egész oldal”)
+      const k = b.dataset.k, on = !pcOpen.has(k), sub = [...document.querySelectorAll('.rb-pc-sub')].find((x) => x.dataset.k === k);
+      if (on) pcOpen.add(k); else pcOpen.delete(k);
+      b.setAttribute('aria-expanded', String(on)); if (sub) sub.hidden = !on; return;
+    }
     if (a === 'pc-cancel') { pcEdit = null; draw(); return; }
     if (a === 'pc-step-add') {
       const tr = b.closest('tr'), used = new Set(Object.keys(rb.settings.gi || {}).concat($$('.rb-pc-step [data-f="n"]', tr).map((x) => x.value)));
