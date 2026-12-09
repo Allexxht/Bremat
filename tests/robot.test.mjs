@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBackupTime, parseAccum, parseAlarm, parseVars, parseBackup, rbPeriods, rbDays, rbStats, normProg, progMatch,
-  errsForProduct, localMs, rbForGy, rbPieces, finGis, wearSince, payback, RbError, giFromFolder, giAuto, giSame, rbSplit, rbEvidence } from '../public/robot.js';
+  errsForProduct, localMs, rbForGy, rbPieces, finGis, wearSince, payback, RbError, giFromFolder, giAuto, giSame, rbSplit, rbEvidence, rbLong } from '../public/robot.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -245,8 +245,9 @@ test('GI: a régi (4 bájtos) olvasás értékei is javulnak (196611 = 3)', () =
   assert.deepEqual(per[0].gi, { 1: 2 });
 });
 
-test('túlóra: hónapos kimaradást nem oszt szét a ritka hibákra', () => {
+test('hónapos kimaradás (régi backup): nem a mai napé, külön sor', () => {
   const per = rbPeriods([{ at: '2026-07-10T10:00:00', pon: 0, run: 0, arc: 0, gi: {} }, { at: '2026-12-09T14:20:00', pon: 9e5, run: 30000, arc: 15000, gi: {} }]);
   const d = rbSplit(per, rbEvidence({ errs: [{ k: 'weld', t: '2026-07-10T09:26:00' }, { k: 'weld', t: '2026-12-01T09:00:00' }] }));
-  assert.equal(d.length, 1); assert.equal(d[0].to, '2026-12-09T14:20:00'); assert.equal(d[0].run, 30000);
+  assert.equal(d.length, 0);   // nem kerül a dec. 9-i napra
+  assert.equal(rbLong(per).length, 1); assert.equal(rbLong(per)[0].run, 30000);
 });

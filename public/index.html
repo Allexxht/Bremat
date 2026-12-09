@@ -1052,7 +1052,7 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
-import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence } from '/robot.js';
+import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
@@ -3100,8 +3100,11 @@ async function renderRobot() {
         ${p && x.st !== 'off' ? `<b>${rbDur(p.run)}</b><small>ív ${rbDur(p.arc)}${pcs ? ` · ${pcs} db` : ''}</small>` : `<small>${x.st === 'none' ? (x.d > (last?.at || '') ? 'még nincs feltöltve' : 'nincs adat') : 'nem ment'}</small>`}</div>`;
     };
     return `<h2>Napok</h2><div class="rb-cal">${WDAYS.map((w) => `<span class="h">${w}</span>`).join('')}${days.map(cell).join('')}</div>
-      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span><span>≈ túlóra a saját napjára osztva</span></div>`;
+      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span><span>≈ túlóra a saját napjára osztva</span></div>${longHtml(start, r.end)}`;
   };
+  // 7 napnál hosszabb kimaradás (pl. régi backup júliusból): nem egy nap munkája – külön sor, napokra nem bontható
+  const longHtml = (a, b) => rbLong(rb.periods).filter((p) => p.to.slice(0, 10) >= a && p.from.slice(0, 10) < b).map((p) =>
+    `<p class="muted gy-foot rb-long" style="text-align:left;margin-top:8px"><b>${esc(rbWhen(p.from).split(' ').slice(0, 2).join(' '))} – ${esc(rbWhen(p.to).split(' ').slice(0, 2).join(' '))}:</b> robot futott ${rbDur(p.run)}, ív ${rbDur(p.arc)}${Object.values(p.gi).some(Boolean) ? `, ${rbPieces(p.gi, rb.settings.gi || {}).reduce((x, g) => x + g.done, 0)} db` : ''} – közben nem volt mentés, ezért napokra nem bontható (az „Eddig összesen”-ben benne van).</p>`).join('');
   const errHtml = (s) => {
     const codes = s.errs.codes.slice(0, 10), progs = s.errs.progs.slice(0, 10);
     return `<div class="gy-two">
