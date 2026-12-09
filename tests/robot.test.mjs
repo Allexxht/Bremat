@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBackupTime, parseAccum, parseAlarm, parseVars, parseBackup, rbPeriods, rbDays, rbStats, normProg, progMatch,
-  errsForProduct, localMs, rbForGy, rbPieces, finGis, wearSince, payback, RbError } from '../public/robot.js';
+  errsForProduct, localMs, rbForGy, rbPieces, finGis, wearSince, payback, RbError, giFromFolder, giAuto, giSame, rbSplit, rbEvidence } from '../public/robot.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -200,4 +200,35 @@ test('szerver: rb_up (kétszer is), rb_list, rb_set; olvasó nem látja az órab
   const v = await call('rb_list', {}, 'olvaso-kod-12345');
   assert.equal(v.settings.wage, undefined); assert.equal(v.settings.price, 15000000);
   await assert.rejects(call('rb_set', { price: 1 }, 'olvaso-kod-12345'), /Olvasói/);
+});
+
+test('GI a mappanévből (PC tool lista)', () => {
+  assert.equal(giFromFolder('3100.611-610 R - Konténer cső GI-1'), 1);
+  assert.equal(giFromFolder('2950.7504 - Voorraadmenger S-series  - kad extra   GI-5'), 5);
+  assert.equal(giFromFolder('2950.7504 - x GI0050'), 50);
+  assert.equal(giFromFolder('2523.0140 - Kis lokharito'), null);
+  assert.equal(giFromFolder('2950.GIGA - x'), null);
+  const prods = [{ id: 'a', folder: 'x - A GI-1' }, { id: 'b', folder: 'y - B GI-2', gone: true }, { id: 'c', folder: 'z - C' }];
+  const g = giAuto(prods, { 1: { pid: 'zz', label: 'régi', fin: false }, 7: { pid: 'c', label: 'Tárcsa', fin: true }, 9: { pid: 'q', auto: true } });
+  assert.deepEqual(Object.keys(g).sort(), ['1', '7']);
+  assert.equal(g[1].pid, 'a'); assert.equal(g[1].auto, true); assert.equal(g[1].fin, true);
+  assert.equal(g[7].label, 'Tárcsa');
+  assert.ok(giSame(g, giAuto(prods, g)));
+});
+
+test('túlóra: a mentés utáni futás a saját napjára kerül (nyomok szerint), az összeg megmarad', () => {
+  const B = (at, pon, run, arc, gi) => ({ at, pon, run, arc, gi });
+  const per = rbPeriods([B('2026-12-07T14:45:00', 0, 0, 0, { 2: 0 }), B('2026-12-08T14:45:00', 30000, 10000, 5000, { 2: 6 }), B('2026-12-09T14:45:00', 60000, 20000, 10000, { 2: 11 })]);
+  // nyom nélkül: mint eddig, a mentés napján
+  assert.deepEqual(rbSplit(per, []).map((p) => [p.to.slice(0, 10), p.run, p.est]), [['2026-12-08', 10000, false], ['2026-12-09', 10000, false]]);
+  // 12-08 túlóra 15:30–17:30 + 12-09 reggel 7–9 (Gyártás kísérő hegesztés)
+  const segs = [{ from: localMs('2026-12-08T15:30:00'), to: localMs('2026-12-08T17:30:00') }, { from: localMs('2026-12-09T07:00:00'), to: localMs('2026-12-09T09:00:00') }];
+  const d = rbSplit(per, rbEvidence({ segs }));
+  assert.deepEqual(d.map((p) => [p.to.slice(0, 10), p.run, p.gi[2], p.est]), [['2026-12-08', 15000, 9, true], ['2026-12-09', 5000, 2, true]]);
+  const s = rbStats(d, [], '2026-12-01', '2027-01-01');
+  assert.equal(s.run, 20000); assert.equal(s.gi[2], 11); assert.equal(Math.round(s.pon), 60000);
+  // csak a túlórában volt nyom → a második időszak egésze az előző napé
+  const d2 = rbSplit(per, rbEvidence({ errs: [{ k: 'weld', t: '2026-12-08T16:00:00' }] }));
+  assert.deepEqual(d2.map((p) => [p.to.slice(0, 10), p.run]), [['2026-12-08', 20000], ['2026-12-09', 0]]);
+  assert.equal(d2[1].st, 'on');   // a 12-09-i reggeli műszakban be volt kapcsolva
 });

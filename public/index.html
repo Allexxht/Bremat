@@ -1052,7 +1052,7 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
-import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince } from '/robot.js';
+import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
@@ -1259,7 +1259,7 @@ function demoPt(newId) {
   op(1, { type: 'test_ok', part: part('OLDAL_L_K+TUBE') });
   op(1, { type: 'test_fix', part: part('V_FAL_K+EGYEB'), text: 'Varrat vége még mindig beég – áramot csökkenteni' });
   const q = (folder, list, d) => syncProduct(null, { folder, programs: list.map((n) => P(n, d)) }, ctx(d));
-  let m = q('2950.5750 - Mokus Kerek', ['R001_2950_5750_PALAST.rp4', 'R001_V3_2950_5750_PALAST.rp4', 'R001_2950_5750_FENEK.rp4', 'R001_V1_2950_5750_FENEK.rp4'], 30);
+  let m = q('2950.5750 - Mokus Kerek GI-7', ['R001_2950_5750_PALAST.rp4', 'R001_V3_2950_5750_PALAST.rp4', 'R001_2950_5750_FENEK.rp4', 'R001_V1_2950_5750_FENEK.rp4'], 30);
   for (const x of m.parts) m = applyOp(m, { type: 'test_ok', part: x.id }, { now: at(28), newId });
   let k = q('3100.0120 - Kontener eleje hatulja', ['R001_3100_0120_ELEJE.rp4', 'R001_V2_3100_0120_HATULJA.rp4', 'R001_3100_0120_SAROK.rp4'], 60);
   k = applyOp(k, { type: 'test_fix', part: k.parts.find((x) => x.key === 'HATULJA').id, text: 'Nincs összerakott termék – később folytatom\nSarokvarrat kezdete 2 mm-rel elcsúszik' }, { now: at(58), newId });
@@ -3049,6 +3049,13 @@ async function rbLoad(force = false) {
   return rbCache;
 }
 const rbDur = (sec) => gyMin((sec || 0) * 1000);
+// Napi bontás (túlóra a saját napjára): nyomok = Gyártás kísérő hegesztés, Robot programok tesztjei, hibák
+function rbDaily(rb, products, gyItems) {
+  const now = Date.now(), segs = [];
+  for (const g of gyItems || []) for (const x of gyStats(g, gyOffice(g.id), now).segs) if (x.k === 'heg') segs.push(x);
+  for (const p of products || []) for (const r of p.runs || []) if (r.to) segs.push({ from: Date.parse(r.from), to: Date.parse(r.to) });
+  return rbSplit(rb.periods, rbEvidence({ errs: rb.errs || [], segs }));
+}
 const rbPct = (v) => `${Math.round((v || 0) * 100)}%`;
 const rbWhen = (lt) => (lt ? `${huShort.format(toDate(lt.slice(0, 10)))} ${lt.slice(11, 16)}` : '–');
 const RB_WEAR = ['aramatado', 'gazfuvoka', 'spiral', 'huzalvezeto', 'adagologorgo', 'hegesztohuzal'];
@@ -3068,6 +3075,9 @@ async function renderRobot() {
   const [rb, pl, ch, gy] = await Promise.all([guarded(() => rbLoad(true)), api.ptList().catch(() => ({ products: [] })), api.checks().catch(() => []), api.gyList().catch(() => null)]);
   if (gy) gyCache = gy;
   const products = pl.products || [];
+  // GI számok a DTPS mappanevekből (Alex, dec. 9.: „… GI-2”) – a szerver is elmenti a Robot programok betöltésekor
+  if (products.length) rb.settings = { ...rb.settings, gi: giAuto(products, rb.settings.gi || {}) };
+  const daily = rbDaily(rb, products, gyCache?.items);
   let per = 'het', off = 0, setOpen = false, setRows = null;
   const last = (rb.backups || []).at(-1), first = (rb.backups || [])[0];
   $('#rbSub').innerHTML = last ? `A robot napi backupjából. Utolsó mentés: <b>${esc(rbWhen(last.at))}</b> · ${rb.backups.length} mentés ${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta.`
@@ -3076,21 +3086,21 @@ async function renderRobot() {
 
   const daysHtml = (r) => {
     if (per === 'ev') {
-      const months = r.b.map((m) => { const s = rbStats(rb.periods, [], `${m.key}-01`, addDays(`${m.key}-01`, 31).slice(0, 7) + '-01'); return { m, s }; });
+      const months = r.b.map((m) => { const s = rbStats(daily, [], `${m.key}-01`, addDays(`${m.key}-01`, 31).slice(0, 7) + '-01'); return { m, s }; });
       const mx = Math.max(1, ...months.map((x) => x.s.run));
       return `<h2>Hónapok</h2>${months.map(({ m, s }) => `<div class="gy-hbar"><span>${m.l}</span><i><b style="width:${(s.run / mx) * 100}%;background:${DAY_STATES.prod.c}"></b></i><em>${s.run ? `${rbDur(s.run)} · ${s.prodDays} nap · ${s.pieces} db` : '–'}</em></div>`).join('')}`;
     }
     const start = per === 'het' ? r.start : mondayOf(r.start), t = today();
-    const days = rbDays(rb.periods, start, r.end, first?.at, last?.at);
+    const days = rbDays(daily, start, r.end, first?.at, last?.at);
     const cell = (x) => {
       if (x.d < r.start) return '<div class="rb-day pad"></div>';
       if (x.d > t) return `<div class="rb-day fut"><span class="d">${Number(x.d.slice(8))}.</span></div>`;
-      const p = x.p, pcs = p ? Object.values(p.gi).reduce((a, v) => a + v, 0) : 0;
-      return `<div class="rb-day ${x.st}" title="${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}</span>
+      const p = x.p, pcs = p ? rbPieces(p.gi, rb.settings.gi || {}).reduce((a, g) => a + g.done, 0) : 0;   // kész darab (a záró programé)
+      return `<div class="rb-day ${x.st}" title="${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}${p?.est ? ' – a mentés után futott rész (pl. túlóra) a saját napjára osztva, becslés' : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}${p?.est ? ' ≈' : ''}</span>
         ${p && x.st !== 'off' ? `<b>${rbDur(p.run)}</b><small>ív ${rbDur(p.arc)}${pcs ? ` · ${pcs} db` : ''}</small>` : `<small>${x.st === 'none' ? (x.d > (last?.at || '') ? 'még nincs feltöltve' : 'nincs adat') : 'nem ment'}</small>`}</div>`;
     };
     return `<h2>Napok</h2><div class="rb-cal">${WDAYS.map((w) => `<span class="h">${w}</span>`).join('')}${days.map(cell).join('')}</div>
-      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span></div>`;
+      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span><span>≈ túlóra a saját napjára osztva</span></div>`;
   };
   const errHtml = (s) => {
     const codes = s.errs.codes.slice(0, 10), progs = s.errs.progs.slice(0, 10);
@@ -3104,7 +3114,7 @@ async function renderRobot() {
   };
   const piecesHtml = (s) => {
     const rows = rbPieces(s.gi, rb.settings.gi || {});
-    if (!rows.length) return `<div class="card glass"><h2>Darab termékenként</h2><p class="muted" style="margin:0">Nincs darab. A darabot a programok végén lévő <b>ADD GI00xx 1</b> számolja (pl. GI0050 = 3100.0611). A számot a Beállításban rendeled termékhez.</p></div>`;
+    if (!rows.length) return `<div class="card glass"><h2>Darab termékenként</h2><p class="muted" style="margin:0">Nincs darab. A darabot a program végén lévő <b>ADD GI0002 1</b> számolja. A számot a DTPS termékmappa nevéből veszi (pl. „3100.0120 - Kontener eleje hatulja <b>GI-2</b>” → GI0002), vagy fent a <b>GI számok</b> gombbal adod meg.</p></div>`;
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map((g) => `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
@@ -3132,10 +3142,10 @@ async function renderRobot() {
     const rows = setRows || [];
     const opts = (pid) => `<option value="">– termék –</option>${products.map((p) => `<option value="${esc(p.id)}"${p.id === pid ? ' selected' : ''}>${esc(p.sku)} ${esc(p.name || '')}</option>`).join('')}`;
     return `<div class="card glass rb-set"><h2>GI számok</h2>
-      <p class="muted" style="margin:0">Minden program végén: <b>ADD GI00xx 1</b> (termékenként, programonként más szám). Itt mondod meg, melyik szám melyik termék melyik programja. Ami utoljára fut (pl. a Tárcsa), az „zárja a darabot”.</p>
+      <p class="muted" style="margin:0">A DTPS termékmappa nevében lévő GI szám magától bekerül (pl. „… GI-2” → GI0002), azt a mappanévben írod át. Csak annak a programnak a végére tedd az <b>ADD GI0002 1</b>-et, amelyik utoljára fut (pl. a Tárcsa), különben duplán számol. Ha programonként külön számot akarsz, itt adj hozzá sort, és jelöld, melyik „zárja a darabot”.</p>
       <div class="gy-scroll"><table class="gy-tb"><thead><tr><th>GI</th><th>Termék</th><th>Program / rész</th><th>Zárja a darabot</th><th></th></tr></thead><tbody>
-      ${rows.map((x, i) => `<tr data-i="${i}"><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"></td><td><select data-f="pid" aria-label="Termék">${opts(x.pid)}</select></td>
-        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td><td><button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button></td></tr>`).join('')}
+      ${rows.map((x, i) => `<tr data-i="${i}"${x.auto ? ' data-auto="1"' : ''}><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"${x.auto ? ' disabled' : ''}></td><td><select data-f="pid" aria-label="Termék"${x.auto ? ' disabled' : ''}>${opts(x.pid)}</select>${x.auto ? '<small class="muted" style="display:block">a mappanévből</small>' : ''}</td>
+        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td><td>${x.auto ? '' : `<button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="gy-row"><button class="btn" type="button" data-a="row-add"><i data-lucide="plus"></i>Új GI sor</button></div>
       <div class="gy-row gy-end"><button class="btn" type="button" data-a="set-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="set-save"><i data-lucide="check"></i>Mentés</button></div></div>`;
@@ -3144,10 +3154,10 @@ async function renderRobot() {
       <ol><li>A robot minden nap 14:45-kor backupot csinál (pendant: Scheduled backup, Daily 14:45, max 10).</li>
       <li>Pénteken: pendant → Scheduled backup → data transport → ALL → pendrive.</li>
       <li>A pendrive-ot bedugod a gépbe: a Teendőim magától megtalálja és feltölti (csak a számlálókat, a hibanaplót és a változókat – programot nem).</li>
-      <li>Darab: minden program végén <b>ADD GI00xx 1</b> (DTPS), csak automata futásnál, a végén számol.</li></ol>
-      <p class="muted">Napok: zöld = legalább 5 perc futás vagy 1 perc ív, sárga = csak be volt kapcsolva, szürke = nem volt mentés (ki volt kapcsolva). A napi szám a két mentés közötti különbség (előző nap 14:45 → aznap 14:45).</p></details>`;
+      <li>Darab: a termék utolsó programja végén <b>ADD GI00xx 1</b> (DTPS). A szám a termékmappa nevéből jön (pl. „… GI-2” → GI0002).</li></ol>
+      <p class="muted">Napok: zöld = legalább 5 perc futás vagy 1 perc ív, sárga = csak be volt kapcsolva, szürke = nem volt mentés (ki volt kapcsolva). A napi szám a két mentés közötti különbség (előző nap 14:45 → aznap 14:45). Ami a mentés után fut (túlóra), azt a Gyártás kísérő, a teszt és a hibanapló időpontjai alapján a saját napjára tesszük (≈ jel). Ha nincs ilyen nyom, a következő mentés napjánál látszik. Elveszni nem vész el semmi: a robot számlálója összead.</p></details>`;
   const draw = () => {
-    const r = statRange(per, off), s = rbStats(rb.periods, rb.errs || [], r.start, r.end);
+    const r = statRange(per, off), s = rbStats(daily, rb.errs || [], r.start, r.end);
     $('#rbS').innerHTML = `${setHtml()}<div class="gy-per"><div class="tm-tabs">${[['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
         <button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b>${esc(r.label)}</b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"${off >= 0 ? ' disabled' : ''}><i data-lucide="chevron-right"></i></button></div>
       <div class="gy-kpis gy-kpis-l glass card"><div><span>Robot futott</span><b>${rbDur(s.run)}</b><small>Running</small></div><div><span>Ív ég</span><b>${rbDur(s.arc)}</b><small>a futás ${rbPct(s.arcPct)}-a</small></div>
@@ -3163,9 +3173,9 @@ async function renderRobot() {
   };
   const readRows = () => $$('.rb-set tr[data-i]').map((tr) => {
     const v = (f) => tr.querySelector(`[data-f="${f}"]`);
-    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: setRows?.[Number(tr.dataset.i)]?.min ?? null };
+    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: setRows?.[Number(tr.dataset.i)]?.min ?? null, auto: tr.dataset.auto === '1' };
   });
-  const openSet = () => { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 50, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const openSet = () => { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 1, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   $('#rbSetBtn')?.addEventListener('click', () => (setOpen ? (setOpen = false, draw()) : openSet()));
   $('#rbS').addEventListener('click', async (e) => {
     const p = e.target.closest('[data-per]'); if (p) { e.preventDefault(); per = p.dataset.per; off = 0; draw(); return; }
@@ -3173,11 +3183,11 @@ async function renderRobot() {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const a = b.dataset.a;
     if (a === 'set-cancel') { setOpen = false; draw(); return; }
-    if (a === 'row-add') { setRows = readRows(); const mx = Math.max(49, ...setRows.map((x) => Number(x.n) || 0)); setRows.push({ n: mx + 1, pid: null, label: '', fin: false, min: null }); draw(); return; }
+    if (a === 'row-add') { setRows = readRows(); const mx = Math.max(0, ...setRows.map((x) => Number(x.n) || 0)); setRows.push({ n: mx + 1, pid: null, label: '', fin: false, min: null }); draw(); return; }
     if (a === 'row-del') { setRows = readRows(); setRows.splice(Number(b.dataset.i), 1); draw(); return; }
     if (a === 'set-save') {
       const rows = readRows(), gi = {};
-      for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min }; }
+      for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min, ...(x.auto ? { auto: true } : {}) }; }
       try { rb.settings = await guarded(() => api.rbSet({ gi, price: rb.settings.price ?? null, wage: rb.settings.wage ?? null })); setOpen = false; toast('Elmentve.'); draw(); }
       catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
     }
@@ -3189,8 +3199,9 @@ async function renderRobot() {
 async function loadRbIsland() {
   const rb = await rbLoad(true), last = (rb.backups || []).at(-1);
   if (!last) { hwFill('rb', '<p class="hw-lead">Még nincs robot backup.</p><p class="hw-mini">Dugd be a pendrive-ot a gépbe – a Teendőim feltölti.</p>'); return; }
-  const start = mondayOf(today()), s = rbStats(rb.periods, rb.errs || [], start, addDays(start, 7));
-  const days = rbDays(rb.periods, start, addDays(start, 5), rb.backups[0].at, last.at);
+  const daily = rbDaily(rb, [], gyCache?.items);
+  const start = mondayOf(today()), s = rbStats(daily, rb.errs || [], start, addDays(start, 7));
+  const days = rbDays(daily, start, addDays(start, 5), rb.backups[0].at, last.at);
   const pcs = rbPieces(s.gi, rb.settings.gi || {}).reduce((a, g) => a + g.done, 0);
   const old = (Date.now() - localMs(last.at)) / 86400000;
   hwFill('rb', `<div class="hw-rb-row"><div><span class="hw-mini" style="margin:0">E héten futott</span><div class="hw-big" style="margin:0">${rbDur(s.run)}</div></div>
