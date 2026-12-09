@@ -1567,6 +1567,7 @@ function Tick {
   try { AutoPump; $script:au.err = '' } catch { $script:au.err = "$_"; NaploLog "Automatikus napló: $_" }
   try { RtPump } catch { NaploLog "Robot teszt: $_" }
   try { GyPump } catch { NaploLog "Gyártás: $_" }
+  try { RobotPump } catch { NaploLog "Robot napló: $_" }
 }
 
 # ---------- Automatikus szünet tétlenségnél ----------
@@ -2729,6 +2730,109 @@ function GyPump {
   GySend ([ordered]@{ action = 'gy_pc'; code = $code; op = 'ping' })
 }
 
+# ---------- Robot napló: a robot backupja a pendrive-ról (Alex, 2026. dec. 9.) ----------
+# A robot naponta 14:45-kor backupot csinál, pénteken Alex a pendanton 'data transport -> ALL'-lal
+# pendrive-ra teszi. Ha bedugja ide: a Teendőim megkeresi a backup mappákat (amiben van
+# Maintenance_Data\MNT_ACCUMULATED_TIME.RD4), és a még fel nem töltötteket egyenként elküldi
+# a Központnak (rb_up): csak 4 kis fájl (idő, számlálók, hibanapló, változók), a programok NEM.
+# A már feltöltöttek listája: robot-feltoltve.json (kulcs: a backup ideje, MGR_TIME).
+$rbFile = Join-Path $dir 'robot-feltoltve.json'
+$script:rb = @{ sent = @{}; drives = ''; scanAt = [int64]0; next = [int64]((NowMs) + 15000); q = @(); req = $null; status = ''; ok = 0; errs = 0; bad = 0; showing = $false }
+try { if (Test-Path -LiteralPath $rbFile) { $o = ConvertFrom-Json ([IO.File]::ReadAllText($rbFile, $utf8)); foreach ($p in $o.PSObject.Properties) { $script:rb.sent[$p.Name] = [string]$p.Value } } } catch { NaploLog "Robot napló betöltés: $_" }
+function RbSave {
+  try { [IO.File]::WriteAllText($rbFile, (ConvertTo-Json -InputObject $script:rb.sent -Compress), $utf8) } catch { NaploLog "Robot napló mentés: $_" }
+}
+function RbDrives { @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Removable' -and $_.IsReady } | ForEach-Object { $_.RootDirectory.FullName }) }
+function RbKey($bdir) {
+  $t = Join-Path $bdir 'Management_Data\MGR_TIME.RD4'
+  if (-not (Test-Path -LiteralPath $t)) { return $null }
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes($t))
+}
+function RbScan {
+  $found = @()
+  foreach ($root in @(RbDrives)) {
+    $dirs = @(Get-ChildItem -LiteralPath $root -Directory -Recurse -Depth 3 -Filter 'Maintenance_Data' -ErrorAction SilentlyContinue)
+    foreach ($m in $dirs) {
+      $bdir = $m.Parent.FullName
+      if (-not (Test-Path -LiteralPath (Join-Path $m.FullName 'MNT_ACCUMULATED_TIME.RD4'))) { continue }
+      $k = $null; try { $k = RbKey $bdir } catch {}
+      if (-not $k -or $script:rb.sent.ContainsKey($k)) { continue }
+      $found += @{ dir = $bdir; key = $k; name = (Split-Path $bdir -Leaf) }
+    }
+  }
+  $found
+}
+function RbFile64($bdir, $rel) {
+  $f = Join-Path $bdir $rel
+  if (-not (Test-Path -LiteralPath $f)) { return $null }
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes($f))
+}
+function RbSend($it) {
+  $code = NaploCode
+  if (-not $code) { $script:rb.status = 'nincs belépési kód (menü -> Munkanapló)'; $script:rb.q = @(); return }
+  $files = [ordered]@{
+    time = (RbFile64 $it.dir 'Management_Data\MGR_TIME.RD4'); accum = (RbFile64 $it.dir 'Maintenance_Data\MNT_ACCUMULATED_TIME.RD4')
+    alarm = (RbFile64 $it.dir 'Management_Data\MGR_ERROR_ALARM.RD4'); vars = (RbFile64 $it.dir 'Function_Data\FUNC_VARIABLE.RD4')
+  }
+  $o = [ordered]@{ action = 'rb_up'; code = $code; name = $it.name; files = $files }
+  $content = New-Object System.Net.Http.StringContent((ConvertTo-Json -InputObject $o -Compress), [Text.Encoding]::UTF8, 'application/json')
+  $script:rb.req = @{ task = $script:nHttp.PostAsync($kozpontApi, $content); at = (NowMs); it = $it }
+}
+function RbDone {
+  # a sor végén: egy ablak, hogy a pendrive kihúzható
+  if (-not ($script:rb.ok + $script:rb.bad)) { return }
+  $msg = "Robot backup feltöltve: $($script:rb.ok) db"
+  if ($script:rb.errs) { $msg += ", $($script:rb.errs) új hiba a naplóban" }
+  if ($script:rb.bad) { $msg += "`n$($script:rb.bad) mappát a Központ nem fogadott el (hiba.txt)." }
+  $msg += "`n`nA pendrive kihúzható. Megnézed a Központban (Robot napló)?"
+  $script:rb.ok = 0; $script:rb.errs = 0; $script:rb.bad = 0
+  $script:rb.showing = $true; $script:modal = $true
+  try { $ans = [System.Windows.MessageBox]::Show($win, $msg, 'Teendőim – Robot napló', 'YesNo') } finally { $script:modal = $false; $script:rb.showing = $false }
+  if ($ans -eq 'Yes') { try { Start-Process 'https://brematkozpont.alexbremat.workers.dev/#/robot' } catch {} }
+}
+function RobotPump {
+  if ($script:rb.showing -or -not $script:nHttp) { return }
+  $now = NowMs
+  $r = $script:rb.req
+  if ($r) {
+    if (-not $r.task.IsCompleted) { if ($now - [int64]$r.at -gt 60000) { $script:rb.req = $null; $script:rb.status = 'túl lassú a net, később újra'; $script:rb.q = @(); $script:rb.next = $now + 300000 }; return }
+    $script:rb.req = $null
+    $tk = $r.task
+    if ($tk.IsFaulted -or $tk.IsCanceled) { $script:rb.status = 'nincs kapcsolat, később újra'; $script:rb.q = @(); $script:rb.next = $now + 120000; $script:rb.drives = ''; return }
+    $st = [int]$tk.Result.StatusCode
+    $data = $null; try { $data = ConvertFrom-Json ($tk.Result.Content.ReadAsStringAsync().Result) } catch {}
+    if ($st -eq 200 -and $data -and $data.data) {
+      $script:rb.sent[$r.it.key] = [string]$data.data.id; RbSave
+      $script:rb.ok++; $script:rb.errs += [int]$data.data.errs
+      $script:rb.status = "feltöltve $(Get-Date -Format 'MM.dd HH:mm'): $($data.data.id)"
+    } elseif ($st -eq 401) { $script:rb.status = 'hibás belépési kód (menü -> Munkanapló)'; $script:rb.q = @(); return }
+    elseif ($st -ge 400 -and $st -lt 500) {
+      # rossz/hiányos mappa: ne próbálja újra minden bedugáskor
+      $err = ''; try { $err = [string]$data.error } catch {}
+      NaploLog "Robot backup ($($r.it.name)): $st $err"; $script:rb.sent[$r.it.key] = 'hibás'; RbSave; $script:rb.bad++
+    } else { $script:rb.status = "a Központ most nem érhető el ($st)"; $script:rb.q = @(); $script:rb.next = $now + 120000; $script:rb.drives = ''; return }
+    if (-not @($script:rb.q).Count) { RbDone }
+    return
+  }
+  if (@($script:rb.q).Count) {
+    $it = $script:rb.q[0]; $script:rb.q = @($script:rb.q | Select-Object -Skip 1)
+    $script:rb.status = "küldöm: $($it.name)"
+    try { RbSend $it } catch { NaploLog "Robot backup küldés: $_"; $script:rb.status = "nem sikerült elküldeni: $($_.Exception.Message)" }
+    return
+  }
+  if ($now -lt $script:rb.next) { return }
+  $script:rb.next = $now + 5000
+  # új pendrive? (a meghajtók listája változott) – bedugás után 5 mp-cel nézzük meg
+  $dl = (@(RbDrives) -join '|')
+  if ($dl -ne $script:rb.drives) { $script:rb.drives = $dl; if ($dl) { $script:rb.scanAt = $now + 5000 } }
+  if ($script:rb.scanAt -and $now -ge $script:rb.scanAt) {
+    $script:rb.scanAt = 0
+    $found = @(RbScan)
+    if ($found.Count) { $script:rb.q = @($found | Sort-Object { $_.name }); $script:rb.status = "$($found.Count) új backup a pendrive-on" }
+    elseif ($dl) { $script:rb.status = "nincs új backup a pendrive-on ($(Get-Date -Format 'HH:mm'))" }
+  }
+}
+
 # ---------- Robot teszt: Teszt indul / Teszt vége (Alex, 2026. dec. 1.) ----------
 # A „Mivel foglalkozom” alatt egy sáv: a legutóbb a DTPS-ben nyitott termékre „Teszt indul”,
 # futás közben „Teszt N vége” (az óra megy). A vége ablakban: mi kell javítani (soronként,
@@ -3361,7 +3465,12 @@ $kmPtNow = New-Object Windows.Controls.MenuItem; $kmPtNow.Header = 'DTPS mappa b
 $kmPtNow.add_Click({ $script:dNext = 0; $script:dSent = ''; $script:dStatus = 'Beolvasom…' })
 $kmPtInfo = New-Object Windows.Controls.MenuItem; $kmPtInfo.IsEnabled = $false
 $kmTmInfo = New-Object Windows.Controls.MenuItem; $kmTmInfo.IsEnabled = $false
-foreach ($m in $kmWeb, $kmFiles, (New-Object Windows.Controls.Separator), $kmPt, $kmPtNow, $kmPtInfo, $kmTmInfo) { [void]$kozMenu.Items.Add($m) }
+$kmRb = New-Object Windows.Controls.MenuItem; $kmRb.Header = 'Robot napló'
+$kmRb.add_Click({ try { Start-Process 'https://brematkozpont.alexbremat.workers.dev/#/robot' } catch {} })
+$kmRbNow = New-Object Windows.Controls.MenuItem; $kmRbNow.Header = 'Robot backup keresése a pendrive-on most'
+$kmRbNow.add_Click({ $script:rb.scanAt = 1; $script:rb.next = 0; $script:rb.status = 'Keresem…' })
+$kmRbInfo = New-Object Windows.Controls.MenuItem; $kmRbInfo.IsEnabled = $false
+foreach ($m in $kmWeb, $kmFiles, (New-Object Windows.Controls.Separator), $kmPt, $kmPtNow, $kmPtInfo, $kmTmInfo, (New-Object Windows.Controls.Separator), $kmRb, $kmRbNow, $kmRbInfo) { [void]$kozMenu.Items.Add($m) }
 [void]$script:menu.Items.Add($kozMenu)
 $updMenu = New-Object Windows.Controls.MenuItem; $updMenu.Header = 'Frissítés'
 $umNow = New-Object Windows.Controls.MenuItem; $umNow.Header = 'Frissítés keresése most'
@@ -3392,6 +3501,7 @@ $script:menu.add_Opened({ param($s, $e)
   $n = $script:nQueue.Count + $(if ($script:set.naplo) { $script:segDirty.Count } else { 0 })
   $kmPtInfo.Header = $(if ($script:dStatus) { "DTPS: $script:dStatus" } else { 'DTPS: hamarosan beolvasom.' })
   $kmTmInfo.Header = $(try { DtpsTimeInfo } catch { 'Programozás mérése: –' })
+  $kmRbInfo.Header = $(if ($script:rb.status) { "Robot backup: $($script:rb.status)" } else { 'Robot backup: dugd be a pendrive-ot, magától feltölti.' })
   $nmInfo.Header = $(if (-not $script:set.naplo -and -not $n) { 'Kikapcsolva' } elseif ($n) { "$n bejegyzés vár küldésre. $script:nStatus" } elseif ($script:nStatus) { $script:nStatus } else { 'Minden elküldve.' }) })
 $U.Tab.ContextMenu = $script:menu
 $U.MenuBtn.add_MouseLeftButtonUp({ param($s, $e)
