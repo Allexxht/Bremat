@@ -244,3 +244,9 @@ test('GI: a régi (4 bájtos) olvasás értékei is javulnak (196611 = 3)', () =
   const per = rbPeriods([{ at: '2026-12-08T14:45:00', pon: 0, run: 0, arc: 0, gi: { 1: 65537 } }, { at: '2026-12-09T13:20:00', pon: 10, run: 5, arc: 2, gi: { 1: 196611 } }]);
   assert.deepEqual(per[0].gi, { 1: 2 });
 });
+
+test('túlóra: hónapos kimaradást nem oszt szét a ritka hibákra', () => {
+  const per = rbPeriods([{ at: '2026-07-10T10:00:00', pon: 0, run: 0, arc: 0, gi: {} }, { at: '2026-12-09T14:20:00', pon: 9e5, run: 30000, arc: 15000, gi: {} }]);
+  const d = rbSplit(per, rbEvidence({ errs: [{ k: 'weld', t: '2026-07-10T09:26:00' }, { k: 'weld', t: '2026-12-01T09:00:00' }] }));
+  assert.equal(d.length, 1); assert.equal(d[0].to, '2026-12-09T14:20:00'); assert.equal(d[0].run, 30000);
+});

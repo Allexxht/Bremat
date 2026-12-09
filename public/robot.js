@@ -230,6 +230,7 @@ function splitInt(n, shares) {
   raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
   return out;
 }
+export const SPLIT_MAX_DAYS = 7;   // hosszabb kimaradást (pl. júl. → dec.) nem osztunk szét a ritka nyomokra – egyben marad (↤)
 export function rbSplit(periods, ev = []) {
   const byDay = new Map();
   const put = (d, p, f, fp, gi, est, days) => {
@@ -245,7 +246,7 @@ export function rbSplit(periods, ev = []) {
   for (const p of periods) {
     const d0 = dayOf(p.from), d1 = dayOf(p.to), a = localMs(p.from), b = localMs(p.to);
     const days = [];
-    if (d0 !== d1 && ev.length) {
+    if (d0 !== d1 && ev.length && p.days <= SPLIT_MAX_DAYS) {
       for (let d = d0; d <= d1; d = addDay(d, 1)) {
         const s = Math.max(a, localMs(`${d}T00:00:00`)), e = Math.min(b, localMs(`${addDay(d, 1)}T00:00:00`));
         const wd = new Date(d + 'T00:00:00Z').getUTCDay();
