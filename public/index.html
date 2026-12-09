@@ -892,6 +892,7 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
 .rb-pc-tog { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--muted); font: 600 12.5px inherit; cursor: pointer; } .rb-pc-tog svg { width: 15px; height: 15px; transition: transform .15s; } .rb-pc-tog[aria-expanded="true"] :is(svg, i) { display: inline-block; transform: rotate(90deg); }
 .rb-pc-sub > td { padding-top: 0; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
+.gy-tb .icon-btn.rb-pc-pen { width: 26px; height: 26px; border-radius: 8px; vertical-align: middle; color: var(--muted); } .rb-pc-pen svg { width: 15px; height: 15px; } .rb-pc-pen .ms.lc { font-size: 16px; }
 .rb-st { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
 .rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
@@ -3153,7 +3154,7 @@ async function renderRobot() {
       }).join('')}</tbody></table><p class="muted gy-foot" style="text-align:left;margin:6px 0 0">Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.</p></td></tr>` : '';
       return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}${tog}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(/^GI\d{4}$/.test(x.label) ? (x.fin ? 'kész darab' : 'lépés') : x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
-        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
+        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn rb-pc-pen" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
     };
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map(row).join('')}</tbody></table></div>
