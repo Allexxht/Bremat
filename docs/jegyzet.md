@@ -750,6 +750,32 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   Javítás”; a választás `gy_pc away`, más gomb = `off`. Windows nélkül itt nem tesztelhető.
 - Később (Alex, 2026. dec. 3. terv): robot vs. kézi, megtérülés, heti pendant ACCUM fotó, összkép a főnöknek.
 
+## Robot napló (2026. december 9., Alex kérése)
+
+A robot (Panasonic TM-2000 WGH4, G4 vezérlő, nincs hálózat) **backupjából** dolgozik, nem kézi méréssel.
+- Pendant: Scheduled backup **Daily 14:45, max 10** (a vezérlőre), pénteken *data transport → ALL* → pendrive.
+- Teendőim (`RobotPump`): ha új cserélhető meghajtó jelenik meg, 5 mp múlva megkeresi (3 szint mélyen) a
+  `Maintenance_Data\MNT_ACCUMULATED_TIME.RD4`-et tartalmazó mappákat, és a még fel nem töltötteket egyenként
+  küldi (`rb_up`, a napló kódjával). Csak 4 fájl megy (base64): `Management_Data\MGR_TIME.RD4`,
+  `Maintenance_Data\MNT_ACCUMULATED_TIME.RD4`, `Management_Data\MGR_ERROR_ALARM.RD4`, `Function_Data\FUNC_VARIABLE.RD4`.
+  A feltöltöttek: `%APPDATA%\Teendoim\robot-feltoltve.json` (kulcs: az MGR_TIME tartalma). A végén ablak: „a pendrive kihúzható”.
+- Formátumok (`public/robot.js`, Alex backupjaiból visszafejtve, a pendanttal igazolva):
+  MGR_TIME = BE uint16 év/hó/hét napja/nap/óra/perc/mp; ACCUM = uint32 LE 0,1 mp @22 Power ON, @26 Running, @30 Arc ON;
+  hibanapló = 143 bájtos rekordok (5: lista, 21–23: kód, 30–36: idő, 54: program, 86: lépés), listánként 100 körkörös
+  (az E-lista ~2 hét → sűrű backup kell); változók = BE uint32 hossz + rekord, GI érték LE (a bájtsorrend **még nem igazolt**,
+  Alex GI0050 tesztje után ellenőrizni). A hibakódok jelentését NEM írjuk ki (nincs forrás) – csak a kódot.
+- Tárolás: `rbb` = az összes backup egy blobban (`{ ÉÉÉÉHHNN_ÓÓPPMM: számlálók + nem 0 GI-k }` – a D1 ingyenes
+  kerete 50 lekérdezés / kérés, ezért nem kulcsonként), `rbe/<YYYY-MM>` (hibák, kulcs szerint egyszer), `rbs` (beállítás).
+- Számolás: két egymás utáni backup különbsége = egy nap (előző 14:45 → aznap 14:45). Nap: zöld = ≥5 p futás vagy ≥1 p ív,
+  sárga = csak bekapcsolva, szürke = nincs mentés. Hétfő a hétvégét is tartalmazza (nem jelöljük); ha hétköznap maradt ki: ↤.
+- Darab: minden program végén DTPS `ADD GI00xx 1` (csak automata futás, a végén). Programonként más GI (Alex, dec. 9.:
+  3100.0611 R, 0610 L és a közös Tárcsa külön). A beállításban GI → termék + program; amelyik **zárja a darabot** (`fin`,
+  pl. a Tárcsa, mert az fut utoljára), az a kész darab; a többi csak lépés. GI0050 = 3100.0611 cső (dec. 9.).
+- Összekötés: Gyártás kísérő (egy gyártás futása/íve a hegesztés-idő arányában – becslés; hibák a gyártás ideje alatt – pontos;
+  darab a termék záró GI-jéből), Robot programok (hibák részenként / verziónként: javult-e), Valk lap (kopóalkatrész:
+  ívidő a lapon jelzett csere óta; intervallumot nem adunk meg), megtérülés (kész darab × kézi perc/db × órabér; a robot ára
+  és az órabér a beállításban, olvasó nem látja az órabért), kezdőlap widget (`rb`).
+
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).
   Küldetések, Beállítás-iskola, Éles feladat, Képernyő, Hibakereső, Gyorskérdések, Programrakó.

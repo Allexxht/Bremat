@@ -873,6 +873,38 @@ html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; b
 html.ro #gyNew, html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
 html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"],
 html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { display: none !important; }   /* teszt indítás / szakasz / vége (dec. 7.) */
+/* ---------- Robot napló (#/robot, 2026. dec. 9.) ---------- */
+.hw-c-rb, .hw-rb { --c: #2f9e44; }
+.rb-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.rb-cal .h { font-size: 12px; color: var(--muted); text-align: center; font-weight: 700; }
+.rb-day { min-height: 64px; padding: 6px 8px; border-radius: 12px; background: var(--hover); display: flex; flex-direction: column; gap: 1px; font-size: 12px; border: 2px solid transparent; min-width: 0; overflow: hidden; }
+.rb-day .d { font-weight: 800; color: var(--muted); }
+.rb-day b { font: 700 14px var(--display); white-space: nowrap; }
+.rb-day small { color: var(--muted); overflow-wrap: anywhere; }
+.rb-day.prod { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); border-color: #1f9d55; }
+.rb-day.on { background: color-mix(in srgb, #c27c00 14%, var(--glass-strong)); border-color: #c27c00; }
+.rb-day.off { opacity: .65; } .rb-day.none { opacity: .35; } .rb-day.fut { visibility: hidden; }
+.rb-code { display: inline-block; font: 700 13px ui-monospace, Consolas, monospace; padding: 1px 7px; border-radius: 7px; background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); color: var(--c, var(--text)); }
+.rb-step { display: inline-flex; flex-direction: column; margin: 2px 10px 2px 0; padding: 4px 10px; border-radius: 10px; background: var(--hover); font-size: 13px; }
+.rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
+.rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
+.rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
+.rb-wear > div { padding: 8px 10px; border-radius: 14px; background: var(--hover); display: flex; flex-direction: column; }
+.rb-wear span { font-size: 12.5px; font-weight: 700; color: var(--muted); } .rb-wear b { font: 700 18px var(--display); } .rb-wear small { font-size: 12px; color: var(--muted); }
+.rb-set { display: flex; flex-direction: column; gap: 10px; }
+.rb-set input, .rb-set select { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass-strong); font: inherit; color: var(--text); max-width: 100%; }
+.rb-set input[type=checkbox] { min-height: 0; width: 22px; height: 22px; }
+.rb-set label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); flex: 1 1 180px; }
+.rb-set .c { text-align: center; }
+.rb-how summary { cursor: pointer; } .rb-how ol { margin: 10px 0; padding-left: 20px; display: grid; gap: 4px; } .rb-how p { margin: 0; font-size: 13.5px; }
+.rb-prod { margin-top: 14px; }
+.rb-pay .gy-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rb-pay .gy-kpis b { font-size: clamp(18px, 2.4vw, 22px); white-space: normal; }
+.hw-rb-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.hw-rb-row .hw-big { font-size: 36px; }
+.hw-rb-days { display: flex; gap: 6px; margin: 10px 0 4px; }
+.rb-dot { flex: 1; text-align: center; padding: 5px 0; border-radius: 9px; font-size: 12px; font-weight: 800; background: var(--hover); color: var(--muted); }
+.rb-dot.prod { background: #1f9d55; color: #fff; } .rb-dot.on { background: #c27c00; color: #fff; } .rb-dot.fut { opacity: .4; }
+@media (max-width: 600px) { .rb-cal { gap: 4px; } .rb-day { min-height: 54px; padding: 4px 3px; border-radius: 9px; } .rb-day small { display: none; } .rb-day b { font-size: 11px; white-space: normal; line-height: 1.15; } }
 /* ---------- Gyártás kísérő (#/gyartas, 2026. dec. 3.) ---------- */
 .gy-newbar { display: flex; justify-content: center; }
 .gy-new { display: flex; flex-direction: column; gap: 12px; }
@@ -1017,6 +1049,8 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
+import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, payback } from '/robot.js';
+import { PART_BY_KEY } from '/tasks.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1111,6 +1145,9 @@ const live = {
   gyAdd: (pid, items, info) => post('/api/kozpont', 'gy_add', { pid, items, info }, kmCode()),
   gyOp: (id, op) => post('/api/kozpont', 'gy_op', { id, op }, kmCode()),
   gyDelete: (id) => post('/api/kozpont', 'gy_delete', { id }, kmCode()),
+  rbList: () => post('/api/kozpont', 'rb_list', {}, kmCode()),
+  rbSet: (x) => post('/api/kozpont', 'rb_set', x, kmCode()),
+  otCfg: () => post('/api/naplo', 'ot_cfg_get', {}, naploCode()),
 };
 
 /* ---------- Dátum (budapesti idő) ---------- */
@@ -1150,7 +1187,11 @@ function demoApi() {
   // Gyártás: ugyanaz a logika (gyNew, gyOp), mint a szerveren – csak memóriában
   let gys = demoGy(pts), gyN = 0;
   const gyOffice = demoGyOffice(gys);
+  const rbDemo = demoRb(pts);
   return {
+    rbList: () => d(rbDemo),
+    rbSet: (x) => { rbDemo.settings = { gi: x.gi || {}, price: x.price ?? null, wage: x.wage ?? null }; return d(rbDemo.settings); },
+    otCfg: () => d({ wage: 3000, pct: 50 }),
     gyList: () => d({ items: gys, office: gyOffice }),
     gyAdd: (pid, items, info) => {
       const p = pts.find((x) => x.id === pid);
@@ -1184,7 +1225,7 @@ function demoApi() {
     projects: () => d({ private_index: '#', projects: [
       { key: 'tokmany', name: 'Tokmány vagy lemez', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Lemez vagy tokmány', u: '#', d: '2026-11-04' }, { t: 'Vastag lemez 3D', u: '#', d: '2026-10-29', k: ['3D'] }] },
       { key: 'adapter', name: 'Univerzális adapter és befogó', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Univerzális adapter', u: '#', d: '2026-10-19' }] } ] }),
-    checks: () => d([mk(addDays(m, -7), 'Tóth Ádám', 1, 1, false, true), mk(addDays(m, -14), 'Kovács Gábor', 2, 0, false), mk(addDays(m, -21), 'Tóth Ádám', 0, 0, true)]),
+    checks: () => d([{ ...mk(addDays(m, -7), 'Tóth Ádám', 1, 1, false, true), parts: [{ key: 'aramatado', qty: 1 }] }, { ...mk(addDays(m, -14), 'Kovács Gábor', 2, 0, false), parts: [{ key: 'gazfuvoka', qty: 1 }, { key: 'spiral', qty: 1 }] }, mk(addDays(m, -21), 'Tóth Ádám', 0, 0, true)]),
     idle: () => d([]),
     week: () => d([1, 2, 3, 4, 5].map((i) => ({ id: String(i), date: m, text: i < 6 ? `Kész: minta ${i}` : 'x' }))),
     todo: () => d({ open: 5, starred: 3, doing: [{ text: '3100.0610 új kialakítás', spent_ms: 3600000, started_at: Date.now() - 720000 }], updated_at: new Date(Date.now() - 300000).toISOString() }),
@@ -1274,6 +1315,40 @@ function demoPc(pts) {
   }
   return pc;
 }
+// Demó robot napló (2026. dec. 9.): napi backupok (hétköznap 14:45, néha ki volt kapcsolva), hibák a demó programneveivel,
+// GI0050–52 a gyártott (automatizált) termék programjai – a Tárcsa zárja a darabot.
+function demoRb(pts) {
+  const p2 = (n) => String(n).padStart(2, '0');   // a pad2 itt még nincs kész (a demó korábban indul)
+  let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const auto = pts.find((x) => pstateOf(x) === 'auto') || pts[0];
+  const dirs = pts.flatMap((p) => p.parts.flatMap((x) => x.versions.map((v) => v.dir))).map((d) => d.replace(/^R\d{3}_/, '').replace(/\.rp4$/i, '').slice(0, 29));
+  const CODES = [['weld', 'E7001', 6], ['err', 'E1180', 3], ['err', 'E1031', 2], ['err', 'E5420', 1], ['warn', 'W1020', 3], ['alarm', 'A6120', 1], ['weld', 'E7052', 1]];
+  const pick = () => { let t = rnd() * CODES.reduce((a, c) => a + c[2], 0); for (const c of CODES) { t -= c[2]; if (t <= 0) return c; } return CODES[0]; };
+  const backups = [], errs = [], t0 = today();
+  let pon = 1400000, run = 5000, arc = 2600, g = { 50: 0, 51: 0, 52: 0 };
+  const nowHm = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' });
+  for (let i = 63; i >= 0; i--) {
+    const ymd = addDays(t0, -i), wd = toDate(ymd).getUTCDay();
+    if (wd === 0 || wd === 6 || rnd() < 0.1 || (i === 0 && nowHm < '14:45')) continue;
+    const prod = rnd() < 0.65;
+    if (prod) {
+      const r = (1.2 + rnd() * 3.5) * 3600, n = 2 + Math.floor(rnd() * 5);
+      run += r; arc += r * (0.42 + rnd() * 0.15); pon += (6.5 + rnd() * 1.5) * 3600;
+      g = { 50: g[50] + n, 51: g[51] + n - (rnd() < 0.2 ? 1 : 0), 52: g[52] + 2 * n - (rnd() < 0.2 ? 1 : 0) };
+      for (let k = Math.floor(rnd() * 6); k > 0; k--) {
+        const [kk, code] = pick(), h = 7 + Math.floor(rnd() * 7), mi = Math.floor(rnd() * 60);
+        errs.push({ k: kk, code, t: `${ymd}T${p2(h)}:${p2(mi)}:${p2(Math.floor(rnd() * 60))}`, prog: dirs[Math.floor(rnd() * dirs.length)] || '', step: `P${String(10 + Math.floor(rnd() * 150)).padStart(3, '0')}` });
+      }
+    } else { pon += (0.3 + rnd() * 1.5) * 3600; run += rnd() * 120; }
+    const at = `${ymd}T14:45:00`;
+    backups.push({ id: at.replace(/\D/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2'), at, name: `${at.replace(/\D/g, '').slice(0, 8)}_144500_TM2000WGH4`, since: '2025-11-06T10:46:29',
+      pon: Math.round(pon * 10) / 10, run: Math.round(run * 10) / 10, arc: Math.round(arc * 10) / 10, gi: { ...g }, names: { 98: 'Counter MTC' }, up: new Date().toISOString() });
+  }
+  errs.sort((a, b) => a.t.localeCompare(b.t));
+  const parts = countedParts(auto);
+  const settings = { gi: { 50: { pid: auto.id, label: parts[0]?.name || 'Cső R', fin: false, min: null }, 51: { pid: auto.id, label: parts[1]?.name || 'Cső L', fin: false, min: null }, 52: { pid: auto.id, label: 'Tárcsa', fin: true, min: 35 } }, price: 25000000, wage: 3000 };
+  return { backups, errs, settings };
+}
 // Demó gyártások: az automatizált termékből (2950.5750) – egy lezárt (MEO 2. körre), egy fut, egy vár
 function demoGy(pts) {
   const p = pts.find((x) => pstateOf(x) === 'auto') || pts[0];
@@ -1304,7 +1379,7 @@ function demoGyOffice(list) {   // a futónál 20 percig a gépnél volt (iroda:
   return out;
 }
 // Olvasónál csak a nézéshez kellő hívások mennek ki (a szerver amúgy is 403-mal utasítaná el) – élesben és demóban is.
-const RO_API = ['ping', 'checks', 'idle', 'week', 'ptList', 'gyList'];
+const RO_API = ['ping', 'checks', 'idle', 'week', 'ptList', 'gyList', 'rbList'];
 const api = new Proxy(DEMO ? demoApi() : live, { get: (t, k) => (isRO() && typeof t[k] === 'function' && !RO_API.includes(k) ? () => Promise.reject(new Error(RO_MSG)) : t[k]) });
 
 /* =====================================================================
@@ -1346,13 +1421,14 @@ async function guarded(fn) {
    kereső, nagy óra + a műszakból hátralévő idő, színezett widgetek, alul dokk.
    A Widgetek panelen ki-be kapcsolható, mi látszik (csak ezen az eszközön).
    ===================================================================== */
-const MSYM = { gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
+const MSYM = { rb: 'monitoring', gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
 const ms = (k, cls = '') => `<span class="ms ${cls}" aria-hidden="true">${MSYM[k] || k}</span>`;
 const HW_DEF = [
   ['shift', 'Műszak', 'Mennyi van hátra, következő szünet', 'shift', 'naplo'],
   ['naplo', 'Munkanapló', 'Futó teendő, fontosak, hátralévők', 'naplo', 'naplo'],
   ['pt', 'Robot programok', 'Tesztre vár, javítani kell, kész', 'pt', 'pt'],
   ['gy', 'Gyártás', 'Mi megy most, MEO, havi darab', 'gy', 'gy'],
+  ['rb', 'Robot napló', 'E heti futás, darab, megállás', 'rb', 'rb'],
   ['valk', 'Valk heti lap', 'E heti lap, jóváhagyás', 'valk', 'valk'],
   ['ae', 'ARC-EYE edző', 'Szint és XP', 'ae', 'ae'],
   ['idea', 'Ötletek', 'Ami folyamatban van', 'idea', 'idea'],
@@ -1365,7 +1441,7 @@ const hwSave = () => store.set('kozpont-widgetek', JSON.stringify(hwVis));
 
 // Dokk (2026. dec. 8.): a fő ikonok sorrendje és az elrejtett ikonok a Beállításokban (kozpont-dokk: { sor: [...], rejt: [...] }).
 // A Valk fájlok és a Beállítások ikon mindig a végén, elválasztó után.
-const DOCK_MAIN = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek']];
+const DOCK_MAIN = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['rb', '#/robot', 'Robot napló'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek']];
 const dockTail = () => [...(helyiOn() ? [['files', HELYI_URL, 'Valk fájlok']] : []), ['settings', '#/beallitasok', 'Beállítások']];
 function dockPref() {
   try { const v = JSON.parse(store.get('kozpont-dokk') || '{}'); return { sor: Array.isArray(v.sor) ? v.sor : [], rejt: Array.isArray(v.rejt) ? v.rejt : [] }; }
@@ -1415,6 +1491,7 @@ const HW_SHELL = {
   naplo: ['wide tall', '/naplo/', 'Munkanapló'],
   pt: ['wide', '#/teszt', 'Robot programok'],
   gy: ['wide', '#/gyartas', 'Gyártás'],
+  rb: ['wide', '#/robot', 'Robot napló'],
   valk: ['', '/valk/', 'Valk heti lap'],
   ae: ['', '/arceye/', 'ARC-EYE edző'],
   idea: ['wide', '#/otletek', 'Ötletek'],
@@ -1455,6 +1532,7 @@ const hwBase = () => [
     { t: 'Valk heti lap', s: 'Robot karbantartás', k: 'valk', u: '/valk/' },
     { t: 'Robot programok', s: 'Mi vár tesztre, mit kell javítani', k: 'pt', u: '#/teszt' },
     { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '#/gyartas' },
+    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások, megtérülés', k: 'rb', u: '#/robot' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '#/projektek' },
@@ -1496,6 +1574,7 @@ function renderHome() {
   if (hwVis.idea && !roHidden('idea')) loadIdeasIsland().catch((e) => hwErr('idea', e));
   loadPtIsland().catch((e) => hwErr('pt', e));   // a kereső a termékeket is ebből kapja
   if (hwVis.gy) loadGyIsland().catch((e) => hwErr('gy', e));
+  if (hwVis.rb) loadRbIsland().catch((e) => hwErr('rb', e));
   if (hwVis.proj && !roHidden('proj')) loadProjIsland().catch((e) => hwErr('proj', e));
   if (hwVis.ae) loadAeIsland();
 }
@@ -2253,6 +2332,7 @@ async function renderPtProduct(id) {
         <tbody>${parts.map((x) => `<tr data-part="${esc(x.id)}" tabindex="0"${MARKS[x.mark] ? ` class="mk-${x.mark}" style="--mk:${MARKS[x.mark].hex}"` : ''}><td class="part"><span>${esc(x.name)}</span>${MARKS[x.mark] ? `<span class="rp-mk">${MARKS[x.mark].t}</span>` : ''}</td><td class="mono">${esc(latestOf(x).v)}</td><td class="c-st">${stHtml(x)}</td><td class="c-todo todo">${todo(x)}</td><td class="c-time">${partTime(x, ents, r)}</td></tr>`).join('')}</tbody></table>`
         : '<div class="card glass"><p class="muted" style="margin:0">Ebben a termékmappában még nincs program.</p></div>'}
       ${testsHtml()}
+      ${rbProdHtml(p)}
       <p class="rp-foot">${esc(syncText(synced_at))}</p>`;
     icons();
     if (endOpen) { const t = $('#pteText'); if (t && document.activeElement !== t && endFocus) { endFocus = false; t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }
@@ -2604,6 +2684,7 @@ async function renderPtProduct(id) {
   document.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', () => { clearInterval(ptPoll); if (noteT) noteFlush(); document.removeEventListener('keydown', onKey); window.removeEventListener('pt-endform', onEndForm); panel.remove(); scrim.remove(); }, { once: true });
   drawTable();
+  if (!rbCache) rbLoad().then(() => { if (location.hash === `#/teszt/${id}` && rbProdHtml(p) && !document.activeElement?.matches('textarea, input')) drawTable(); }).catch(() => {});
 }
 
 /* =====================================================================
@@ -2641,7 +2722,7 @@ async function renderProjects() {
    7. Beállítások
    ===================================================================== */
 // Kezdőoldal: a Központ címének megnyitásakor ide ugrik (fülenként egyszer). '' = a kezdőlap.
-const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
+const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
 // a megjelenés kulcsai (az Alaphelyzet ezeket törli; a belépés, a név és a Valk fájlok kapcsoló marad)
 const LOOK_KEYS = ['kozpont-tema', 'kozpont-betu', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
 
@@ -2859,6 +2940,7 @@ async function renderGyOne(id) {
             <td class="n r">${GY_PHASES[x.k]?.n ? gyMin(x.ms) : '–'}</td><td class="n r muted">${[x.office >= 60000 ? `gép ${gyMin(x.office)}` : '', x.brk >= 60000 ? `szünet ${gyMin(x.brk)}` : ''].filter(Boolean).join(' · ') || ''}</td>
             <td class="n r">${x.info === 'Lezárva' ? '' : `<button class="icon-btn" type="button" data-a="t-edit" data-i="${x.i}" aria-label="Kezdés javítása"><i data-lucide="pencil"></i></button><button class="icon-btn" type="button" data-a="t-del" data-i="${x.i}" aria-label="Szakasz törlése"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
         </tbody></table></div>` : '<p class="muted" style="margin:8px 0 0">Még nem indult. Nyomd meg az első szakaszt, amikor kimész a robothoz.</p>'}
+        ${rbGyHtml(g)}
         ${(g.meo || []).length ? `<h2 style="margin-top:14px">MEO</h2>${g.meo.map((m, i) => `<p class="gy-meol"><b style="color:${m.ok ? 'var(--ok)' : 'var(--bad)'}">${m.ok ? '✓' : '✗'} ${i + 1}. kör · ${hhmm(m.at)} – ${m.ok ? 'jó' : 'nem jó'}</b>${m.text ? ` · ${esc(m.text)}` : ''}</p>`).join('')}` : ''}
       </div>
       <div class="gy-row gy-end">${s === 'done' ? `<button class="btn" type="button" data-a="reopen"><i data-lucide="rotate-ccw"></i>Újranyitás</button>` : ''}
@@ -2909,6 +2991,7 @@ async function renderGyOne(id) {
     }
   });
   draw();
+  rbLoad().then(() => { if (location.hash === `#/gyartas/${g.id}` && !busy && edit < 0 && !meoNo && !infoEdit && !delAsk) draw(); }).catch(() => {});
   // ha a telefonon (vagy a Teendőimből) váltott, itt is látszik; a perc-számok frissülnek
   clearInterval(gyPoll);
   gyPoll = setInterval(async () => {
@@ -2953,9 +3036,199 @@ async function renderGyStats() {
 }
 
 /* =====================================================================
+   Robot napló (#/robot, 2026. dec. 9., Alex): a robot napi backupjából (pendrive → Teendőim → rb_up).
+   Mennyit ment, mennyi ív, hány darab (GI számlálók), hol áll meg (hibanapló), megtérülés, kopóalkatrészek.
+   A számolás a közös /robot.js-ben (a szerver is azt tölti).
+   ===================================================================== */
+let rbCache = null;   // { backups, errs, settings, periods }
+async function rbLoad(force = false) {
+  if (rbCache && !force) return rbCache;
+  const r = await api.rbList();
+  rbCache = { ...r, settings: r.settings || { gi: {} }, periods: rbPeriods(r.backups || []) };
+  return rbCache;
+}
+const rbDur = (sec) => gyMin((sec || 0) * 1000);
+const rbPct = (v) => `${Math.round((v || 0) * 100)}%`;
+const rbWhen = (lt) => (lt ? `${huShort.format(toDate(lt.slice(0, 10)))} ${lt.slice(11, 16)}` : '–');
+const rbFt = (v) => `${Math.round(v).toLocaleString('hu-HU')} Ft`;
+const RB_WEAR = ['aramatado', 'gazfuvoka', 'spiral', 'huzalvezeto', 'adagologorgo', 'hegesztohuzal'];
+/** A programnévhez a Robot programok terméke / része / verziója (ha megvan). */
+function rbProgRef(prog, products) {
+  for (const p of products || []) for (const x of p.parts || []) for (const v of x.versions || []) if (progMatch(prog, v.dir || v.file)) return { p, x, v };
+  return null;
+}
+const rbCodeTag = (c) => `<span class="rb-code" style="--c:${(RB_KINDS[c.k] || RB_KINDS.other).c}">${esc(c.code)}</span>`;
+
+async function renderRobot() {
+  $('#app').innerHTML = `<div class="page" style="max-width:1100px">
+    <div class="greet"><h1>Robot napló</h1><p id="rbSub">A robot napi backupjából: mennyit ment, mennyit hegesztett, hány darab, hol áll meg.</p></div>
+    <div id="rbS"><div class="card glass"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:40%"></div></div></div></div>`;
+  icons();
+  const [rb, pl, ch, gy] = await Promise.all([guarded(() => rbLoad(true)), api.ptList().catch(() => ({ products: [] })), api.checks().catch(() => []), api.gyList().catch(() => null)]);
+  if (gy) gyCache = gy;
+  const products = pl.products || [];
+  let per = 'het', off = 0, setOpen = false, setRows = null, wage = rb.settings.wage || null;
+  if (!wage && !isRO() && api.otCfg) api.otCfg().then((c) => { if (c?.wage && !rb.settings.wage) { wage = c.wage; draw(); } }).catch(() => {});
+  const last = (rb.backups || []).at(-1), first = (rb.backups || [])[0];
+  $('#rbSub').innerHTML = last ? `A robot napi backupjából. Utolsó mentés: <b>${esc(rbWhen(last.at))}</b> · ${rb.backups.length} mentés ${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta.`
+    : 'Még nincs feltöltött backup. Lent: hogyan működik.';
+  const prodName = (pid) => { const p = products.find((x) => x.id === pid); return p ? `${p.sku}${p.name ? ' ' + p.name : ''}` : 'ismeretlen termék'; };
+
+  const daysHtml = (r) => {
+    if (per === 'ev') {
+      const months = r.b.map((m) => { const s = rbStats(rb.periods, [], `${m.key}-01`, addDays(`${m.key}-01`, 31).slice(0, 7) + '-01'); return { m, s }; });
+      const mx = Math.max(1, ...months.map((x) => x.s.run));
+      return `<h2>Hónapok</h2>${months.map(({ m, s }) => `<div class="gy-hbar"><span>${m.l}</span><i><b style="width:${(s.run / mx) * 100}%;background:${DAY_STATES.prod.c}"></b></i><em>${s.run ? `${rbDur(s.run)} · ${s.prodDays} nap · ${s.pieces} db` : '–'}</em></div>`).join('')}`;
+    }
+    const start = per === 'het' ? r.start : mondayOf(r.start), t = today();
+    const days = rbDays(rb.periods, start, r.end, first?.at, last?.at);
+    const cell = (x) => {
+      if (x.d < r.start || x.d > t) return '<div class="rb-day fut"></div>';
+      const p = x.p, pcs = p ? Object.values(p.gi).reduce((a, v) => a + v, 0) : 0;
+      return `<div class="rb-day ${x.st}" title="${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}</span>
+        ${p && x.st !== 'off' ? `<b>${rbDur(p.run)}</b><small>ív ${rbDur(p.arc)}${pcs ? ` · ${pcs} db` : ''}</small>` : `<small>${x.st === 'none' ? (x.d > (last?.at || '') ? 'még nincs feltöltve' : 'nincs adat') : 'nem ment'}</small>`}</div>`;
+    };
+    return `<h2>Napok</h2><div class="rb-cal">${WDAYS.map((w) => `<span class="h">${w}</span>`).join('')}${days.map(cell).join('')}</div>
+      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span></div>`;
+  };
+  const errHtml = (s) => {
+    const codes = s.errs.codes.slice(0, 10), progs = s.errs.progs.slice(0, 10);
+    return `<div class="gy-two">
+      <div class="card glass"><h2>Hibák kódonként</h2>${codes.length ? `<table class="gy-tb"><tbody>${codes.map((c) => `<tr><td>${rbCodeTag(c)}<small>${esc(RB_KINDS[c.k]?.t || '')}</small></td><td class="n r"><b>${c.n}×</b><small>utolsó ${esc(rbWhen(c.last))}</small></td></tr>`).join('')}</tbody></table>
+        <p class="muted gy-foot" style="text-align:left;margin-top:8px">A kód jelentése a pendanton: Error/Alarm history.</p>` : '<p class="muted" style="margin:0">Ebben az időszakban nem volt hiba.</p>'}</div>
+      <div class="card glass"><h2>Hol áll meg (program, lépés)</h2>${progs.length ? `<div class="gy-scroll"><table class="gy-tb"><tbody>${progs.map((x) => {
+        const ref = rbProgRef(x.prog, products);
+        return `<tr><td>${ref ? `<a href="#/teszt/${esc(ref.p.id)}"><b>${esc(ref.p.sku)}</b> · ${esc(ref.x.name)} · ${esc(ref.v.v)}</a>` : `<b>${esc(x.prog)}</b>`}<small>${esc(x.step || '')}</small></td><td>${x.codes.map((c) => `<span class="rb-code">${esc(c)}</span>`).join(' ')}</td><td class="n r"><b>${x.n}×</b></td></tr>`;
+      }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Nincs programhoz kötött hiba.</p>'}</div></div>`;
+  };
+  const piecesHtml = (s) => {
+    const rows = rbPieces(s.gi, rb.settings.gi || {});
+    if (!rows.length) return `<div class="card glass"><h2>Darab termékenként</h2><p class="muted" style="margin:0">Nincs darab. A darabot a programok végén lévő <b>ADD GI00xx 1</b> számolja (pl. GI0050 = 3100.0611). A számot a Beállításban rendeled termékhez.</p></div>`;
+    return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
+      ${rows.map((g) => `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}</td>
+        <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
+        <td class="n r"><b style="font-size:18px">${g.done}</b></td></tr>`).join('')}</tbody></table></div>
+      <p class="muted gy-foot" style="text-align:left;margin-top:8px">Ha egy terméknek több programja van (pl. 0611 R, 0610 L, Tárcsa), a kész darab az, amelyik „zárja a darabot” (ami utoljára fut). Ha a számok nem egyeznek, valami félbemaradt.</p></div>`;
+  };
+  const payHtml = () => {
+    const price = rb.settings.price, all = rbPieces(rbStats(rb.periods, [], '0000-01-01', '9999-12-31').gi, rb.settings.gi || {});
+    const savedMin = all.reduce((a, g) => a + g.saved, 0);
+    const months = first && last ? (localMs(last.at) - localMs(first.at)) / (30.44 * 86400000) : 0;
+    const pb = payback({ price, wage, savedMin, months });
+    const miss = [!(price > 0) && 'a robot ára', !(wage > 0) && 'az órabér', !savedMin && 'a kézi idő / db (a darabot záró programnál)'].filter(Boolean);
+    const yrs = (m) => (m >= 12 ? `${Math.floor(m / 12)} év ${Math.round(m % 12)} hónap` : `${Math.round(m)} hónap`);
+    return `<div class="card glass rb-pay"><h2>Megtérülés</h2>${pb && savedMin ? `<div class="gy-kpis"><div><span>Megtakarított kézi idő</span><b>${gyMin(savedMin * 60000)}</b><small>${esc(rbWhen(first.at).split(' ').slice(0, 2).join(' '))} óta</small></div>
+        <div><span>Megtakarítás</span><b>${rbFt(pb.savedFt)}</b></div><div><span>Havonta átlag</span><b>${rbFt(pb.perMonth)}</b></div><div><span>Megtérül</span><b>${pb.months ? yrs(pb.months) : '–'}</b><small>a robot ára: ${rbFt(price)}</small></div></div>
+        <p class="muted gy-foot" style="text-align:left;margin-top:8px">Megtakarítás = kész darab × kézi perc / db × órabér. Durva becslés: a felrakás, levétel ideje még nincs levonva (a Gyártás kísérő méri).</p>`
+      : `<p class="muted" style="margin:0">Még hiányzik: ${esc(miss.join(', ') || 'adat')}. ${isRO() ? '' : 'Beállítás lent.'}</p>`}</div>`;
+  };
+  const wearHtml = () => {
+    const w = wearSince(Array.isArray(ch) ? ch : [], rb.backups, RB_WEAR);
+    if (!rb.backups?.length) return '';
+    return `<div class="card glass"><h2>Kopóalkatrészek – ívidő a csere óta</h2><div class="rb-wear">${w.map((x) => `<div><span>${esc(PART_BY_KEY[x.key]?.label || x.key)}</span><b>${x.arc === null ? '–' : rbDur(x.arc)}</b><small>${x.date ? `csere ${esc(huShort.format(toDate(x.date)))}` : 'a Valk lapon még nincs csere'}${x.date && x.arc === null ? ' (előtte nincs mentés)' : ''}</small></div>`).join('')}</div>
+      <p class="muted gy-foot" style="text-align:left;margin-top:8px">A cserét a Valk heti lap „Elhasznált alkatrész” mezőjéből vesszük. Csereintervallumot nem adunk meg (a kézikönyvben nincs).</p></div>`;
+  };
+  const setHtml = () => {
+    if (isRO()) return '';
+    if (!setOpen) return `<div class="gy-row gy-end"><button class="btn" type="button" data-a="set"><i data-lucide="settings"></i>Beállítás: GI számok, robot ára, órabér</button></div>`;
+    const rows = setRows || [];
+    const opts = (pid) => `<option value="">– termék –</option>${products.map((p) => `<option value="${esc(p.id)}"${p.id === pid ? ' selected' : ''}>${esc(p.sku)} ${esc(p.name || '')}</option>`).join('')}`;
+    return `<div class="card glass rb-set"><h2>Beállítás</h2>
+      <p class="muted" style="margin:0">Minden program végén: <b>ADD GI00xx 1</b> (termékenként, programonként más szám). Itt mondod meg, melyik szám melyik termék melyik programja. Ami utoljára fut (pl. a Tárcsa), az „zárja a darabot”.</p>
+      <div class="gy-scroll"><table class="gy-tb"><thead><tr><th>GI</th><th>Termék</th><th>Program / rész</th><th>Zárja a darabot</th><th>Kézi perc / db</th><th></th></tr></thead><tbody>
+      ${rows.map((x, i) => `<tr data-i="${i}"><td><input type="number" min="1" max="9999" data-f="n" value="${esc(x.n)}" style="width:5.5em" aria-label="GI szám"></td><td><select data-f="pid" aria-label="Termék">${opts(x.pid)}</select></td>
+        <td><input type="text" data-f="label" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. 0611 R, Tárcsa" aria-label="Program"></td><td class="c"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''} aria-label="Zárja a darabot"></td>
+        <td><input type="number" min="0" step="1" data-f="min" value="${x.min ?? ''}" style="width:6em" aria-label="Kézi perc / db"></td><td><button class="icon-btn" type="button" data-a="row-del" data-i="${i}" aria-label="Törlés"><i data-lucide="x"></i></button></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="gy-row"><button class="btn" type="button" data-a="row-add"><i data-lucide="plus"></i>Új GI sor</button></div>
+      <div class="gy-row"><label>A robot ára (Ft) <input type="number" min="0" id="rbPrice" value="${rb.settings.price ?? ''}"></label><label>Órabér (Ft/óra) <input type="number" min="0" id="rbWage" value="${wage ?? ''}"></label></div>
+      <p class="muted" style="margin:0">A kézi perc / db: mennyi idő lenne kézzel hegeszteni egy darabot. Csak a darabot záró sorba kell.</p>
+      <div class="gy-row gy-end"><button class="btn" type="button" data-a="set-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="set-save"><i data-lucide="check"></i>Mentés</button></div></div>`;
+  };
+  const howHtml = `<details class="card glass rb-how"><summary><b>Hogyan működik?</b></summary>
+      <ol><li>A robot minden nap 14:45-kor backupot csinál (pendant: Scheduled backup, Daily 14:45, max 10).</li>
+      <li>Pénteken: pendant → Scheduled backup → data transport → ALL → pendrive.</li>
+      <li>A pendrive-ot bedugod a gépbe: a Teendőim magától megtalálja és feltölti (csak a számlálókat, a hibanaplót és a változókat – programot nem).</li>
+      <li>Darab: minden program végén <b>ADD GI00xx 1</b> (DTPS), csak automata futásnál, a végén számol.</li></ol>
+      <p class="muted">Napok: zöld = legalább 5 perc futás vagy 1 perc ív, sárga = csak be volt kapcsolva, szürke = nem volt mentés (ki volt kapcsolva). A napi szám a két mentés közötti különbség (előző nap 14:45 → aznap 14:45).</p></details>`;
+  const draw = () => {
+    const r = statRange(per, off), s = rbStats(rb.periods, rb.errs || [], r.start, r.end);
+    $('#rbS').innerHTML = `<div class="gy-per"><div class="tm-tabs">${[['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
+        <button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b>${esc(r.label)}</b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"${off >= 0 ? ' disabled' : ''}><i data-lucide="chevron-right"></i></button></div>
+      <div class="gy-kpis gy-kpis-l glass card"><div><span>Robot futott</span><b>${rbDur(s.run)}</b><small>Running</small></div><div><span>Ív ég</span><b>${rbDur(s.arc)}</b><small>a futás ${rbPct(s.arcPct)}-a</small></div>
+        <div><span>Kihasználtság</span><b>${rbPct(s.util)}</b><small>gyártási napokon a bekapcsolt időből</small></div><div><span>Gyártási nap</span><b>${s.prodDays}</b><small>${s.onDays ? `+ ${s.onDays} csak bekapcsolva` : 'bekapcsolva ' + rbDur(s.pon)}</small></div>
+        <div><span>Darab</span><b>${rbPieces(s.gi, rb.settings.gi || {}).reduce((a, g) => a + g.done, 0)}</b><small>a GI számlálókból</small></div><div><span>Megállás</span><b>${s.errs.stops}</b><small>hiba + alarm · ${s.errs.by.warn} figyelm.</small></div></div>
+      <div class="card glass">${daysHtml(r)}</div>
+      ${errHtml(s)}
+      ${piecesHtml(s)}
+      <div class="gy-two">${payHtml()}${wearHtml() || '<div></div>'}</div>
+      ${setHtml()}
+      ${howHtml}`;
+    icons();
+  };
+  const readRows = () => $$('.rb-set tr[data-i]').map((tr) => {
+    const v = (f) => tr.querySelector(`[data-f="${f}"]`);
+    return { n: v('n').value, pid: v('pid').value || null, label: v('label').value, fin: v('fin').checked, min: v('min').value === '' ? null : Number(v('min').value) };
+  });
+  $('#rbS').addEventListener('click', async (e) => {
+    const p = e.target.closest('[data-per]'); if (p) { e.preventDefault(); per = p.dataset.per; off = 0; draw(); return; }
+    const o = e.target.closest('[data-off]'); if (o && !o.disabled) { off = Math.min(0, off + Number(o.dataset.off)); draw(); return; }
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'set') { setOpen = true; setRows = Object.entries(rb.settings.gi || {}).map(([n, x]) => ({ n, ...x })).sort((x, y) => x.n - y.n); if (!setRows.length) setRows = [{ n: 50, pid: null, label: '', fin: true, min: null }]; draw(); $('.rb-set')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (a === 'set-cancel') { setOpen = false; draw(); return; }
+    if (a === 'row-add') { setRows = readRows(); const mx = Math.max(49, ...setRows.map((x) => Number(x.n) || 0)); setRows.push({ n: mx + 1, pid: null, label: '', fin: false, min: null }); draw(); return; }
+    if (a === 'row-del') { setRows = readRows(); setRows.splice(Number(b.dataset.i), 1); draw(); return; }
+    if (a === 'set-save') {
+      const rows = readRows(), gi = {};
+      for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min }; }
+      const price = $('#rbPrice').value === '' ? null : Number($('#rbPrice').value), w = $('#rbWage').value === '' ? null : Number($('#rbWage').value);
+      try { rb.settings = await guarded(() => api.rbSet({ gi, price, wage: w })); wage = rb.settings.wage || wage; setOpen = false; toast('Elmentve.'); draw(); }
+      catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
+    }
+  });
+  draw();
+}
+
+// --- Robot napló widget: e heti futás, darab, megállás, a hét napjai színnel, utolsó mentés ---
+async function loadRbIsland() {
+  const rb = await rbLoad(true), last = (rb.backups || []).at(-1);
+  if (!last) { hwFill('rb', '<p class="hw-lead">Még nincs robot backup.</p><p class="hw-mini">Dugd be a pendrive-ot a gépbe – a Teendőim feltölti.</p>'); return; }
+  const start = mondayOf(today()), s = rbStats(rb.periods, rb.errs || [], start, addDays(start, 7));
+  const days = rbDays(rb.periods, start, addDays(start, 5), rb.backups[0].at, last.at);
+  const pcs = rbPieces(s.gi, rb.settings.gi || {}).reduce((a, g) => a + g.done, 0);
+  const old = (Date.now() - localMs(last.at)) / 86400000;
+  hwFill('rb', `<div class="hw-rb-row"><div><span class="hw-mini" style="margin:0">E héten futott</span><div class="hw-big" style="margin:0">${rbDur(s.run)}</div></div>
+      <ul class="hw-legend" style="margin:0"><li style="--k:${DAY_STATES.prod.c}"><b class="tab">${pcs}</b> darab</li><li style="--k:${RB_KINDS.err.c}"><b class="tab">${s.errs.stops}</b> megállás</li><li style="--k:#0e8ea3"><b class="tab">${rbPct(s.arcPct)}</b> ív</li></ul></div>
+    <div class="hw-rb-days">${days.map((x, i) => `<span class="rb-dot ${x.d > today() ? 'fut' : x.st}" title="${esc(DAY_STATES[x.st]?.t || '')}">${WDAYS[i]}</span>`).join('')}</div>
+    <p class="hw-mini">Utolsó mentés: ${esc(rbWhen(last.at))}${old > 9 ? ' · <b>régi – hozd be a pendrive-ot</b>' : ''}</p>`, old > 9 ? 1 : 0);
+  hwIndex.push({ t: 'Robot napló', s: `E héten ${rbDur(s.run)} futás, ${pcs} darab`, k: 'rb', u: '#/robot' });
+}
+
+// --- Robot hibák egy terméknél (Robot programok oldal): programonként, verziónként – javult-e az új verzió ---
+function rbProdHtml(p) {
+  if (!rbCache?.errs?.length) return '';
+  const rows = errsForProduct(p, rbCache.errs);
+  if (!rows.length) return '';
+  return `<div class="card glass rb-prod"><h2>Robot hibák a backupból</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Rész</th><th>Verzió</th><th class="r">Megállás</th><th>Hol</th></tr></thead><tbody>
+    ${rows.map((x) => `<tr><td><b>${esc(x.part)}</b></td><td class="mono">${esc(x.v)}</td><td class="n r"><b>${x.stops}</b><small>${x.n - x.stops ? `+ ${x.n - x.stops} figyelm.` : ''}</small></td>
+      <td>${x.steps.slice(0, 3).map((s) => `${esc(s.step || '?')} <small style="display:inline">(${s.codes.map(esc).join(', ')} · ${s.n}×)</small>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted gy-foot" style="text-align:left;margin-top:8px">Ha az új verziónál kevesebb a megállás, javult. (Az utolsó ~2 hét hibái vannak a robotban, ezért kell sűrűn backup.)</p></div>`;
+}
+// --- Egy gyártás robot-adatai (Gyártás kísérő) ---
+function rbGyHtml(g) {
+  if (!rbCache?.backups?.length || !gyCache) return '';
+  const now = Date.now(), segsOf = (x) => gyStats(x, gyOffice(x.id), now).segs;
+  const r = rbForGy(g, { periods: rbCache.periods, errs: rbCache.errs, gyList: gyCache.items, segsOf, giOf: (x) => finGis(x.pid, rbCache.settings.gi || {}) });
+  if (!r || (!r.covered && !r.errs.list.length)) return '<p class="muted gy-foot" style="text-align:left;margin-top:10px">Robot: erre az időre még nincs feltöltött backup.</p>';
+  return `<h2 style="margin-top:14px">Robot (backupból)</h2><div class="gy-kpis"><div><span>Robot futott</span><b>${rbDur(r.run)}</b>${r.est ? '<small>becslés (aznap más is ment)</small>' : ''}</div><div><span>Ív ég</span><b>${rbDur(r.arc)}</b></div>
+    <div><span>Darab (GI)</span><b>${r.gi.length ? r.pieces : '–'}</b>${r.gi.length ? '' : '<small>nincs GI beállítva</small>'}</div><div><span>Megállás</span><b>${r.errs.stops}</b>${r.errs.codes.length ? `<small>${r.errs.codes.slice(0, 3).map((c) => `${esc(c.code)} ${c.n}×`).join(', ')}</small>` : ''}</div></div>`;
+}
+
+/* =====================================================================
    8. Útvonalak: a cím # utáni része dönti el, melyik nézet látszik
    ===================================================================== */
-const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats };
+const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats, '#/robot': renderRobot };
 const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
 // Fejléc alcíme: melyik aloldalon vagy (egységes fejléc, 2026. dec. 8.)
 

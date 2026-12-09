@@ -112,9 +112,11 @@ test('időszakok: két backup különbsége, besorolás, darab a GI-ből', () =>
 });
 
 test('napok: zöld / sárga / üres, több nap egyben a végére', () => {
-  const d = rbDays(rbPeriods(BK), '2026-11-30', '2026-12-06', BK[0].at);
-  assert.deepEqual(d.map((x) => x.st), ['none', 'none', 'prod', 'on', 'off', 'prod']);
-  assert.equal(d[5].multi, true);
+  const d = rbDays(rbPeriods(BK), '2026-11-30', '2026-12-08', BK[0].at, BK[3].at);
+  assert.deepEqual(d.map((x) => x.st), ['none', 'none', 'prod', 'on', 'off', 'prod', 'none', 'none'], 'az utolsó mentés után: még nincs adat');
+  assert.equal(d[5].multi, true, 'csütörtök kimaradt');
+  const w = rbDays(rbPeriods([day('2026-12-04', 0, 0, 0), day('2026-12-07', 9000, 4000, 100)]), '2026-12-07', '2026-12-08');
+  assert.equal(w[0].multi, false, 'péntek → hétfő: csak a hétvége maradt ki');
 });
 
 test('statisztika: kihasználtság, ív arány, darab, hibák', () => {

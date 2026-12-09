@@ -188,14 +188,16 @@ const addDay = (ymd, n) => { const x = new Date(ymd + 'T00:00:00Z'); x.setUTCDat
  * (a napi backup napja). Ahol nincs backup: 'off' (vagy „nincs adat”, ha a legelső backup előtt van).
  * Ha egy időszak több napot fog át (pl. kedden nem volt bekapcsolva), az a végén lévő napra kerül, multi: true.
  */
-export function rbDays(periods, start, end, first = null) {
+export function rbDays(periods, start, end, first = null, last = null) {
   const byDay = new Map();
   for (const p of periods) byDay.set(dayOf(p.to), p);
   const out = [];
+  const weekdayGap = (p) => { for (let i = 1; i < p.days; i++) { const w = new Date(addDay(dayOf(p.from), i) + 'T00:00:00Z').getUTCDay(); if (w !== 0 && w !== 6) return true; } return false; };
   for (let d = start; d < end; d = addDay(d, 1)) {
     const p = byDay.get(d);
-    if (p) out.push({ d, st: p.st, p, multi: p.days > 1 });
-    else out.push({ d, st: first && d <= dayOf(first) ? 'none' : 'off', p: null, multi: false });
+    // több nap egyben: csak akkor jelöljük, ha hétköznap is kimaradt (a hétvége a hétfőhöz tartozik, az természetes)
+    if (p) out.push({ d, st: p.st, p, multi: p.days > 1 && weekdayGap(p) });
+    else out.push({ d, st: (first && d <= dayOf(first)) || (last && d > dayOf(last)) ? 'none' : 'off', p: null, multi: false });
   }
   return out;
 }
