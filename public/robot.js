@@ -106,7 +106,7 @@ const VTYPE = { 0x1a: 'GB', 0x1b: 'GI', 0x1c: 'GL', 0x1d: 'GR', 0x1e: 'GA', 0x1f
  * FUNC_VARIABLE.RD4: rekordok egymás után: BE uint32 hossz (L), utána L bájt:
  * típus (2), sorszám (3, 0-tól), névhossz (2), …, név (10–29), érték (30-tól), ellenőrző bájt.
  * Csak a GI változókat adjuk vissza: { gi: { '50': 3 }, names: { '98': 'Counter MTC' } } – a 0 értékű,
- * át nem nevezett GI-k kimaradnak. Bájtsorrend: LE, kivéve ha az képtelen szám és a BE nem (még nem igazolt).
+ * át nem nevezett GI-k kimaradnak. A GI érték 2 bájt, előjeles LE (IGAZOLVA dec. 9.: pendant 3 → 03 00 03 00; a második 2 bájt ugyanaz).
  */
 export function parseVars(d) {
   if (!d || d.length < 8) fail('Hibás FUNC_VARIABLE');
@@ -119,9 +119,7 @@ export function parseVars(d) {
     if (VTYPE[type] === 'GI' && L >= 35) {
       const n = String(((d[r + 2] << 16) | (d[r + 3] << 8) | d[r + 4]) + 1);
       const name = cstr(d, r + 10, r + 30).trim();
-      let v = u32le(d, r + 30) | 0;
-      const vb = u32be(d, r + 30) | 0;
-      if (Math.abs(v) > 1e7 && Math.abs(vb) <= 1e7) v = vb;
+      const v = gi16(u16le(d, r + 30));
       if (v) gi[n] = v;
       if (name && !/^G[A-Z]\d{4}$/.test(name)) names[n] = clean(name, 20);
     }
@@ -157,6 +155,11 @@ export function classify(p) {
   if (p.pon >= 60) return 'on';
   return 'off';
 }
+/** A GI előjeles 16 bites egész. A dec. 9. előtti mentésekben 4 bájtot olvastunk (3 → 196611): az alsó 2 bájt az érték. */
+export function gi16(v) {
+  const x = Number(v) || 0;
+  return x >= -32768 && x <= 32767 ? x : ((x & 0xffff) << 16) >> 16;
+}
 const delta = (b, a) => (b >= a ? b - a : b);   // ha a számláló lenullázódott: az új érték
 /**
  * backups: [{ at, pon, run, arc, gi }] → időszakok [{ from, to, days, pon, run, arc, gi: {n: db}, st }]
@@ -170,7 +173,7 @@ export function rbPeriods(backups) {
     if (b.at === a.at) continue;
     const gi = {};
     for (const n of new Set([...Object.keys(a.gi || {}), ...Object.keys(b.gi || {})])) {
-      const x = delta((b.gi || {})[n] || 0, (a.gi || {})[n] || 0);
+      const x = delta(gi16((b.gi || {})[n]), gi16((a.gi || {})[n]));
       if (x > 0) gi[n] = x;
     }
     const p = { from: a.at, to: b.at, days: dayDiff(a.at, b.at), pon: delta(b.pon, a.pon), run: delta(b.run, a.run), arc: delta(b.arc, a.arc), gi };
