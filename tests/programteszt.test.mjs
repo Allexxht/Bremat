@@ -443,3 +443,54 @@ test('pt_test: a Teendőim gombja a termékmappa alapján', async () => {
   await c({ action: 'pt_test', op: 'end', folder: F7510, rid: 'x2', est: { up: 5 } }, NAPLO);
   assert.deepEqual((await c({ action: 'pt_test', op: 'state' }, NAPLO)).runs, []);
 });
+
+test('átnevezett termékmappa (dec. 9., „GI-1” a név végén): a régi termék adatai megmaradnak', async () => {
+  // 1) a régi mappa, Alex adataival
+  const { store, c, wait } = harness();
+  const P = (...n) => progs(...n);
+  await c({ action: 'pt_sync', products: [{ folder: '3100.0120 - Kontener eleje', programs: P('R001_3100_0120_ELEJE.rp4', 'R001_3100_0120_SAROK.rp4') }] });
+  let p = (await c({ action: 'pt_list' })).products[0];
+  const eleje = p.parts.find((x) => x.key === 'ELEJE');
+  p = await c({ action: 'pt_op', id: p.id, op: { type: 'test_fix', part: eleje.id, text: 'Kezdőpont rossz' } });
+  p = await c({ action: 'pt_op', id: p.id, op: { type: 'pnote', text: 'Jig rendelve' } });
+  const oldId = p.id;
+
+  // 2) átnevezés → az új kód egyből a régit viszi tovább
+  wait(5);
+  await c({ action: 'pt_sync', products: [{ folder: '3100.0120 - Kontener eleje GI-2', programs: P('R001_3100_0120_ELEJE.rp4', 'R001_3100_0120_SAROK.rp4', 'R001_V1_3100_0120_SAROK.rp4') }] });
+  let { products } = await c({ action: 'pt_list' });
+  assert.equal(products.length, 1);
+  p = products[0];
+  assert.equal(p.id, oldId); assert.equal(p.name, 'Kontener eleje GI-2'); assert.equal(p.note.text, 'Jig rendelve');
+  assert.equal(p.parts.find((x) => x.key === 'ELEJE').status, 'fix');
+  assert.deepEqual(p.aka, ['3100.0120 - Kontener eleje']);
+});
+
+test('a régi kód által már szétválasztott pár (rejtett régi + új üres) összeolvad a lista betöltésekor', async () => {
+  const { store, c, wait } = harness();
+  await c({ action: 'pt_sync', products: [{ folder: '3100.0120 - Kontener eleje', programs: progs('R001_3100_0120_ELEJE.rp4') }] });
+  let p = (await c({ action: 'pt_list' })).products[0];
+  p = await c({ action: 'pt_op', id: p.id, op: { type: 'test_ok', part: p.parts[0].id } });
+  const oldId = p.id;
+  // a régi viselkedés: elrejtve + új dokumentum az új néven, és közben egy teszt is indult rajta
+  wait(5);
+  const t = new Date(Date.parse(p.updated_at) + 5000);
+  const gone = { ...p, gone: true, updated_at: t.toISOString() };
+  await store.set(`pt/${oldId}`, gone);
+  let dup = syncProduct(null, { folder: '3100.0120 - Kontener eleje GI-2', programs: progs('R001_3100_0120_ELEJE.rp4', 'R001_V1_3100_0120_ELEJE.rp4') }, { now: t, newId: () => '00000000-0000-4000-8000-0000000000aa' });
+  dup = applyOp(dup, { type: 'pnote', text: 'új infó' }, { now: t, newId: () => '00000000-0000-4000-8000-0000000000ab' });
+  await store.set(`pt/${dup.id}`, dup);
+  await store.set('rbs', { gi: { 50: { pid: dup.id, label: '0120', fin: true } } });
+
+  const { products } = await c({ action: 'pt_list' });
+  assert.equal(products.length, 1);
+  p = products[0];
+  assert.equal(p.id, oldId); assert.equal(p.folder, '3100.0120 - Kontener eleje GI-2');
+  assert.equal(p.parts[0].status, 'wait', 'új verzió jött (V1) → tesztre vár, de a régi tesztje megvan');
+  assert.equal(p.parts[0].tests.length, 1);
+  assert.equal(latestOf(p.parts[0]).v, 'V1');
+  assert.equal(p.note.text, 'új infó');
+  assert.equal(await store.get(`pt/${dup.id}`), null);
+  assert.equal((await store.get(`dpt/${dup.id}`)).merged_into, oldId);
+  assert.equal((await store.get('rbs')).gi[50].pid, oldId);
+});

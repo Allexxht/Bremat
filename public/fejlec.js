@@ -38,7 +38,7 @@
     { t: 'Valk heti lap', s: 'Robot karbantartás', k: 'valk', u: '/valk/' },
     { t: 'Robot programok', s: 'Mi vár tesztre, mit kell javítani', k: 'pt', u: '/#/teszt' },
     { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '/#/gyartas' },
-    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások, megtérülés', k: 'rb', u: '/#/robot' },
+    { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások', k: 'rb', u: '/#/robot' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '/#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '/#/projektek' },
