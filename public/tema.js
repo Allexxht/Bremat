@@ -9,6 +9,7 @@
                       sötét alapokra épül (data-theme=dark), plusz a <html> „tabla” osztálya.
      kozpont-hatter:  a Üveg tábla háttérfotója (kicsinyített JPEG, data: URL) – ha nincs, a beépített háttér
      kozpont-betu:    normal (alap) | nagy | extra
+     kozpont-meret:   az Üveg tábla mérete asztali gépen, %-ban (50–110, alap 80) → --tbz (× betűméret)
      kozpont-mozgas:  ki → nincs animáció
      kozpont-jelveny: ki → nincsenek számjelvények a kezdőlapon
      kozpont-kompakt: 1  → kisebb kezdőlap
@@ -36,6 +37,8 @@
     }
     var b = get('kozpont-betu');
     d.dataset.betu = b === 'nagy' || b === 'extra' ? b : 'normal';
+    var m = parseInt(get('kozpont-meret'), 10); if (!(m >= 50 && m <= 110)) m = 80;
+    d.style.setProperty('--tbz', (m / 100 * (b === 'nagy' ? 1.12 : b === 'extra' ? 1.24 : 1)).toFixed(3));
     d.classList.toggle('calm', get('kozpont-mozgas') === 'ki');
     d.classList.toggle('no-badge', get('kozpont-jelveny') === 'ki');
     d.classList.toggle('kompakt', get('kozpont-kompakt') === '1');
@@ -62,7 +65,7 @@
     }, true);
   }
   if (dq && dq.addEventListener) dq.addEventListener('change', apply);
-  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|hatter|betu|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
+  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|hatter|betu|meret|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
   addEventListener('DOMContentLoaded', apply);   // a theme-color meta a script után jöhet
   window.BREMAT_TEMA = {
     apply: apply,

@@ -1005,6 +1005,11 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .set-bg-pv { width: 132px; aspect-ratio: 16 / 10; border-radius: 14px; flex: none; background: #234565 center / cover no-repeat; border: 1px solid var(--line); }
 .set-bg-act { display: flex; gap: 8px; flex-wrap: wrap; }
 .set-bg-act label.btn { cursor: pointer; }
+.set-size { display: flex; align-items: center; gap: 10px; }
+.set-size input { flex: 1; accent-color: var(--tb-lime, var(--accent)); }
+.set-size b { min-width: 48px; text-align: right; }
+.set-size-q { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.set-size-q .btn { padding: 6px 12px; font-size: 13px; }
 .set-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 16px; background: var(--hover); border: 1px solid var(--line); }
 .set-seg label { flex: 1 1 0; min-width: 96px; cursor: pointer; }
 .set-seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1062,10 +1067,8 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
   --naplo: #7fd3e0; --valk: #ff8a98; --pt: #8fb4ff; --ae: #ffa07f; --idea: #f2c25b; --proj: #bba5ff; --ok: #5bc17a; --bad: #ff8a98; --warn: #f2c25b;
 }
 /* Kisebb tábla (Alex, 12-10: „tényleg nagyon nagy”): asztali gépen az egész kicsinyítve (zoom), körben több hely.
-   --tbz = a kicsinyítés; a magasságok ezzel osztva töltik ki pontosan a képernyőt. Betűméret Nagy/Extra = kevésbé kicsi. */
-html.tabla { --tbz: .86; --tb-gy: 38px; }
-html.tabla[data-betu="nagy"] { --tbz: .96; }
-html.tabla[data-betu="extra"] { --tbz: 1.06; }
+   --tbz = a kicsinyítés (a tema.js írja: Beállítások → Tábla mérete × Betűméret); a magasságok ezzel osztva töltik ki a képernyőt. */
+html.tabla { --tbz: .8; --tb-gy: 38px; }
 @media screen and (min-width: 701px) { html.tabla[data-betu] body { zoom: var(--tbz); } }
 html.tabla body { padding: 0 22px 0 112px; }
 html.tabla .bh { position: relative; padding: var(--tb-gy) 0 0; }
@@ -1160,12 +1163,11 @@ html.tabla .tb-bars-sum b { color: #fff; }
 @media (max-width: 900px) { html.tabla .tb-days { width: 100%; } .tb-days-r { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* Telefonon: az ikonsáv alul, vízszintesen; a tábla kitölti a szélességet */
 @media (max-width: 700px) {
-  html.tabla { --tbz: 1; }
   html.tabla body { padding: 0 8px 96px; }
   html.tabla .bh { padding-top: 8px; }
   html.tabla .bh-in { padding: 12px 14px 4px; min-height: 0; border-radius: 26px 26px 0 0; flex-wrap: wrap; }
   html.tabla .bh-logo b { font-size: 28px; }
-  html.tabla main#app { padding: 14px 14px 22px; border-radius: 0 0 26px 26px; }
+  html.tabla main#app { padding: 14px 14px 22px; border-radius: 0 0 26px 26px; min-height: calc(100dvh - 166px); }
   html.tb-emb main#app { padding: 0; }
   .tb-frame { height: calc(100dvh - 210px); border-radius: 0 0 26px 26px; }
   #tbRail { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; transform: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 8px; gap: 4px; }
@@ -2936,7 +2938,7 @@ async function renderProjects() {
 // Kezdőoldal: a Központ címének megnyitásakor ide ugrik (fülenként egyszer). '' = a kezdőlap.
 const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
 // a megjelenés kulcsai (az Alaphelyzet ezeket törli; a belépés, a név és a Valk fájlok kapcsoló marad)
-const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
+const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-meret', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
 
 /* Beállítások (2026. dec. 8., Alex kérése): megjelenés, kezdőlap, dokk, név, Valk fájlok, belépés.
    Minden csak ezen az eszközön (localStorage) – olvasói nézetben is. A téma stb. a /tema.js-en át
@@ -2944,7 +2946,7 @@ const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-mo
 function renderSettings() {
   const seg = (name, cur, opts) => `<div class="set-seg" role="radiogroup">${opts.map(([v, t, ic]) => `<label><input type="radio" name="${name}" value="${v}" ${cur === v ? 'checked' : ''}><span>${ic ? ms(ic) : ''}${t}</span></label>`).join('')}</div>`;
   const row = (id, title, sub, on, extra = '') => `<label class="set-row"><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="set-sw"${id ? ` id="${id}"` : ''} ${on ? 'checked' : ''} ${extra}></label>`;
-  const tema = store.get('kozpont-tema') || 'tabla', betu = store.get('kozpont-betu') || 'normal', kezdo = store.get('kozpont-kezdo') || '';
+  const tema = store.get('kozpont-tema') || 'tabla', betu = store.get('kozpont-betu') || 'normal', meret = Math.min(110, Math.max(50, parseInt(store.get('kozpont-meret'), 10) || 80)), kezdo = store.get('kozpont-kezdo') || '';
   const dockRows = () => {
     const { rejt } = dockPref(), main = dockOrdered().filter((d) => !roHidden(d[0])), tail = dockTail();
     return [...main.map((d, i) => [d, i, main.length]), ...tail.map((d) => [d, -1])].map(([[k, , t], i, n]) => `
@@ -2964,6 +2966,12 @@ function renderSettings() {
           <span class="set-bg-act"><label class="btn"><input type="file" id="setBgFile" accept="image/*" hidden>${ms('add_photo_alternate')}<span>Fotó választása</span></label>
           <button class="btn" type="button" id="setBgDel"${store.get('kozpont-hatter') ? '' : ' hidden'}>${ms('restart_alt')}<span>Alap háttér</span></button></span></div>
         <p class="muted set-note">Pl. a Valk cella vagy a műhely. Kicsinyítve ezen az eszközön marad, nem kerül fel a netre.</p>
+        <div class="set-l">Tábla mérete (számítógépen)</div>
+        <div class="set-size"><button class="icon-btn" type="button" data-sz="-5" aria-label="Kisebb">${ms('remove')}</button>
+          <input type="range" id="setSize" min="50" max="110" step="5" value="${meret}" aria-label="Tábla mérete">
+          <button class="icon-btn" type="button" data-sz="5" aria-label="Nagyobb">${ms('add')}</button><b id="setSizeV">${meret}%</b></div>
+        <div class="set-size-q">${[60, 70, 80, 90, 100].map((v) => `<button class="btn" type="button" data-szv="${v}">${v}%</button>`).join('')}</div>
+        <p class="muted set-note">Az egész tábla (betűk, gombok, widgetek) kisebb vagy nagyobb, körben a háttér. Húzás közben látszik. Telefonon nincs hatása.</p>
       </div>
       <div class="set-l">Betűméret</div>
       ${seg('betu', betu, [['normal', 'Normál'], ['nagy', 'Nagy'], ['extra', 'Extra nagy']])}
@@ -3017,6 +3025,15 @@ function renderSettings() {
   });
   $('#setBgDel').addEventListener('click', () => { store.del('kozpont-hatter'); applyTheme(); bgPv(); saved(); });
   $$('input[name="betu"]').forEach((r) => r.addEventListener('change', () => put('kozpont-betu', r.value, 'normal')));
+  // Tábla mérete: húzás közben azonnal, elengedéskor „Elmentve”
+  const szSet = (v, done) => {
+    v = Math.min(110, Math.max(50, Math.round(v / 5) * 5)); $('#setSize').value = v; $('#setSizeV').textContent = v + '%';
+    if (v === 80) store.del('kozpont-meret'); else store.set('kozpont-meret', String(v)); applyTheme(); if (done) saved();
+  };
+  $('#setSize').addEventListener('input', (e) => szSet(+e.target.value));
+  $('#setSize').addEventListener('change', (e) => szSet(+e.target.value, true));
+  $$('[data-sz]').forEach((b) => b.addEventListener('click', () => szSet(+$('#setSize').value + +b.dataset.sz, true)));
+  $$('[data-szv]').forEach((b) => b.addEventListener('click', () => szSet(+b.dataset.szv, true)));
   $('#setCalm').addEventListener('change', (e) => put('kozpont-mozgas', e.target.checked ? '' : 'ki', ''));
   $('#setKomp').addEventListener('change', (e) => put('kozpont-kompakt', e.target.checked ? '1' : '', ''));
   $('#setBadge').addEventListener('change', (e) => put('kozpont-jelveny', e.target.checked ? '' : 'ki', ''));
