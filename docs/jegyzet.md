@@ -426,6 +426,18 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   ott folytatja). A helyi Valk fájlokban `BH.claim()` + a saját helyi keresés (`#bhQ`, `#bhRes`). Ctrl+K mindenhol.
   Asztalon sticky, telefonon elgördül. Sötét: `html[data-theme=dark]` a fejlec.css-ben. A helyi Központ a két fájlt
   önfrissítéssel kapja. Teszt: `tests/fejlec.test.mjs`.
+- **Üveg tábla** (2026. dec. 10., Alex saját mintaképe – „Lifestats” Dribbble – alapján; ez az ALAP téma):
+  füstös sötét üvegtábla egy fotó előtt, bal oldalt lebegő kerek ikonsáv, belül világosabb üvegpanelek, lime gombok,
+  kapszula oszlopok, hét-csík. `kozpont-tema` = `tabla` (alap) | `vilagos` (Színes üveg) | `sotet` | `rendszer`. A `tema.js`
+  tablában `data-theme="dark"` + `html.tabla`, betölti a Work Sans-t, és a `kozpont-hatter` (data URL, Beállítások →
+  Háttérfotó, kicsinyítve max. 1920 px JPEG, csak eszközön) lesz a `--tb-kep`; nélküle CSS „szoba” háttér. Stílus:
+  `tema.css` „ÜVEG TÁBLA” blokk (közös), a Központé az `index.html` „ÜVEG TÁBLA” blokkjában.
+  **Egy oldalas keret** (Alex: „ne dobjon át mindig másik oldalra”): tablában a Központ a keret – `#tbRail` (a dokk elemei,
+  `dockItems()`, sorrend/elrejtés a Beállításokból; a dokk ilyenkor nincs) mindig látszik, a `#/naplo`, `#/valk`, `#/arceye`
+  útvonal az oldalt iframe-ben (`#tbFrame`) a táblán belül nyitja (`EMBED`, `renderEmbed`; a belső hash vissza a címbe:
+  `#/valk/uj`). Beágyazva a `tema.js` `html.beagyazva`-t tesz (fejléc, háttér rejtve), és az oldalak közti linkeket a
+  felső keret hash-ére irányítja. A Központ belső linkjeit (`/naplo/…`, `/valk/…`) a `shellUrl()` írja át. Más témában
+  ezek az útvonalak a valódi oldalra ugranak (régi működés). A helyi Valk fájlok külön ablak marad.
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd
