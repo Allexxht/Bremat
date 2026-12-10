@@ -469,6 +469,10 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - A webes Központ (`public/index.html`): `?helyi=1` → `kozpont-helyi` localStorage → „Valk fájlok”
   menüpont és sziget (link a localhostra), Beállításokban ki-be kapcsolható. A webes oldal nem kérdezi a
   helyi szervert (a böngészők a https → localhost hívást egyre inkább tiltják).
+- **Valk fájlok widget (2026. dec. 10.):** a Színes üveg kezdőlapból (nov. 26.) kimaradt, csak dokk + kereső
+  volt. Visszakerült widgetként (`files` a `HW_DEF`/`HW_SHELL`-ben, `loadFilesIsland`, új lapon nyílik).
+  Látszik, ha `helyiOn()` ÉS `hwVis.files` (`hwOn()`); a Widgetek panelben / Beállításokban bekapcsolva a
+  gép `kozpont-helyi` jelet is kap (`hwSet()`), kikapcsolva csak a widget tűnik el. Olvasói nézetben rejtve.
 - Windows nincs a Claude-környezetben: a PowerShell részt Alex gépén kell kipróbálni. A felületet egy
   Node-os próba-szerverrel (ugyanaz az API) teszteltük Chromiumban. A csomag:
   `/mnt/project-files/kozpont/Teendoim-es-BrematKozpont.zip`.

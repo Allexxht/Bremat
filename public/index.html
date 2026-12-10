@@ -174,7 +174,7 @@ a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-
   display: inline-block; width: 1em; overflow: hidden; flex: none; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'opsz' 24; transition: font-variation-settings .45s var(--ease); }
 .ms.fill, .hw:hover .hw-tt .ms, .hw-dock a:hover .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
-.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); } .hw-c-gy, .hw-gy { --c: #0e8ea3; }
+.hw-c-naplo, .hw-naplo { --c: var(--naplo); } .hw-c-valk, .hw-valk, .hw-c-files, .hw-files { --c: var(--valk); } .hw-c-pt, .hw-pt { --c: var(--pt); } .hw-c-gy, .hw-gy { --c: #0e8ea3; }
 .hw-gy-now { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--c) 10%, transparent); margin-bottom: 10px; }
 .hw-gy-now b { font-family: var(--display); }
 .hw-c-ae, .hw-ae { --c: var(--ae); } .hw-c-idea, .hw-idea { --c: var(--idea); } .hw-c-proj, .hw-proj, .hw-c-settings { --c: var(--proj); }
@@ -1437,6 +1437,7 @@ const HW_DEF = [
   ['gy', 'Gyártás', 'Mi megy most, MEO, havi darab', 'gy', 'gy'],
   ['rb', 'Robot napló', 'E heti futás, darab, megállás', 'rb', 'rb'],
   ['valk', 'Valk heti lap', 'E heti lap, jóváhagyás', 'valk', 'valk'],
+  ['files', 'Valk fájlok', 'Cellák, jigek, termékek – csak ezen a gépen', 'files', 'files'],
   ['ae', 'ARC-EYE edző', 'Szint és XP', 'ae', 'ae'],
   ['idea', 'Ötletek', 'Ami folyamatban van', 'idea', 'idea'],
   ['proj', 'Projektek', 'Oldalak, legutóbbi', 'proj', 'proj'],
@@ -1445,6 +1446,10 @@ const HW_DEF = [
 ];
 const hwVis = (() => { const v = Object.fromEntries(HW_DEF.map(([k]) => [k, k !== 'intro'])); try { Object.assign(v, JSON.parse(store.get('kozpont-widgetek') || '{}')); } catch { /* alap */ } return v; })();
 const hwSave = () => store.set('kozpont-widgetek', JSON.stringify(hwVis));
+// Valk fájlok widget (2026. dec. 10.): csak azon a gépen, ahol a helyi Központ fut (helyiOn). Bekapcsoláskor
+// a gép megkapja a „helyi” jelet is; kikapcsoláskor csak a widget tűnik el, a dokk és a kereső marad.
+const hwOn = (k) => (k === 'files' ? helyiOn() && hwVis.files : hwVis[k]);
+function hwSet(k, on) { hwVis[k] = on; if (k === 'files' && on) store.set('kozpont-helyi', '1'); hwSave(); }
 
 // Dokk (2026. dec. 8.): a fő ikonok sorrendje és az elrejtett ikonok a Beállításokban (kozpont-dokk: { sor: [...], rejt: [...] }).
 // A Valk fájlok és a Beállítások ikon mindig a végén, elválasztó után.
@@ -1500,18 +1505,19 @@ const HW_SHELL = {
   gy: ['wide', '#/gyartas', 'Gyártás'],
   rb: ['wide', '#/robot', 'Robot napló'],
   valk: ['', '/valk/', 'Valk heti lap'],
+  files: ['', HELYI_URL, 'Valk fájlok'],
   ae: ['', '/arceye/', 'ARC-EYE edző'],
   idea: ['wide', '#/otletek', 'Ötletek'],
   proj: ['wide', '#/projektek', 'Projektek'],
 };
 function hwShells() {
-  const keys = Object.keys(HW_SHELL).filter((k) => hwVis[k] && !roHidden(k));
-  const singles = ['valk', 'ae'].filter((k) => hwVis[k]);
+  const keys = Object.keys(HW_SHELL).filter((k) => hwOn(k) && !roHidden(k));
+  const singles = ['valk', 'files', 'ae'].filter((k) => hwOn(k));
   if (!keys.length) return `<div class="hw-empty glass">Minden widget el van rejtve. A <b>Widgetek</b> gombbal visszakapcsolhatod.</div>`;
   return keys.map((k, i) => {
     const [size, href, title] = HW_SHELL[k];
     const wide = singles.length === 1 && singles[0] === k ? ' wide' : '';   // ha csak egy kicsi maradt, kitölti a sort
-    return `<a class="hw hw-${k} ${size}${wide} glass" id="hw-${k}" href="${href}" style="--i:${i + 2}">
+    return `<a class="hw hw-${k} ${size}${wide} glass" id="hw-${k}" href="${href}"${k === 'files' ? ' target="_blank" rel="noopener"' : ''} style="--i:${i + 2}">
       <div class="hw-tt">${ms(HW_DEF.find((d) => d[0] === k)[3])}<span>${title}</span><span class="hw-badge" hidden></span></div>
       <div class="hw-body"><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:45%"></div></div></a>`;
   }).join('');
@@ -1569,7 +1575,7 @@ function renderHome() {
     <div class="hw-scrim" id="hwScrim"></div>
     <aside class="hw-panel glass" id="hwPanel" aria-label="Widgetek" aria-hidden="true" inert>
       <div class="ph"><h2>Mi látszódjon?</h2><button class="icon-btn" type="button" id="hwClose" aria-label="Bezárás">${ms('close')}</button></div>
-      <div class="hw-opts">${HW_DEF.filter(([k]) => !roHidden(k)).map(([k, title, sub, ic, col]) => `<label class="hw-opt hw-c-${col}"><span class="oi">${ms(ic)}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><input class="hw-tog" type="checkbox" data-k="${k}" ${hwVis[k] ? 'checked' : ''}></label>`).join('')}</div>
+      <div class="hw-opts">${HW_DEF.filter(([k]) => !roHidden(k)).map(([k, title, sub, ic, col]) => `<label class="hw-opt hw-c-${col}"><span class="oi">${ms(ic)}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><input class="hw-tog" type="checkbox" data-k="${k}" ${hwOn(k) ? 'checked' : ''}></label>`).join('')}</div>
       <div class="foot"><a class="btn" href="#/beallitasok">${ms('settings')}Összes beállítás</a><button class="btn" type="button" id="hwAll">Mind látszik</button></div>
     </aside>`;
   hwClock();
@@ -1584,6 +1590,7 @@ function renderHome() {
   if (hwVis.rb) loadRbIsland().catch((e) => hwErr('rb', e));
   if (hwVis.proj && !roHidden('proj')) loadProjIsland().catch((e) => hwErr('proj', e));
   if (hwVis.ae) loadAeIsland();
+  if (hwOn('files')) loadFilesIsland();
 }
 let hwTimer = null, tickTimer = null;
 
@@ -1592,7 +1599,7 @@ function hwWire() {
   $('#hwEdit').addEventListener('click', () => hwOpen(true));
   $('#hwClose').addEventListener('click', () => hwOpen(false));
   $('#hwScrim').addEventListener('click', () => hwOpen(false));
-  panel.addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; hwVis[k] = e.target.checked; hwSave(); renderHome(); hwOpen(true, k, true); });
+  panel.addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; hwSet(k, e.target.checked); renderHome(); hwOpen(true, k, true); });
   $('#hwAll').addEventListener('click', () => { HW_DEF.forEach(([k]) => { hwVis[k] = k !== 'intro' || hwVis.intro; }); hwSave(); renderHome(); hwOpen(true, null, true); });
 
   // fényfolt az egér alatt, a dokk nagyít
@@ -2065,6 +2072,13 @@ async function loadGyIsland() {
 // --- ARC-EYE edző widget: a szint és az XP, a /arceye/ oldal böngészőben tárolt állapotából ---
 const AE_LEVELS = [[0, 'Tanonc'], [100, 'Betanított'], [250, 'Beállító'], [450, 'Varratvadász'], [700, 'ARC-EYE mester'], [1000, 'Integrátor-jelölt']];
 const AE_MISSIONS = 9;
+// Valk fájlok widget: a fájlok a gépen (helyi Központ, localhost:47801), ide csak a link kerül.
+function loadFilesIsland() {
+  hwFill('files', `<ul class="hw-list">
+    <li>${ms('lock')}<span>A fájlok a gépen maradnak, a netre nem kerülnek fel.</span></li>
+    <li>${ms('box')}<span>Rajzok, STEP 3D, jegyzetek – egy kereső mindenre.</span></li></ul>
+    <p class="hw-mini">A Teendőim indítja (menü → BREMAT Központ).</p>`);
+}
 function loadAeIsland() {
   let p = null;
   try { p = JSON.parse(store.get('aeT_p') || 'null'); } catch { p = null; }
@@ -2764,7 +2778,7 @@ function renderSettings() {
       ${row('setKomp', 'Kompakt kezdőlap', 'Kisebb óra és widgetek, több fér a képernyőre.', store.get('kozpont-kompakt') === '1')}
       ${row('setBadge', 'Számjelvények', 'A színes számok a widgeteken és a dokkon.', store.get('kozpont-jelveny') !== 'ki')}
       <div class="set-l">Widgetek</div>
-      <div class="set-list">${HW_DEF.filter(([k]) => k !== 'dock' && !roHidden(k)).map(([k, title, sub]) => row('', title, sub, hwVis[k], `data-w="${k}"`)).join('')}</div>
+      <div class="set-list">${HW_DEF.filter(([k]) => k !== 'dock' && !roHidden(k)).map(([k, title, sub]) => row('', title, sub, hwOn(k), `data-w="${k}"`)).join('')}</div>
     </div>
     <div class="card glass"><h2>${ms('dock_to_bottom')}Dokk (ikonsor alul)</h2>
       ${row('setDock', 'Dokk a kezdőlapon', 'Kikapcsolva a Beállítások a Widgetek gombon és a keresőn át érhető el.', hwVis.dock)}
@@ -2774,7 +2788,7 @@ function renderSettings() {
       <label class="field"><span>Ezzel a névvel kerülnek be a bejegyzéseid</span><input type="text" id="sName" maxlength="120" value="${esc(store.get('naplo-nev') || '')}"></label>
       <div><button class="btn primary" type="submit"><i data-lucide="check"></i>Mentés</button></div></form>
     ${isRO() ? '' : `<div class="card glass"><h2>Valk fájlok</h2>
-      <label class="switch"><input type="checkbox" id="helyiOn" ${helyiOn() ? 'checked' : ''}> Valk fájlok a kezdőlapon (dokk és kereső)</label>
+      <label class="switch"><input type="checkbox" id="helyiOn" ${helyiOn() ? 'checked' : ''}> Valk fájlok ezen a gépen (widget, dokk és kereső)</label>
       <p class="muted" style="margin:8px 0 0">Csak azon a gépen kapcsold be, ahol a helyi BREMAT Központ fut (a Teendőim mellett). A fájlok ott maradnak, a netre nem kerülnek fel.</p></div>`}
     <div class="card glass"><h2>Alaphelyzet</h2>
       <p class="muted" style="margin:0 0 12px">A megjelenés, a kezdőlap és a dokk vissza az eredetire. A belépés, a név és az adatok maradnak.</p>
@@ -2792,7 +2806,10 @@ function renderSettings() {
   $('#setKomp').addEventListener('change', (e) => put('kozpont-kompakt', e.target.checked ? '1' : '', ''));
   $('#setBadge').addEventListener('change', (e) => put('kozpont-jelveny', e.target.checked ? '' : 'ki', ''));
   $('#setStart').addEventListener('change', (e) => put('kozpont-kezdo', e.target.value, ''));
-  $$('[data-w]').forEach((c) => c.addEventListener('change', () => { hwVis[c.dataset.w] = c.checked; hwSave(); saved(); }));
+  $$('[data-w]').forEach((c) => c.addEventListener('change', () => {
+    hwSet(c.dataset.w, c.checked); saved();
+    if (c.dataset.w === 'files' && c.checked && $('#helyiOn') && !$('#helyiOn').checked) { $('#helyiOn').checked = true; docks.innerHTML = dockRows(); }
+  }));
   $('#setDock').addEventListener('change', (e) => { hwVis.dock = e.target.checked; hwSave(); $('#setDocks').hidden = !hwVis.dock; saved(); });
   const docks = $('#setDocks');
   docks.addEventListener('change', (e) => {
@@ -2815,7 +2832,11 @@ function renderSettings() {
     HW_DEF.forEach(([k]) => { hwVis[k] = k !== 'intro'; });
     applyTheme(); renderSettings(); toast('Alaphelyzetbe állítva.');
   });
-  $('#helyiOn')?.addEventListener('change', (e) => { if (e.target.checked) store.set('kozpont-helyi', '1'); else store.del('kozpont-helyi'); docks.innerHTML = dockRows(); });
+  $('#helyiOn')?.addEventListener('change', (e) => {
+    if (e.target.checked) store.set('kozpont-helyi', '1'); else store.del('kozpont-helyi');
+    docks.innerHTML = dockRows();
+    const w = $('[data-w="files"]'); if (w) w.checked = hwOn('files');
+  });
   $('#nameForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#sName').value.trim(); if (v) store.set('naplo-nev', v); else store.del('naplo-nev'); toast('Elmentve.'); });
   $('#logout').addEventListener('click', () => { store.del('km-kod'); store.del('naplo-kod'); store.del(RO_KEY); applyRO(); projCache = null; renderGate(); });
 }
