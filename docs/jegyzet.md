@@ -550,10 +550,17 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   „Robot programozás · program”, Excel/Word/PowerPoint/PDF → fájlnév, Outlook, Teams, Fájlkezelő → mappa,
   böngésző → oldal címe (e-mail címek kivágva), más program → a leírása. Váltás csak 1 perc után (`cand`),
   az utolsó szakasz 5 percen belül folytatódik. Vége = utolsó egér/billentyű; 30 mp-enként ment (`AutoMark`).
-- Gép nélkül (≥ 5 perc, ugyanazon a napon): `away` „Gép nélkül” (munka), szünetidőben `break`; visszatéréskor
+- Gép nélkül (≥ 2 perc, ugyanazon a napon; 2026-12-10 előtt 5 perc, addig a lyuk az előző ablaké lett):
+  `away` „Gép nélkül” (munka), szünetidőben `break`; 5 percnél hosszabb munkaidős lyuknál visszatéréskor
   a kártyán „Hol voltál?” gombok (`ShowWhere`): Robotnál · utolsó DTPS program / Műhely / Megbeszélés / Szünet /
   Nem dolgoztam (`idle`). A megállt-óra kártyán (`ShowAway`) is ott vannak (választás = az óra megy tovább), és
   automatikus naplóval a „Folytatás” / „Maradjon megállítva” is „Gép nélkül”-t ír `idle` helyett.
+- Egér-remegés szűrő (2026-12-10, Alex: műhelyben volt, mégis „böngésző” lett): a `TeendoimIdle::IdleMs()`
+  (minden tétlenség-figyelés ezt használja) a `GetLastInputInfo` mellé a kurzor helyét is nézi. Valódi mozdulat:
+  ≥ 20 px elmozdulás az előző valódi mozdulat helyétől, vagy bevitel mozdulatlan egérrel (billentyű/kattintás/
+  görgő; 1 perc+ csend után ehhez két külön ellenőrzés kell 15 mp-en belül). A pár pixeles remegés nem számít.
+  2 perc+ csend utáni visszatérés: `hiba.txt` „Gépnél: …” sor (mozdulat fajtája, kiszűrt remegések száma,
+  elöl lévő program) – ebből látszik, ha valami más „ébreszti” a gépet.
 - Robot teszt óra nélkül: „Robot teszt · program” (`away`) a teszt kezdetétől.
 - A „ma” összegbe az `auto` és `away` is beleszámít.
 - Kijelzés (2026-12-02, 2. kör, Alex: „nem írja, mit csinálok”): a nap csíkja alatt „Magától mérem: … · idő”
