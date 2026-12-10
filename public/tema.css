@@ -200,3 +200,8 @@ html.beagyazva[data-lap="valk"] .wrap { max-width: 1260px; }
 html.beagyazva .pb { z-index: auto; }
 html.tabla[data-theme="dark"][data-lap="valk"] .drawer .dn { background: linear-gradient(rgba(34, 46, 58, 0), rgba(34, 46, 58, .97) 30%); }
 html.tabla[data-theme="dark"][data-lap="valk"] .drawer { background: rgba(32, 44, 56, .985); }
+/* Üveg tábla: a kiválasztott fül/gomb egér alatt is lime marad (Alex, dec. 10.: „ha ráviszem az egeret, elsötétül”) */
+html.tabla[data-theme="dark"] :is(.vtabs a.on, .vtabs a.on:hover, .st-sub a.pill.on, .st-sub a.pill.on:hover, .pb .btn.on, .pb .btn.on:hover) {
+  background: var(--tb-lime); color: var(--tb-lime-ink); border-color: transparent; box-shadow: none;
+}
+html.tabla[data-theme="dark"] :is(.vtabs a.on, .pb .btn.on) .ms { color: inherit; }
