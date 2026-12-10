@@ -10,6 +10,8 @@
      kozpont-hatter:  a Üveg tábla háttérfotója (kicsinyített JPEG, data: URL) – ha nincs, a beépített háttér
      kozpont-betu:    normal (alap) | nagy | extra
      kozpont-meret:   az Üveg tábla mérete asztali gépen, %-ban (50–110, alap 80) → --tbz (× betűméret)
+     kozpont-ablak:   kézi elrendezés (Beállítások → Elrendezés): {x,y,w,h, rx,ry,rs} – a tábla és a bal sáv helye a
+                      képernyő arányában (0–1), rs = a sáv nagyítása → html.tb-ablak + --ax… (csak tablában)
      kozpont-mozgas:  ki → nincs animáció
      kozpont-jelveny: ki → nincsenek számjelvények a kezdőlapon
      kozpont-kompakt: 1  → kisebb kezdőlap
@@ -39,6 +41,12 @@
     d.dataset.betu = b === 'nagy' || b === 'extra' ? b : 'normal';
     var m = parseInt(get('kozpont-meret'), 10); if (!(m >= 50 && m <= 110)) m = 80;
     d.style.setProperty('--tbz', (m / 100 * (b === 'nagy' ? 1.12 : b === 'extra' ? 1.24 : 1)).toFixed(3));
+    var ab = null; try { ab = JSON.parse(get('kozpont-ablak') || 'null'); } catch (e) { ab = null; }
+    var abOk = tabla && !!ab && ['x', 'y', 'w', 'h', 'rx', 'ry', 'rs'].every(function (k) { return typeof ab[k] === 'number' && isFinite(ab[k]); });
+    d.classList.toggle('tb-ablak', abOk);
+    [['x', '--ax'], ['y', '--ay'], ['w', '--aw'], ['h', '--ah'], ['rx', '--rx'], ['ry', '--ry'], ['rs', '--rs']].forEach(function (v) {
+      if (abOk) d.style.setProperty(v[1], String(ab[v[0]])); else d.style.removeProperty(v[1]);
+    });
     d.classList.toggle('calm', get('kozpont-mozgas') === 'ki');
     d.classList.toggle('no-badge', get('kozpont-jelveny') === 'ki');
     d.classList.toggle('kompakt', get('kozpont-kompakt') === '1');
@@ -65,7 +73,7 @@
     }, true);
   }
   if (dq && dq.addEventListener) dq.addEventListener('change', apply);
-  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|hatter|betu|meret|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
+  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|hatter|betu|meret|ablak|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
   addEventListener('DOMContentLoaded', apply);   // a theme-color meta a script után jöhet
   window.BREMAT_TEMA = {
     apply: apply,

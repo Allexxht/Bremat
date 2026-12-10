@@ -1104,6 +1104,46 @@ html.tabla .greet { text-align: left; }
 html.tabla .greet h1 { font-size: 30px; }
 html.tabla .demo-bar { z-index: 50; }
 
+/* Kézi elrendezés (Alex, 12-10: „teljes mértékben kedvemre tudjam szabni … kurzorral húzni, középre illeszteni”):
+   Beállítások → Elrendezés. A tema.js a kozpont-ablak-ból html.tb-ablak + --ax/--ay/--aw/--ah (a tábla) és
+   --rx/--ry/--rs (a bal sáv) változókat tesz; ezek a képernyő arányai, a zoom (--tbz) miatt osztunk vele. */
+@media screen and (min-width: 701px) {
+  html.tabla.tb-ablak body { padding: 0; }
+  html.tabla.tb-ablak .bh { position: fixed; z-index: 6; padding: 0; left: calc(var(--ax) * 100vw / var(--tbz)); top: calc(var(--ay) * 100dvh / var(--tbz)); width: calc(var(--aw) * 100vw / var(--tbz)); }
+  html.tabla.tb-ablak .bh-in { width: 100%; height: 90px; min-height: 0; }
+  html.tabla.tb-ablak main#app { position: fixed; z-index: 5; margin: 0; left: calc(var(--ax) * 100vw / var(--tbz)); top: calc(var(--ay) * 100dvh / var(--tbz) + 90px);
+    width: calc(var(--aw) * 100vw / var(--tbz)); height: calc(var(--ah) * 100dvh / var(--tbz) - 90px); }
+  html.tabla.tb-ablak #tbRail { zoom: var(--rs); transform: none; left: calc(var(--rx) * 100vw / (var(--tbz) * var(--rs))); top: calc(var(--ry) * 100dvh / (var(--tbz) * var(--rs))); }
+}
+/* Elrendezés-szerkesztő: a <html>-be kerül (nem a nagyított body-ba), így valódi képpontokkal dolgozik */
+#tbEd { position: fixed; inset: 0; z-index: 2000; font: 500 14px var(--tb-font, system-ui); color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+#tbEd .ed-dim { position: absolute; inset: 0; background: rgba(8, 16, 26, .28); }
+#tbEd .ed-g { position: absolute; background: #c8d63a; opacity: 0; pointer-events: none; transition: opacity .12s; box-shadow: 0 0 8px rgba(200, 214, 58, .8); }
+#tbEd .ed-g.on { opacity: .95; }
+#tbEd .ed-gx { top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+#tbEd .ed-gy { left: 0; right: 0; height: 2px; margin-top: -1px; }
+#tbEd .ed-f { position: absolute; border: 2px dashed #c8d63a; border-radius: 30px; background: rgba(200, 214, 58, .06); cursor: move; }
+#tbEd .ed-f.rail { border-radius: 999px; }
+#tbEd .ed-f:hover, #tbEd .ed-f.act { background: rgba(200, 214, 58, .13); }
+#tbEd .ed-lab { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 999px; background: rgba(20, 30, 42, .92); white-space: nowrap; pointer-events: none; text-align: center; line-height: 1.35; }
+#tbEd .ed-lab small { display: block; opacity: .7; font-size: 12px; }
+#tbEd .ed-f.rail .ed-lab { top: auto; bottom: calc(100% + 10px); transform: translateX(-50%); }
+#tbEd i[data-h] { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #c8d63a; border: 3px solid #1d2b3a; box-shadow: 0 1px 6px rgba(0, 0, 0, .4); }
+#tbEd i[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; } #tbEd i[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+#tbEd i[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; } #tbEd i[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+#tbEd i[data-h="n"] { left: 50%; top: 0; cursor: ns-resize; } #tbEd i[data-h="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+#tbEd i[data-h="w"] { left: 0; top: 50%; cursor: ew-resize; } #tbEd i[data-h="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+#tbEd i[data-h="rs"] { left: 50%; top: 100%; cursor: ns-resize; width: 26px; height: 14px; margin: -7px 0 0 -13px; border-radius: 999px; }
+#tbEd .ed-bar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: calc(100vw - 28px);
+  padding: 8px; border-radius: 22px; background: rgba(24, 36, 50, .95); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); cursor: default; }
+#tbEd .ed-bar.lent { top: auto; bottom: 14px; }
+#tbEd .ed-bar button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; background: rgba(255, 255, 255, .1); cursor: pointer; font-weight: 600; font-size: 13px; }
+#tbEd .ed-bar button:hover { background: rgba(255, 255, 255, .2); }
+#tbEd .ed-bar button.ok { background: #c8d63a; color: #1b2410; }
+#tbEd .ed-bar .ms { font-size: 18px; }
+#tbEd .ed-bar .sep { width: 1px; align-self: stretch; background: rgba(255, 255, 255, .15); margin: 2px 2px; }
+#tbEd .ed-tip { width: 100%; text-align: center; font-size: 12px; opacity: .7; padding: 2px 6px 0; }
+
 /* Beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül */
 html.tb-emb main#app { padding: 0; overflow: hidden; }
 .tb-frame { display: block; width: 100%; height: calc(100dvh / var(--tbz, 1) - 2 * var(--tb-gy, 30px) - 90px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
@@ -2954,7 +2994,7 @@ async function renderProjects() {
 // Kezdőoldal: a Központ címének megnyitásakor ide ugrik (fülenként egyszer). '' = a kezdőlap.
 const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
 // a megjelenés kulcsai (az Alaphelyzet ezeket törli; a belépés, a név és a Valk fájlok kapcsoló marad)
-const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-meret', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
+const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-meret', 'kozpont-ablak', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
 
 /* Beállítások (2026. dec. 8., Alex kérése): megjelenés, kezdőlap, dokk, név, Valk fájlok, belépés.
    Minden csak ezen az eszközön (localStorage) – olvasói nézetben is. A téma stb. a /tema.js-en át
@@ -2982,12 +3022,16 @@ function renderSettings() {
           <span class="set-bg-act"><label class="btn"><input type="file" id="setBgFile" accept="image/*" hidden>${ms('add_photo_alternate')}<span>Fotó választása</span></label>
           <button class="btn" type="button" id="setBgDel"${store.get('kozpont-hatter') ? '' : ' hidden'}>${ms('restart_alt')}<span>Alap háttér</span></button></span></div>
         <p class="muted set-note">Pl. a Valk cella vagy a műhely. Kicsinyítve ezen az eszközön marad, nem kerül fel a netre.</p>
-        <div class="set-l">Tábla mérete (számítógépen)</div>
+        <div class="set-l">Elrendezés (számítógépen)</div>
+        <div class="set-size-q"><button class="btn primary" type="button" id="setLayout">${ms('open_with')}<span>Tábla és sáv elrendezése</span></button>
+          <button class="btn" type="button" id="setLayoutAuto"${store.get('kozpont-ablak') ? '' : ' hidden'}>${ms('restart_alt')}<span>Automatikus</span></button></div>
+        <p class="muted set-note">Egérrel húzod és méretezed a táblát és a bal oldali sávot, oda teszed, ahova akarod. Középre és a szélekre magától illeszt.</p>
+        <div class="set-l">${store.get('kozpont-ablak') ? 'Tartalom mérete (betű, gombok)' : 'Tábla mérete (számítógépen)'}</div>
         <div class="set-size"><button class="icon-btn" type="button" data-sz="-5" aria-label="Kisebb">${ms('remove')}</button>
           <input type="range" id="setSize" min="50" max="110" step="5" value="${meret}" aria-label="Tábla mérete">
           <button class="icon-btn" type="button" data-sz="5" aria-label="Nagyobb">${ms('add')}</button><b id="setSizeV">${meret}%</b></div>
         <div class="set-size-q">${[60, 70, 80, 90, 100].map((v) => `<button class="btn" type="button" data-szv="${v}">${v}%</button>`).join('')}</div>
-        <p class="muted set-note">Az egész tábla kisebb vagy nagyobb: szélesség, magasság, betűk, gombok együtt. Középen marad, körben a háttér. Húzás közben látszik. Telefonon nincs hatása.</p>
+        <p class="muted set-note">${store.get('kozpont-ablak') ? 'Kézi elrendezésnél csak a táblán belüli tartalmat (betűk, gombok, widgetek) nagyítja vagy kicsinyíti; a tábla helye és mérete marad.' : 'Az egész tábla kisebb vagy nagyobb: szélesség, magasság, betűk, gombok együtt. Középen marad, körben a háttér.'} Húzás közben látszik. Telefonon nincs hatása.</p>
       </div>
       <div class="set-l">Betűméret</div>
       ${seg('betu', betu, [['normal', 'Normál'], ['nagy', 'Nagy'], ['extra', 'Extra nagy']])}
@@ -3050,6 +3094,8 @@ function renderSettings() {
   $('#setSize').addEventListener('change', (e) => szSet(+e.target.value, true));
   $$('[data-sz]').forEach((b) => b.addEventListener('click', () => szSet(+$('#setSize').value + +b.dataset.sz, true)));
   $$('[data-szv]').forEach((b) => b.addEventListener('click', () => szSet(+b.dataset.szv, true)));
+  $('#setLayout').addEventListener('click', tbLayoutEdit);
+  $('#setLayoutAuto').addEventListener('click', () => { store.del('kozpont-ablak'); applyTheme(); renderSettings(); toast('Automatikus elrendezés.'); });
   $('#setCalm').addEventListener('change', (e) => put('kozpont-mozgas', e.target.checked ? '' : 'ki', ''));
   $('#setKomp').addEventListener('change', (e) => put('kozpont-kompakt', e.target.checked ? '1' : '', ''));
   $('#setBadge').addEventListener('change', (e) => put('kozpont-jelveny', e.target.checked ? '' : 'ki', ''));
@@ -3621,6 +3667,135 @@ function tbRail() {
     const u = shellUrl(d[1]), ext = false, old = $(`#hwd-${d[0]} .hw-badge`, rail);
     return `<a href="${u}" id="hwd-${d[0]}" class="hw-c-${d[0]}${on(u) ? ' on' : ''}" aria-label="${d[2]}"${on(u) ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${ms(d[0])}<span class="hw-badge"${old && !old.hidden ? '' : ' hidden'}>${old ? old.textContent : ''}</span><span class="tip">${d[2]}</span></a>`;
   }).join('');
+}
+/* Elrendezés-szerkesztő (Beállítások → Elrendezés, 2026. dec. 10., Alex kérése): a táblát és a bal sávot egérrel
+   húzza, a tábla széleit/sarkait méretezi, a sáv alját húzva a sávot nagyítja. Illesztés: képernyő közepe és széle,
+   a tábla széle/közepe (Shift = nincs illesztés). Mentés: kozpont-ablak (arányok), a tema.js alkalmazza. */
+const AB_KEY = 'kozpont-ablak';
+function tbLayoutEdit() {
+  if (!tabla()) return toast('Csak az Üveg tábla témában.');
+  if (innerWidth <= 700) return toast('Az elrendezés csak számítógépen (szélesebb ablakban) állítható.');
+  if ($('#tbEd')) return;
+  const M = 24, THR = 12, MINW = 520, MINH = 340;
+  let rs = 1;
+  try { const o = JSON.parse(store.get(AB_KEY) || 'null'); if (o && o.rs > 0) rs = o.rs; } catch { /* alap */ }
+  // a mostani helyzet, valódi képpontokban
+  const hb = $('.bh-in').getBoundingClientRect(), mb = $('#app').getBoundingClientRect(), rr = $('#tbRail').getBoundingClientRect();
+  const box = { x: hb.left, y: hb.top, w: hb.width, h: mb.bottom - hb.top };
+  const rail = { x: rr.left, y: rr.top, s: rs };
+  const base = { w: rr.width / rs, h: rr.height / rs };
+  const rw = () => base.w * rail.s, rh = () => base.h * rail.s;
+  const W = () => innerWidth, H = () => innerHeight;
+  const save = () => {
+    store.set(AB_KEY, JSON.stringify({ x: +(box.x / W()).toFixed(5), y: +(box.y / H()).toFixed(5), w: +(box.w / W()).toFixed(5), h: +(box.h / H()).toFixed(5),
+      rx: +(rail.x / W()).toFixed(5), ry: +(rail.y / H()).toFixed(5), rs: +rail.s.toFixed(3) }));
+    window.BREMAT_TEMA?.apply();
+  };
+  const ed = document.createElement('div'); ed.id = 'tbEd';
+  ed.innerHTML = `<div class="ed-dim"></div><div class="ed-g ed-gx"></div><div class="ed-g ed-gx"></div><div class="ed-g ed-gy"></div><div class="ed-g ed-gy"></div>
+    <div class="ed-f box" data-k="box">${['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((h) => `<i data-h="${h}"></i>`).join('')}<span class="ed-lab"><b>Tábla</b><small></small></span></div>
+    <div class="ed-f rail" data-k="rail"><i data-h="rs"></i><span class="ed-lab"><b>Sáv</b><small></small></span></div>
+    <div class="ed-bar">
+      <button type="button" data-a="center">${ms('center_focus_strong')}Tábla középre</button>
+      <button type="button" data-a="fill">${ms('fit_screen')}Kitölt</button>
+      <span class="sep"></span>
+      <button type="button" data-a="edge">${ms('align_horizontal_left')}Sáv a tábla szélére</button>
+      <button type="button" data-a="beside">${ms('view_sidebar')}Sáv a tábla mellé</button>
+      <button type="button" data-a="rmid">${ms('vertical_align_center')}Sáv függőleg. középre</button>
+      <span class="sep"></span>
+      <button type="button" data-a="auto">${ms('restart_alt')}Automatikus</button>
+      <button type="button" data-a="ok" class="ok">${ms('check')}Kész</button>
+      <div class="ed-tip">Húzd a táblát vagy a sávot. Tábla: a szélek és sarkok pöttyei méreteznek. Sáv: az alsó pötty nagyít. Magától középre és szélre illeszt, Shift = szabadon. Esc = kész.</div>
+    </div>`;
+  document.documentElement.append(ed);
+  const fBox = $('.box', ed), fRail = $('.rail', ed), gx = $$('.ed-gx', ed), gy = $$('.ed-gy', ed), bar = $('.ed-bar', ed);
+  const draw = () => {
+    Object.assign(fBox.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
+    Object.assign(fRail.style, { left: rail.x + 'px', top: rail.y + 'px', width: rw() + 'px', height: rh() + 'px' });
+    $('small', fBox).textContent = `${Math.round(box.w)} × ${Math.round(box.h)} px`;
+    $('small', fRail).textContent = `${Math.round(rail.s * 100)}%`;
+    const bb = bar.getBoundingClientRect();   // a gombsor ne takarja a tábla tetejét
+    bar.classList.toggle('lent', box.y < bb.height + 24 && box.y + box.h < H() - bb.height - 24);
+  };
+  const guides = (xs = [], ys = []) => {
+    gx.forEach((g, i) => { g.classList.toggle('on', xs[i] != null); if (xs[i] != null) g.style.left = xs[i] + 'px'; });
+    gy.forEach((g, i) => { g.classList.toggle('on', ys[i] != null); if (ys[i] != null) g.style.top = ys[i] + 'px'; });
+  };
+  // a legközelebbi illesztés: [elmozdulás, vonal helye] – cands: [[pont, cél]]
+  const best = (cands) => cands.reduce((b, [p, t]) => (Math.abs(t - p) < THR && (!b || Math.abs(t - p) < Math.abs(b[0])) ? [t - p, t] : b), null);
+  const clampBox = () => {
+    box.w = Math.min(Math.max(box.w, MINW), W()); box.h = Math.min(Math.max(box.h, MINH), H());
+    box.x = Math.min(Math.max(box.x, 0), W() - box.w); box.y = Math.min(Math.max(box.y, 0), H() - box.h);
+  };
+  const clampRail = () => {
+    rail.s = Math.min(Math.max(rail.s, .5), Math.min(1.8, (H() - 8) / base.h));
+    rail.x = Math.min(Math.max(rail.x, 0), W() - rw()); rail.y = Math.min(Math.max(rail.y, 0), H() - rh());
+  };
+  let drag = null, raf = 0;
+  const live = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; save(); }); };
+  ed.addEventListener('pointerdown', (e) => {
+    const f = e.target.closest('.ed-f'); if (!f) return;
+    e.preventDefault(); f.setPointerCapture(e.pointerId); f.classList.add('act');
+    drag = { k: f.dataset.k, h: e.target.dataset.h || '', x0: e.clientX, y0: e.clientY, box: { ...box }, rail: { ...rail }, f };
+  });
+  ed.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, free = e.shiftKey, b0 = drag.box, r0 = drag.rail;
+    let xs = [], ys = [];
+    if (drag.k === 'box' && !drag.h) {   // tábla mozgatása
+      box.x = b0.x + dx; box.y = b0.y + dy; clampBox();
+      if (!free) {
+        const rc = rail.x + rw() / 2;
+        const sx = best([[box.x + box.w / 2, W() / 2], [box.x, M], [box.x + box.w, W() - M], [box.x, rc]]);
+        const sy = best([[box.y + box.h / 2, H() / 2], [box.y, M], [box.y + box.h, H() - M]]);
+        if (sx) { box.x += sx[0]; xs = [sx[1]]; } if (sy) { box.y += sy[0]; ys = [sy[1]]; }
+      }
+    } else if (drag.k === 'box') {   // tábla méretezése a pöttyel
+      const h = drag.h;
+      let l = b0.x, t = b0.y, r = b0.x + b0.w, btm = b0.y + b0.h;
+      if (h.includes('w')) l = Math.min(b0.x + dx, r - MINW); if (h.includes('e')) r = Math.max(r + dx, l + MINW);
+      if (h.includes('n')) t = Math.min(b0.y + dy, btm - MINH); if (h.includes('s')) btm = Math.max(btm + dy, t + MINH);
+      if (!free) {
+        const rc = rail.x + rw() / 2;
+        if (h.includes('w')) { const s = best([[l, M], [l, W() / 2 - (r - W() / 2)], [l, rc]]); if (s) { l += s[0]; xs.push(s[1]); } }
+        if (h.includes('e')) { const s = best([[r, W() - M], [r, W() / 2 + (W() / 2 - l)]]); if (s) { r += s[0]; xs.push(s[1]); } }
+        if (h.includes('n')) { const s = best([[t, M], [t, H() / 2 - (btm - H() / 2)]]); if (s) { t += s[0]; ys.push(s[1]); } }
+        if (h.includes('s')) { const s = best([[btm, H() - M], [btm, H() / 2 + (H() / 2 - t)]]); if (s) { btm += s[0]; ys.push(s[1]); } }
+      }
+      box.x = Math.max(0, l); box.y = Math.max(0, t); box.w = Math.min(W(), r) - box.x; box.h = Math.min(H(), btm) - box.y;
+    } else if (drag.h === 'rs') {   // sáv nagyítása az alsó pöttyel
+      rail.s = r0.s * Math.max(.2, (base.h * r0.s + dy) / (base.h * r0.s)); clampRail();
+      if (!free) { const s = best([[rail.y + rh() / 2, H() / 2], [rail.y + rh() / 2, box.y + box.h / 2]]); if (s) { rail.y += s[0]; ys = [s[1]]; } }
+    } else {   // sáv mozgatása
+      rail.x = r0.x + dx; rail.y = r0.y + dy; clampRail();
+      if (!free) {
+        const sx = best([[rail.x + rw() / 2, box.x], [rail.x + rw(), box.x - 14], [rail.x, box.x + 14], [rail.x, 14], [rail.x + rw() / 2, W() / 2]]);
+        const sy = best([[rail.y + rh() / 2, H() / 2], [rail.y + rh() / 2, box.y + box.h / 2], [rail.y, box.y], [rail.y + rh(), box.y + box.h]]);
+        if (sx) { rail.x += sx[0]; xs = [sx[1]]; } if (sy) { rail.y += sy[0]; ys = [sy[1]]; }
+      }
+    }
+    guides(xs, ys); draw(); live();
+  });
+  const end = () => { if (!drag) return; drag.f.classList.remove('act'); drag = null; guides(); save(); };
+  ed.addEventListener('pointerup', end); ed.addEventListener('pointercancel', end);
+  const close = () => { save(); ed.remove(); removeEventListener('keydown', key, true); removeEventListener('resize', draw); toast('Elrendezés elmentve.'); if (location.hash === '#/beallitasok') renderSettings(); };
+  const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener('keydown', key, true); addEventListener('resize', draw);
+  bar.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'center') { box.x = (W() - box.w) / 2; box.y = (H() - box.h) / 2; }
+    if (a === 'fill') { box.x = Math.max(M, rw() / 2 + 14); box.y = M; box.w = W() - box.x - M; box.h = H() - 2 * M; rail.x = box.x - rw() / 2; rail.y = (H() - rh()) / 2; }
+    if (a === 'edge') { rail.x = box.x - rw() / 2; rail.y = box.y + (box.h - rh()) / 2; }
+    if (a === 'beside') { rail.x = box.x - rw() - 14; rail.y = box.y + (box.h - rh()) / 2; }
+    if (a === 'rmid') rail.y = (H() - rh()) / 2;
+    if (a === 'auto') {   // vissza a magától középre álló dobozra
+      store.del(AB_KEY); window.BREMAT_TEMA?.apply(); ed.remove(); removeEventListener('keydown', key, true); removeEventListener('resize', draw);
+      toast('Automatikus elrendezés.'); if (location.hash === '#/beallitasok') renderSettings(); return;
+    }
+    if (a === 'ok') return close();
+    clampRail(); clampBox(); draw(); save();
+  });
+  draw(); save();
 }
 // a beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül
 function renderEmbed(k, rest) {
