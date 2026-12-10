@@ -1,5 +1,5 @@
 {
-  "version": "9d11e44861bc",
+  "version": "c0a0b329572d",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
@@ -39,9 +39,9 @@
     },
     {
       "p": "BrematKozpont/web/index.html",
-      "sha256": "802e4e814f183960edfab90873f97f6dcafd44abaca964092175c9bc6013d3c7",
-      "size": 125206,
-      "u": "f/802e4e814f183960edfab90873f97f6dcafd44abaca964092175c9bc6013d3c7"
+      "sha256": "b4cd6e0bd5b269a281ed3717ed4735d643549f8794cc46225cd53a218fe745bd",
+      "size": 128405,
+      "u": "f/b4cd6e0bd5b269a281ed3717ed4735d643549f8794cc46225cd53a218fe745bd"
     },
     {
       "p": "BrematKozpont/web/dtps.html",

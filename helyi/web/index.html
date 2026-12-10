@@ -436,6 +436,16 @@ html.beagyazva .nav-btn { background: rgba(255, 255, 255, .1); }
 html.beagyazva #toast { background: #c8d63a; color: #22270a; }
 html.beagyazva .modal { background: rgba(6, 12, 20, .5); }
 html.beagyazva, html.beagyazva body { font-family: var(--body); }
+/* Alex (dec. 10.): a kis gombok a képeken sötét üvegből (a fehér-lime nem olvasható), a fájlválasztó lista sötét,
+   átlátszó képeken a helykitöltő ikon ne látszódjon át */
+html.beagyazva :is(.card.cell .camera, .hero .pic .hint, .pic .busy) { background: rgba(14, 24, 34, .62); border-color: rgba(255, 255, 255, .18); color: #fff; opacity: 1;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html.beagyazva :is(.card.cell .camera, .hero .pic .hint) :is(.ms, svg) { color: #c8d63a; }
+html.beagyazva .picklist { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); }
+html.beagyazva .picklist .row:hover { background: rgba(255, 255, 255, .08); }
+html.beagyazva .picklist .row.sel { background: rgba(200, 214, 58, .16); }
+html.beagyazva .picklist .row.sel .ck { color: #22270a; }
+html.beagyazva .pic:has(> img) > :is(.ms, svg) { visibility: hidden; }
 </style>
 <link rel="stylesheet" href="/fejlec.css">
 </head>
@@ -1693,6 +1703,38 @@ async function init(quiet) {
   TOKEN = d.token; ROOTS = d.roots; APPDIR = d.dir || '';
   if (d.kozpont) $$('.bh-logo').forEach((a) => { a.href = d.kozpont; });
   if (!quiet) await loadData();
+}
+/* Üveg tábla beágyazva (Alex, dec. 10.: „az összesnek átlátszó legyen a háttere, ne fehér”): a jig/adapter/termék
+   képek egyszínű világos hátterét (pl. CAD-képernyőkép) a böngésző átlátszóvá teszi – a széleken összefüggő, a sarkok
+   színéhez közeli képpontok. Fotónál (nem egyszínű vagy sötét sarkok) nem nyúl hozzá. A fájl a gépen nem változik. */
+function keyOut(img) {
+  if (img.dataset.keyed || !img.naturalWidth) return;
+  img.dataset.keyed = '1';
+  const sc = Math.min(1, 900 / img.naturalWidth), w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  let d;
+  try { g.drawImage(img, 0, 0, w, h); d = g.getImageData(0, 0, w, h); } catch { return; }
+  const p = d.data, at = (x, y) => (y * w + x) * 4;
+  const cs = [at(1, 1), at(w - 2, 1), at(1, h - 2), at(w - 2, h - 2)];
+  const bg = [0, 1, 2].map((k) => cs.reduce((a, i) => a + p[i + k], 0) / 4);
+  const near = (i, tol) => Math.abs(p[i] - bg[0]) + Math.abs(p[i + 1] - bg[1]) + Math.abs(p[i + 2] - bg[2]) <= tol;
+  if (bg[0] + bg[1] + bg[2] < 3 * 170 || Math.max(...bg) - Math.min(...bg) > 30 || !cs.every((i) => near(i, 45)) || p[cs[0] + 3] < 250) return;
+  const seen = new Uint8Array(w * h), st = [];
+  const push = (x, y) => { const k = y * w + x; if (!seen[k] && near(k * 4, 60)) { seen[k] = 1; st.push(k); } };
+  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+  let n = 0;
+  while (st.length) {
+    const k = st.pop(), x = k % w, y = (k - x) / w; p[k * 4 + 3] = 0; n++;
+    if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1);
+  }
+  if (n < w * h * 0.15) return;   // alig van háttér – inkább hagyjuk
+  g.putImageData(d, 0, 0);
+  c.toBlob((b) => { if (b) img.src = URL.createObjectURL(b); }, 'image/png');
+}
+if (document.documentElement.classList.contains('beagyazva')) {
+  document.addEventListener('load', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.closest('.pic') && !t.closest('.card.cell')) keyOut(t); }, true);
 }
 icons();
 init().then(route).catch(() => {
