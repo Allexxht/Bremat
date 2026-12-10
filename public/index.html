@@ -1061,11 +1061,17 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
   --shadow: none; --display: var(--tb-font); --body: var(--tb-font); --scrim: rgba(6, 12, 20, .45);
   --naplo: #7fd3e0; --valk: #ff8a98; --pt: #8fb4ff; --ae: #ffa07f; --idea: #f2c25b; --proj: #bba5ff; --ok: #5bc17a; --bad: #ff8a98; --warn: #f2c25b;
 }
+/* Kisebb tábla (Alex, 12-10: „tényleg nagyon nagy”): asztali gépen az egész kicsinyítve (zoom), körben több hely.
+   --tbz = a kicsinyítés; a magasságok ezzel osztva töltik ki pontosan a képernyőt. Betűméret Nagy/Extra = kevésbé kicsi. */
+html.tabla { --tbz: .86; --tb-gy: 38px; }
+html.tabla[data-betu="nagy"] { --tbz: .96; }
+html.tabla[data-betu="extra"] { --tbz: 1.06; }
+@media screen and (min-width: 701px) { html.tabla[data-betu] body { zoom: var(--tbz); } }
 html.tabla body { padding: 0 22px 0 112px; }
-html.tabla .bh { position: relative; padding: 26px 0 0; }
+html.tabla .bh { position: relative; padding: var(--tb-gy) 0 0; }
 html.tabla .bh-in { width: min(1280px, 100%); min-height: 88px; padding: 20px 28px 6px 30px; border-radius: 34px 34px 0 0; border-bottom: 0; box-shadow: none; animation: none; }
 html.tabla .bh-logo b { font-size: 36px; color: #fff; }
-html.tabla main#app { width: min(1280px, 100%); margin: 0 auto 30px; padding: 22px 30px 34px; min-height: calc(100dvh - 150px); align-items: stretch;
+html.tabla main#app { width: min(1280px, 100%); margin: 0 auto var(--tb-gy); padding: 22px 30px 34px; min-height: calc(100dvh / var(--tbz) - 2 * var(--tb-gy) - 90px); align-items: stretch;
   border-radius: 0 0 34px 34px; border: 1px solid var(--tb-edge); border-top: 0; background: var(--tb-glass); box-shadow: var(--tb-shadow);
   -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
 html.tabla .bh-in, html.tabla main#app { border-color: var(--tb-edge); }
@@ -1081,7 +1087,7 @@ html.tabla .demo-bar { z-index: 50; }
 
 /* Beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül */
 html.tb-emb main#app { padding: 0; overflow: hidden; }
-.tb-frame { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
+.tb-frame { display: block; width: 100%; height: calc(100dvh / var(--tbz, 1) - 2 * var(--tb-gy, 30px) - 90px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
 
 /* Bal oldali lebegő ikonsáv */
 #tbRail { position: fixed; z-index: 30; left: 22px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 999px;
@@ -1151,10 +1157,10 @@ html.tabla .tb-bars-sum b { color: #fff; }
 .tb-bars em { font-style: normal; font-size: 14px; color: var(--tb-muted); }
 .tb-bars .on em { color: #fff; font-weight: 600; }
 
-@media (min-width: 1500px) { html.tabla .bh-in, html.tabla main#app { width: min(1400px, 100%); } }
 @media (max-width: 900px) { html.tabla .tb-days { width: 100%; } .tb-days-r { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* Telefonon: az ikonsáv alul, vízszintesen; a tábla kitölti a szélességet */
 @media (max-width: 700px) {
+  html.tabla { --tbz: 1; }
   html.tabla body { padding: 0 8px 96px; }
   html.tabla .bh { padding-top: 8px; }
   html.tabla .bh-in { padding: 12px 14px 4px; min-height: 0; border-radius: 26px 26px 0 0; flex-wrap: wrap; }
