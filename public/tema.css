@@ -205,3 +205,15 @@ html.tabla[data-theme="dark"] :is(.vtabs a.on, .vtabs a.on:hover, .st-sub a.pill
   background: var(--tb-lime); color: var(--tb-lime-ink); border-color: transparent; box-shadow: none;
 }
 html.tabla[data-theme="dark"] :is(.vtabs a.on, .pb .btn.on) .ms { color: inherit; }
+/* Üveg tábla (Alex, dec. 10.): nincs jobb oldali görgetősáv (elrontja a keret kerekítését); görgetni továbbra is lehet */
+html.tabla, html.tabla body { scrollbar-width: none; }
+html.tabla::-webkit-scrollbar, html.tabla body::-webkit-scrollbar { display: none; }
+/* Valk lap: olvasható zöld/sárga szövegek, élénk feladatszám, a Törlés oszlop a sorral egy színű,
+   a kártyákon nincs körbefutó fénycsík (rosszul találkozott a bal színes csíkkal) */
+html.tabla[data-theme="dark"][data-lap="valk"] { --ok-text: #7fe3a1; --warn-text: #ffd27a; }
+html.tabla[data-theme="dark"][data-lap="valk"] .item .no { background: var(--hot); color: #fff; }
+html.tabla[data-theme="dark"][data-lap="valk"] td.del { background: transparent; }
+html.tabla[data-theme="dark"][data-lap="valk"] tr.missing td.del { background: rgba(229, 72, 77, .07); }
+html.tabla[data-theme="dark"][data-lap="valk"] tr.idle td.del { background: rgba(177, 184, 192, .05); }
+html.tabla[data-theme="dark"][data-lap="valk"] :is(th.del, td.del) { box-shadow: none; }
+html.tabla[data-theme="dark"][data-lap="valk"] .card::after { display: none; }

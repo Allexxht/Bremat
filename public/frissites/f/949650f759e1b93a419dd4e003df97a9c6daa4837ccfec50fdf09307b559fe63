@@ -446,6 +446,8 @@ html.beagyazva .picklist .row:hover { background: rgba(255, 255, 255, .08); }
 html.beagyazva .picklist .row.sel { background: rgba(200, 214, 58, .16); }
 html.beagyazva .picklist .row.sel .ck { color: #22270a; }
 html.beagyazva .pic:has(> img) > :is(.ms, svg) { visibility: hidden; }
+html.beagyazva, html.beagyazva body { scrollbar-width: none; }
+html.beagyazva::-webkit-scrollbar, html.beagyazva body::-webkit-scrollbar { display: none; }
 </style>
 <link rel="stylesheet" href="/fejlec.css">
 </head>
