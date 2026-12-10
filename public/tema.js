@@ -4,7 +4,10 @@
    Csak ezen az eszközön (localStorage), olvasói nézetben is. Minden oldal
    (Központ, Munkanapló, Valk heti lap, ARC-EYE) a <head>-ben tölti be, a
    rajzolás előtt, hogy ne villanjon. A kinézet a /tema.css-ben van.
-     kozpont-tema:    vilagos (alap) | sotet | rendszer   (?tema=sotet a címben is)
+     kozpont-tema:    tabla (alap, 2026. dec. 10.) | vilagos | sotet | rendszer   (?tema=sotet a címben is)
+                      tabla = „Üveg tábla”: füstös üveg egy fotó előtt (Alex mintaképe alapján);
+                      sötét alapokra épül (data-theme=dark), plusz a <html> „tabla” osztálya.
+     kozpont-hatter:  a Üveg tábla háttérfotója (kicsinyített JPEG, data: URL) – ha nincs, a beépített háttér
      kozpont-betu:    normal (alap) | nagy | extra
      kozpont-mozgas:  ki → nincs animáció
      kozpont-jelveny: ki → nincsenek számjelvények a kezdőlapon
@@ -18,20 +21,48 @@
   var p = location.pathname;
   d.dataset.lap = /^\/naplo\//.test(p) ? 'naplo' : /^\/valk\//.test(p) ? 'valk' : /^\/arceye\//.test(p) ? 'arceye' : 'kozpont';
   function apply() {
-    var t = new URLSearchParams(location.search).get('tema') || get('kozpont-tema') || 'vilagos';
-    var dark = t === 'sotet' || (t === 'rendszer' && !!dq && dq.matches);
+    var t = new URLSearchParams(location.search).get('tema') || get('kozpont-tema') || 'tabla';
+    var tabla = t === 'tabla';
+    var dark = tabla || t === 'sotet' || (t === 'rendszer' && !!dq && dq.matches);
     d.dataset.theme = dark ? 'dark' : 'light';
+    d.classList.toggle('tabla', tabla);
+    var kep = tabla ? get('kozpont-hatter') : null;
+    if (kep && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(kep)) d.style.setProperty('--tb-kep', 'url("' + kep + '")');
+    else d.style.removeProperty('--tb-kep');
+    if (tabla && !document.getElementById('tbFont')) {   // az Üveg tábla betűje (Work Sans)
+      var l = document.createElement('link'); l.id = 'tbFont'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap';
+      document.head.appendChild(l);
+    }
     var b = get('kozpont-betu');
     d.dataset.betu = b === 'nagy' || b === 'extra' ? b : 'normal';
     d.classList.toggle('calm', get('kozpont-mozgas') === 'ki');
     d.classList.toggle('no-badge', get('kozpont-jelveny') === 'ki');
     d.classList.toggle('kompakt', get('kozpont-kompakt') === '1');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.content = dark ? '#14132b' : '#eef0f7';
+    if (m) m.content = tabla ? '#1d3650' : dark ? '#14132b' : '#eef0f7';
   }
   apply();
+  // Beágyazva (2026. dec. 10.): a Központ Üveg tábla kerete a Munkanaplót, a Valk lapot és az ARC-EYE-t a táblán
+  // belül nyitja meg. Ilyenkor az oldal fejléce és háttere rejtve (tema.css), a más oldalra mutató linkek a keretben navigálnak.
+  var emb = false;
+  try { emb = window.top !== window.self && window.top.location.origin === location.origin && d.dataset.lap !== 'kozpont'; } catch (e) { emb = false; }
+  if (emb) {
+    d.classList.add('beagyazva');
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+      var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || u.pathname === location.pathname) return;
+      var m = u.pathname.match(/^\/(naplo|valk|arceye)\/$/), h = u.hash.replace(/^#\/?/, '');
+      var to = u.pathname === '/' ? (u.hash || '#/') : m ? '#/' + m[1] + (h ? '/' + h : '') : null;
+      if (!to) return;
+      e.preventDefault();
+      window.top.location.hash = to;
+    }, true);
+  }
   if (dq && dq.addEventListener) dq.addEventListener('change', apply);
-  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|betu|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
+  addEventListener('storage', function (e) { if (!e.key || /^kozpont-(tema|hatter|betu|mozgas|jelveny|kompakt)$/.test(e.key)) apply(); });   // másik lapon váltottak
   addEventListener('DOMContentLoaded', apply);   // a theme-color meta a script után jöhet
   window.BREMAT_TEMA = {
     apply: apply,

@@ -996,6 +996,10 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .set-l { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
 .set-l:first-of-type { margin-top: 0; }
 .set-note { margin: 8px 0 0; font-size: 14px; }
+.set-bg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.set-bg-pv { width: 132px; aspect-ratio: 16 / 10; border-radius: 14px; flex: none; background: #234565 center / cover no-repeat; border: 1px solid var(--line); }
+.set-bg-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.set-bg-act label.btn { cursor: pointer; }
 .set-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 16px; background: var(--hover); border: 1px solid var(--line); }
 .set-seg label { flex: 1 1 0; min-width: 96px; cursor: pointer; }
 .set-seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1041,6 +1045,125 @@ html.kompakt .hw-dock a { width: 46px; height: 46px; }
 html.kompakt .hw-dock a .ms { font-size: 23px; }
 [data-theme="dark"] .hw-dock a .hw-badge { box-shadow: 0 0 0 3px rgba(20, 19, 43, .9); }
 [data-theme="dark"] .set-seg input:checked + span { box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+/* =====================================================================
+   ÜVEG TÁBLA (2026. dec. 10., Alex mintaképe alapján) – közös rész: /tema.css
+   Egy oldalas keret: bal oldalt lebegő ikonsáv (#tbRail), középen egy nagy füstös üvegtábla
+   (fejléc + #app), benne a nézetek. A Munkanapló, Valk lap, ARC-EYE beágyazva (.tb-frame).
+   ===================================================================== */
+:root.tabla[data-theme="dark"], :root.tabla:is(.hw-on, .sg-on)[data-theme="dark"] {
+  --bg: #1d3650; --glass: rgba(255, 255, 255, .07); --glass-strong: rgba(34, 46, 58, .96); --glass-line: rgba(255, 255, 255, .08);
+  --line: rgba(255, 255, 255, .14); --text: #fff; --muted: rgba(232, 239, 246, .74); --accent: #c8d63a; --hover: rgba(255, 255, 255, .08); --active: rgba(255, 255, 255, .15);
+  --shadow: none; --display: var(--tb-font); --body: var(--tb-font); --scrim: rgba(6, 12, 20, .45);
+  --naplo: #7fd3e0; --valk: #ff8a98; --pt: #8fb4ff; --ae: #ffa07f; --idea: #f2c25b; --proj: #bba5ff; --ok: #5bc17a; --bad: #ff8a98; --warn: #f2c25b;
+}
+html.tabla body { padding: 0 22px 0 112px; }
+html.tabla .bh { position: relative; padding: 26px 0 0; }
+html.tabla .bh-in { width: min(1280px, 100%); min-height: 88px; padding: 20px 28px 6px 30px; border-radius: 34px 34px 0 0; border-bottom: 0; box-shadow: none; animation: none; }
+html.tabla .bh-logo b { font-size: 36px; color: #fff; }
+html.tabla main#app { width: min(1280px, 100%); margin: 0 auto 30px; padding: 22px 30px 34px; min-height: calc(100dvh - 150px); align-items: stretch;
+  border-radius: 0 0 34px 34px; border: 1px solid var(--tb-edge); border-top: 0; background: var(--tb-glass); box-shadow: var(--tb-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+html.tabla .bh-in, html.tabla main#app { border-color: var(--tb-edge); }
+html.tabla .page { width: 100%; max-width: 980px; margin: 0 auto; }
+html.tabla .glass { background: var(--tb-panel); border-color: rgba(255, 255, 255, .06); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.tabla :is(.hw-panel, .hw-res, dialog).glass, html.tabla .hw-panel { background: var(--tb-glass-strong); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+html.tabla .btn { border-radius: 999px; background: var(--tb-chip); border-color: transparent; }
+html.tabla .btn:hover { background: rgba(255, 255, 255, .2); }
+html.tabla .btn.primary { background: var(--tb-lime); color: var(--tb-lime-ink); box-shadow: none; }
+html.tabla .greet { text-align: left; }
+html.tabla .greet h1 { font-size: 30px; }
+html.tabla .demo-bar { z-index: 50; }
+
+/* Beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül */
+html.tb-emb main#app { padding: 0; overflow: hidden; }
+.tb-frame { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 0 0 34px 34px; background: transparent; }
+
+/* Bal oldali lebegő ikonsáv */
+#tbRail { position: fixed; z-index: 30; left: 22px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 999px;
+  background: var(--tb-glass); border: 1px solid var(--tb-edge); box-shadow: var(--tb-shadow); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+#tbRail a { position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; text-decoration: none; transition: background .2s; }
+#tbRail a:hover { background: rgba(255, 255, 255, .1); }
+#tbRail a.on { background: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+#tbRail a .ms { font-size: 25px; }
+#tbRail a.on .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'opsz' 24; }
+#tbRail .sep { height: 1px; background: var(--tb-line); margin: 2px 10px; }
+#tbRail .tip { position: absolute; left: calc(100% + 16px); top: 50%; transform: translate(-4px, -50%); white-space: nowrap; font: 600 13px var(--tb-font); padding: 6px 11px; border-radius: 10px;
+  background: var(--tb-glass-strong); color: #fff; opacity: 0; pointer-events: none; transition: .2s; }
+#tbRail a:hover .tip, #tbRail a:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
+#tbRail .hw-badge { position: absolute; top: 0; right: 0; transform: scale(.8); min-width: 22px; height: 22px; line-height: 22px; padding: 0 6px; border-radius: 999px; background: var(--tb-lime); color: var(--tb-lime-ink); font: 700 12px/22px var(--tb-font); text-align: center; box-shadow: 0 0 0 3px rgba(40, 54, 68, .95); }
+html.no-badge #tbRail .hw-badge { display: none; }
+@media (max-height: 780px) { #tbRail { gap: 2px; padding: 8px; } #tbRail a { width: 44px; height: 44px; } #tbRail a .ms { font-size: 22px; } }
+
+/* Kezdőlap a táblán */
+html.tabla .hw-page { width: 100%; padding-bottom: 0; }
+html.tabla .hw-head { margin: 4px 0 22px; align-items: stretch; }
+html.tabla .hw-time { background: none; color: #fff; -webkit-text-fill-color: #fff; font: 600 clamp(52px, 7vw, 76px)/.95 var(--tb-font); letter-spacing: -.02em; animation: none; }
+html.tabla .hw-head p { color: var(--tb-muted); font-size: 16px; }
+html.tabla .hw-edit { background: var(--tb-chip); border-color: transparent; border-radius: 999px; color: #fff; }
+html.tabla .hw-edit:hover { background: rgba(255, 255, 255, .2); }
+html.tabla .hw-shift { align-self: center; border-radius: 22px; padding: 14px 20px 14px 14px; }
+html.tabla .hw-shift .ring .fg { stroke: var(--tb-lime); }
+html.tabla .hw-shift .ring .lab .ms { color: #fff; }
+.tb-days { display: none; }
+html.tabla .tb-days { display: flex; flex-direction: column; gap: 10px; align-self: center; }
+.tb-days-h b { font: 600 20px var(--tb-font); }
+.tb-days-r { display: grid; grid-template-columns: repeat(5, 58px); gap: 8px; }
+.tb-days-r a { display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 14px; background: var(--tb-panel); text-decoration: none; color: #fff; transition: background .2s; }
+.tb-days-r a span { font-size: 13px; color: var(--tb-muted); }
+.tb-days-r a b { font: 600 21px/1.2 var(--tb-font); }
+.tb-days-r a:hover { background: var(--tb-panel-hover); }
+.tb-days-r a.on { background: rgba(255, 255, 255, .24); }
+.tb-days-r a.on span { color: #fff; }
+html.tabla .hw-grid { gap: 18px; }
+html.tabla .hw { border-radius: 26px; padding: 22px 24px; background: var(--tb-panel); border: 1px solid rgba(255, 255, 255, .06); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background .25s; }
+html.tabla .hw:hover { background: var(--tb-panel-hover); transform: none; }
+html.tabla .hw::before, html.tabla .hw::after { display: none; }
+html.tabla .hw-tt { color: #fff; font: 600 21px var(--tb-font); gap: 12px; }
+html.tabla .hw-tt > .ms { width: 42px; height: 42px; border-radius: 50%; background: var(--tb-chip); display: grid; place-items: center; font-size: 22px; overflow: visible; }
+html.tabla .hw-badge { background: var(--tb-lime); color: var(--tb-lime-ink); box-shadow: none; font-family: var(--tb-font); }
+html.tabla .hw-big { background: none; color: #fff; -webkit-text-fill-color: #fff; font: 600 46px/1 var(--tb-font); }
+html.tabla :is(.hw-lead, .hw-gy-now b, .hw-now b, .ring .lab b) { font-family: var(--tb-font); }
+html.tabla .hw-now { background: var(--tb-lime); color: var(--tb-lime-ink); border: 0; }
+html.tabla .hw-now .pulse { background: var(--tb-lime-ink); }
+html.tabla .hw-now .tab { font-family: var(--tb-font); }
+html.tabla .hw-gy-now { background: rgba(255, 255, 255, .07); }
+html.tabla .hw-xp i { background: var(--tb-lime); }
+html.tabla .hw-naplo .hw-donut .ring { display: none; }
+.tb-bars { display: none; }
+html.tabla .tb-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 190px; margin: 6px 0 10px; }
+.tb-bars > span { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; }
+.tb-bars .pill { flex: 1; width: 100%; max-width: 48px; border-radius: 999px; background: rgba(255, 255, 255, .08); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden; }
+.tb-bars .pill small { font-size: 12px; color: var(--tb-muted); padding-bottom: 6px; }
+.tb-bars .pill i { display: block; width: 100%; border-radius: 999px; background: rgba(170, 200, 220, .55); transition: height 1s var(--ease); }
+.tb-bars .on .pill { background: rgba(255, 255, 255, .14); }
+.tb-bars .on .pill small { color: #fff; font-weight: 600; }
+.tb-bars .on .pill i { background: var(--tb-lime); }
+.tb-bars em { font-style: normal; font-size: 14px; color: var(--tb-muted); }
+.tb-bars .on em { color: #fff; font-weight: 600; }
+
+@media (min-width: 1500px) { html.tabla .bh-in, html.tabla main#app { width: min(1400px, 100%); } }
+@media (max-width: 900px) { html.tabla .tb-days { width: 100%; } .tb-days-r { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Telefonon: az ikonsáv alul, vízszintesen; a tábla kitölti a szélességet */
+@media (max-width: 700px) {
+  html.tabla body { padding: 0 8px 96px; }
+  html.tabla .bh { padding-top: 8px; }
+  html.tabla .bh-in { padding: 12px 14px 4px; min-height: 0; border-radius: 26px 26px 0 0; flex-wrap: wrap; }
+  html.tabla .bh-logo b { font-size: 28px; }
+  html.tabla main#app { padding: 14px 14px 22px; border-radius: 0 0 26px 26px; }
+  html.tb-emb main#app { padding: 0; }
+  .tb-frame { height: calc(100dvh - 210px); border-radius: 0 0 26px 26px; }
+  #tbRail { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; transform: none; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 8px; gap: 4px; }
+  #tbRail.demo { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
+  #tbRail::-webkit-scrollbar { display: none; }
+  #tbRail a { flex: none; width: 46px; height: 46px; }
+  #tbRail .sep { width: 1px; height: auto; margin: 8px 2px; }
+  #tbRail .tip { display: none; }
+  html.tabla .tb-bars { height: 150px; }
+}
+/* Üveg tábla: a sötét-zöldeskék szakasz-színek (inline color) a füstös üvegen világosabban */
+html.tabla :is(.hw-gy-now, .gy-card, .gy-col) b[style*="color"] { filter: brightness(1.55) saturate(1.1); }
+[data-theme="dark"] .gy-tag[style*="--text"] { color: #14132b; }
+html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent); }
 </style>
 <link rel="stylesheet" href="/fejlec.css">
 </head>
@@ -1117,7 +1240,7 @@ const icons = () => {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
 
 // Megjelenés: a /tema.js állítja (téma, betűméret, animációk – a Beállításokból, eszközönként)
-const applyTheme = () => window.BREMAT_TEMA?.apply();
+const applyTheme = () => { window.BREMAT_TEMA?.apply(); tbRail(); };
 const calm = () => window.BREMAT_TEMA?.calm() ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
@@ -1428,7 +1551,7 @@ async function guarded(fn) {
    kereső, nagy óra + a műszakból hátralévő idő, színezett widgetek, alul dokk.
    A Widgetek panelen ki-be kapcsolható, mi látszik (csak ezen az eszközön).
    ===================================================================== */
-const MSYM = { rb: 'monitoring', gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
+const MSYM = { home: 'home', rb: 'monitoring', gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
 const ms = (k, cls = '') => `<span class="ms ${cls}" aria-hidden="true">${MSYM[k] || k}</span>`;
 const HW_DEF = [
   ['shift', 'Műszak', 'Mennyi van hátra, következő szünet', 'shift', 'naplo'],
@@ -1552,12 +1675,25 @@ const hwBase = () => [
     { t: 'Beállítások', s: 'Megjelenés, név, belépés', k: 'settings', u: '#/beallitasok' },
     ...(helyiOn() ? [{ t: 'Valk fájlok', s: 'Cellák, jigek, adapterek – csak ezen a gépen', k: 'files', u: HELYI_URL }] : []),
   ].filter((x) => !roHidden(x.k));
+/* Üveg tábla: a hét napjai (H–P) a kezdőlap fejében; ma kiemelve, koppintásra a Munkanapló */
+const huMonth = new Intl.DateTimeFormat('hu-HU', { timeZone: 'UTC', month: 'long' });
+function tbDays(t) {
+  const mon = mondayOf(t), { week } = isoWeek(t), m = huMonth.format(toDate(t));
+  return `<div class="tb-days hw-rise" style="--i:3"><div class="tb-days-h"><b>${m[0].toUpperCase() + m.slice(1)} · ${week}. hét</b></div>
+    <div class="tb-days-r">${['H', 'K', 'Sze', 'Cs', 'P'].map((n, i) => { const d = addDays(mon, i); return `<a href="#/naplo" class="${d === t ? 'on' : ''}"${d === t ? ' aria-current="date"' : ''}><span>${n}</span><b>${Number(d.slice(8))}</b></a>`; }).join('')}</div></div>`;
+}
+/* Üveg tábla: a Munkanapló widget kapszula-oszlopai – hány feladat lett kész az egyes napokon (H–P) */
+function tbBars(rows, mon) {
+  const t = today(), days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
+  const n = days.map((d) => rows.filter((r) => r.date === d && /^Kész:/.test(r.text)).length), max = Math.max(1, ...n);
+  return `<div class="tb-bars" aria-label="Kész feladatok naponta">${days.map((d, i) => `<span class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}"><span class="pill"><small>${d > t ? '' : n[i]}</small><i style="height:${d > t ? 0 : Math.max(8, Math.round((n[i] / max) * 100))}%"></i></span><em>${['H', 'K', 'Sze', 'Cs', 'P'][i]}</em></span>`).join('')}</div>`;
+}
 function renderHome() {
   const t = today(), { week } = isoWeek(t);
   const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Budapest', hour: '2-digit', hour12: false }));
   const hello = hour < 10 ? 'Jó reggelt!' : hour < 18 ? 'Jó munkát!' : 'Szép estét!';
   hwIndex = hwBase();
-  const DOCK = dockItems(), dockOn = hwVis.dock && DOCK.length > 0;
+  const DOCK = dockItems(), dockOn = !tabla() && hwVis.dock && DOCK.length > 0;
   document.documentElement.classList.add('hw-on');
   $('#app').innerHTML = `<div class="hw-page">
     <div class="hw-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -1565,6 +1701,7 @@ function renderHome() {
     <section class="hw-head">
       <div class="hw-rise" style="--i:1"><div class="hw-time tab" id="hwTime"></div><p>${hello} ${esc(huLong.format(toDate(t)))} · ${week}. hét</p><button class="hw-edit" type="button" id="hwEdit">${ms('settings')}<span>Widgetek</span></button></div>
       ${hwVis.shift ? `<div class="hw-shift glass hw-rise" id="hwShift" style="--i:2"><div class="ring"></div><div><span class="hw-shift-l"></span><b class="tab"></b><small></small></div></div>` : ''}
+      ${tabla() ? tbDays(t) : ''}
     </section>
     <section class="hw-grid">${hwShells()}</section>
   </div>`;
@@ -1742,12 +1879,12 @@ async function loadNaplo() {
   catch (e) { hwErr('naplo', e); return; }
   const done = rows.filter((r) => /^Kész:/.test(r.text)).length;
   const recentList = (n) => { const rc = rows.filter((r) => /^Kész:/.test(r.text)).slice(-n).reverse(); return rc.length ? `<p class="hw-mini" style="margin-top:4px">Legutóbb kész</p><ul class="hw-list hw-done">${rc.map((r) => `<li>${ms('check', 'fill')}<span>${esc(short(r.text.replace(/^Kész:\s*/, ''), 64))}</span></li>`).join('')}</ul>` : ''; };
-  if (!st) { hwFill('naplo', `<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p>${isRO() ? recentList(6) : '<p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>'}`); return; }
+  if (!st) { hwFill('naplo', `${tabla() ? tbBars(rows, mon) : ''}<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p>${isRO() ? recentList(6) : '<p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>'}`); return; }
   const doing = st.doing || [];
   const run = (x) => `<span class="tab" data-run="${x.started_at || ''}" data-spent="${x.spent_ms}">${fmtDur(x.spent_ms + (x.started_at ? Date.now() - x.started_at : 0))}</span>`;
   const left = st.open + doing.length;
   const recent = rows.filter((r) => /^Kész:/.test(r.text)).slice(-3).reverse();
-  hwFill('naplo', `
+  hwFill('naplo', `${tabla() ? tbBars(rows, mon) : ''}
     <div class="hw-donut"><div class="ring">${ring(done / Math.max(1, done + left), 46, 12)}<div class="lab"><b data-count="${done}">${done}</b><span>kész a héten</span></div></div>
       <ul class="hw-list">
         <li class="${st.starred ? 'alert' : ''}">${ms('star', st.starred ? 'fill' : '')}<span>Fontos és még nincs kész: <b>${st.starred}</b></span></li>
@@ -2745,7 +2882,7 @@ async function renderProjects() {
 // Kezdőoldal: a Központ címének megnyitásakor ide ugrik (fülenként egyszer). '' = a kezdőlap.
 const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
 // a megjelenés kulcsai (az Alaphelyzet ezeket törli; a belépés, a név és a Valk fájlok kapcsoló marad)
-const LOOK_KEYS = ['kozpont-tema', 'kozpont-betu', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
+const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
 
 /* Beállítások (2026. dec. 8., Alex kérése): megjelenés, kezdőlap, dokk, név, Valk fájlok, belépés.
    Minden csak ezen az eszközön (localStorage) – olvasói nézetben is. A téma stb. a /tema.js-en át
@@ -2753,7 +2890,7 @@ const LOOK_KEYS = ['kozpont-tema', 'kozpont-betu', 'kozpont-mozgas', 'kozpont-je
 function renderSettings() {
   const seg = (name, cur, opts) => `<div class="set-seg" role="radiogroup">${opts.map(([v, t, ic]) => `<label><input type="radio" name="${name}" value="${v}" ${cur === v ? 'checked' : ''}><span>${ic ? ms(ic) : ''}${t}</span></label>`).join('')}</div>`;
   const row = (id, title, sub, on, extra = '') => `<label class="set-row"><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="set-sw"${id ? ` id="${id}"` : ''} ${on ? 'checked' : ''} ${extra}></label>`;
-  const tema = store.get('kozpont-tema') || 'vilagos', betu = store.get('kozpont-betu') || 'normal', kezdo = store.get('kozpont-kezdo') || '';
+  const tema = store.get('kozpont-tema') || 'tabla', betu = store.get('kozpont-betu') || 'normal', kezdo = store.get('kozpont-kezdo') || '';
   const dockRows = () => {
     const { rejt } = dockPref(), main = dockOrdered().filter((d) => !roHidden(d[0])), tail = dockTail();
     return [...main.map((d, i) => [d, i, main.length]), ...tail.map((d) => [d, -1])].map(([[k, , t], i, n]) => `
@@ -2765,8 +2902,15 @@ function renderSettings() {
     <div class="greet"><h1>Beállítások</h1><p>Ezek csak ezen az eszközön érvényesek.</p></div>
     <div class="card glass"><h2>${ms('palette')}Megjelenés</h2>
       <div class="set-l">Téma</div>
-      ${seg('tema', tema, [['vilagos', 'Világos', 'light_mode'], ['sotet', 'Sötét', 'dark_mode'], ['rendszer', 'Rendszer szerint', 'contrast']])}
-      <p class="muted set-note">Világosban az üzemben, erős fényben is jól olvasható. A Munkanapló, a Valk lap és az ARC-EYE is ezt követi.</p>
+      ${seg('tema', tema, [['tabla', 'Üveg tábla', 'blur_on'], ['vilagos', 'Színes üveg', 'light_mode'], ['sotet', 'Sötét', 'dark_mode'], ['rendszer', 'Rendszer szerint', 'contrast']])}
+      <p class="muted set-note">Üveg tábla: füstös üveg egy fotó előtt, bal oldalt az ikonsáv, minden a táblán belül nyílik. Színes üveg: a korábbi világos kinézet. A Munkanapló, a Valk lap és az ARC-EYE is ezt követi.</p>
+      <div id="setBg"${tema === 'tabla' ? '' : ' hidden'}>
+        <div class="set-l">Háttérfotó (Üveg tábla)</div>
+        <div class="set-bg"><span class="set-bg-pv" id="setBgPv"></span>
+          <span class="set-bg-act"><label class="btn"><input type="file" id="setBgFile" accept="image/*" hidden>${ms('add_photo_alternate')}<span>Fotó választása</span></label>
+          <button class="btn" type="button" id="setBgDel"${store.get('kozpont-hatter') ? '' : ' hidden'}>${ms('restart_alt')}<span>Alap háttér</span></button></span></div>
+        <p class="muted set-note">Pl. a Valk cella vagy a műhely. Kicsinyítve ezen az eszközön marad, nem kerül fel a netre.</p>
+      </div>
       <div class="set-l">Betűméret</div>
       ${seg('betu', betu, [['normal', 'Normál'], ['nagy', 'Nagy'], ['extra', 'Extra nagy']])}
       <p class="muted set-note">Nagyobb betű és gombok – messziről, a cellától is olvasható.</p>
@@ -2780,9 +2924,9 @@ function renderSettings() {
       <div class="set-l">Widgetek</div>
       <div class="set-list">${HW_DEF.filter(([k]) => k !== 'dock' && !roHidden(k)).map(([k, title, sub]) => row('', title, sub, hwOn(k), `data-w="${k}"`)).join('')}</div>
     </div>
-    <div class="card glass"><h2>${ms('dock_to_bottom')}Dokk (ikonsor alul)</h2>
-      ${row('setDock', 'Dokk a kezdőlapon', 'Kikapcsolva a Beállítások a Widgetek gombon és a keresőn át érhető el.', hwVis.dock)}
-      <div class="set-docks" id="setDocks"${hwVis.dock ? '' : ' hidden'}>${dockRows()}</div>
+    <div class="card glass"><h2>${ms('dock_to_bottom')}${tabla() ? 'Ikonsáv (bal oldalt)' : 'Dokk (ikonsor alul)'}</h2>
+      ${tabla() ? '<p class="muted set-note" style="margin:0 0 6px">Üveg táblában az ikonsáv mindig látszik; itt a sorrendje és az elrejtett ikonok.</p>' : row('setDock', 'Dokk a kezdőlapon', 'Kikapcsolva a Beállítások a Widgetek gombon és a keresőn át érhető el.', hwVis.dock)}
+      <div class="set-docks" id="setDocks"${hwVis.dock || tabla() ? '' : ' hidden'}>${dockRows()}</div>
     </div>
     <form class="card glass" id="nameForm" style="display:flex;flex-direction:column;gap:12px"${isRO() ? ' hidden' : ''}><h2 style="margin:0">Név a naplóban</h2>
       <label class="field"><span>Ezzel a névvel kerülnek be a bejegyzéseid</span><input type="text" id="sName" maxlength="120" value="${esc(store.get('naplo-nev') || '')}"></label>
@@ -2800,7 +2944,24 @@ function renderSettings() {
   icons();
   const saved = () => toast('Elmentve.');
   const put = (k, v, def) => { if (v === def) store.del(k); else store.set(k, v); applyTheme(); saved(); };
-  $$('input[name="tema"]').forEach((r) => r.addEventListener('change', () => put('kozpont-tema', r.value, 'vilagos')));
+  $$('input[name="tema"]').forEach((r) => r.addEventListener('change', () => { put('kozpont-tema', r.value, 'tabla'); $('#setBg').hidden = r.value !== 'tabla'; }));
+  // Háttérfotó: kicsinyítve (legfeljebb 1920 px, JPEG) a localStorage-ba – a /tema.js teszi a háttérbe
+  const bgPv = () => { const k = store.get('kozpont-hatter'); $('#setBgPv').style.backgroundImage = k ? `url("${k}")` : ''; $('#setBgDel').hidden = !k; };
+  bgPv();
+  $('#setBgFile').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    try {
+      const img = await createImageBitmap(f), k = Math.min(1, 1920 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let q = .82, url = c.toDataURL('image/jpeg', q);
+      while (url.length > 1.4e6 && q > .4) { q -= .12; url = c.toDataURL('image/jpeg', q); }
+      store.set('kozpont-hatter', url);
+      if (store.get('kozpont-hatter') !== url) throw new Error('Nem fért el ezen az eszközön.');
+      applyTheme(); bgPv(); saved();
+    } catch (err) { toast('A fotót nem sikerült betenni: ' + (err.message || err)); }
+  });
+  $('#setBgDel').addEventListener('click', () => { store.del('kozpont-hatter'); applyTheme(); bgPv(); saved(); });
   $$('input[name="betu"]').forEach((r) => r.addEventListener('change', () => put('kozpont-betu', r.value, 'normal')));
   $('#setCalm').addEventListener('change', (e) => put('kozpont-mozgas', e.target.checked ? '' : 'ki', ''));
   $('#setKomp').addEventListener('change', (e) => put('kozpont-kompakt', e.target.checked ? '1' : '', ''));
@@ -2810,7 +2971,7 @@ function renderSettings() {
     hwSet(c.dataset.w, c.checked); saved();
     if (c.dataset.w === 'files' && c.checked && $('#helyiOn') && !$('#helyiOn').checked) { $('#helyiOn').checked = true; docks.innerHTML = dockRows(); }
   }));
-  $('#setDock').addEventListener('change', (e) => { hwVis.dock = e.target.checked; hwSave(); $('#setDocks').hidden = !hwVis.dock; saved(); });
+  $('#setDock')?.addEventListener('change', (e) => { hwVis.dock = e.target.checked; hwSave(); $('#setDocks').hidden = !hwVis.dock; saved(); });
   const docks = $('#setDocks');
   docks.addEventListener('change', (e) => {
     const k = e.target.dataset.dk; if (!k) return;
@@ -3342,11 +3503,69 @@ const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
 // Fejléc alcíme: melyik aloldalon vagy (egységes fejléc, 2026. dec. 8.)
 
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
+/* ---------- Üveg tábla keret (2026. dec. 10., Alex: „maradjunk egy oldalon, a bal oldali menüvel lépkedjünk”) ----------
+   Üveg táblában a Központ egy oldalas keret: bal oldalt mindig ott a lebegő ikonsáv (#tbRail), a tartalom a nagy
+   üvegtáblán belül cserélődik. A Munkanapló, a Valk heti lap és az ARC-EYE külön oldal maradt, ezek a táblán belül,
+   beágyazva nyílnak (#/naplo, #/valk, #/arceye; a # utáni rész továbbmegy: #/valk/uj → /valk/#/uj). A beágyazott oldal
+   fejléce rejtve (tema.js: html.beagyazva), a linkjei a keretben navigálnak. A Valk fájlok (helyi gép) új lapon nyílik. */
+const tabla = () => document.documentElement.classList.contains('tabla');
+const EMBED = { naplo: ['/naplo/', 'Munkanapló'], valk: ['/valk/', 'Valk heti lap'], arceye: ['/arceye/', 'ARC-EYE edző'] };
+const EMBED_ROUTE = /^#\/(naplo|valk|arceye)(?:\/(.*))?$/;
+// egy belső link a keret címére: /valk/#/uj → #/valk/uj (más cím változatlan; csak Üveg táblában)
+function shellUrl(u) {
+  if (!tabla() || typeof u !== 'string') return u;
+  const m = u.match(/^(?:https?:\/\/[^/]+)?\/(naplo|valk|arceye)\/(?:\?[^#]*)?(?:#\/?(.*))?$/);
+  if (m && (!/^https?:/.test(u) || u.startsWith(location.origin))) return `#/${m[1]}${m[2] ? '/' + m[2] : ''}`;
+  const h = u.match(/^(?:\/(?:\?[^#]*)?)?(#\/.*)$/);
+  return h ? h[1] : u;
+}
+function tbRail() {
+  let rail = $('#tbRail');
+  if (!tabla()) { rail?.remove(); return; }
+  if (!rail) { rail = document.createElement('nav'); rail.id = 'tbRail'; rail.setAttribute('aria-label', 'Oldalak'); document.body.append(rail); }
+  const items = [['home', '#/', 'Kezdőlap'], ...dockItems()];
+  const cur = location.hash || '#/';
+  const on = (u) => (u === '#/' ? cur === '#/' || cur === '' : cur === u || cur.startsWith(u + '/'));
+  rail.classList.toggle('demo', DEMO);
+  rail.innerHTML = items.map((d) => {
+    if (d === 'sep') return '<span class="sep"></span>';
+    const u = shellUrl(d[1]), ext = d[0] === 'files', old = $(`#hwd-${d[0]} .hw-badge`, rail);
+    return `<a href="${u}" id="hwd-${d[0]}" class="hw-c-${d[0]}${on(u) ? ' on' : ''}" aria-label="${d[2]}"${on(u) ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${ms(d[0])}<span class="hw-badge"${old && !old.hidden ? '' : ' hidden'}>${old ? old.textContent : ''}</span><span class="tip">${d[2]}</span></a>`;
+  }).join('');
+}
+// a beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül
+function renderEmbed(k, rest) {
+  const [path, title] = EMBED[k];
+  const src = path + (DEMO ? '?demo' : '') + (rest ? '#/' + rest : '');
+  document.title = `${title} – BREMAT Központ`;
+  $('#app').innerHTML = `<iframe class="tb-frame" id="tbFrame" title="${title}" src="${esc(src)}"></iframe>`;
+  const fr = $('#tbFrame');
+  fr.addEventListener('load', () => {
+    try {   // a belső # követése: újratöltéskor ugyanott nyíljon
+      const w = fr.contentWindow, sync = () => { const h = w.location.hash.replace(/^#\/?/, ''); const want = `#/${k}${h ? '/' + h : ''}`; if (location.hash !== want && EMBED_ROUTE.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + want); };
+      w.addEventListener('hashchange', sync); sync();
+    } catch { /* más eredet – nem követjük */ }
+  });
+}
+// minden belső link a keretben marad (widgetek, listák, kereső)
+document.addEventListener('click', (e) => {
+  if (!tabla() || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const a = e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+  const to = shellUrl(a.getAttribute('href'));
+  if (to !== a.getAttribute('href') && to.startsWith('#/')) { e.preventDefault(); location.hash = to; }
+});
+
 function route() {
   document.documentElement.classList.remove('hw-on', 'sg-on', 'gate-on');   // a kezdőlap a renderHome-ban kapcsolja vissza
   if (OLD.test(location.hash)) return location.replace('/valk/' + location.search + location.hash);
-  if (!DEMO && !kmCode()) return renderGate();
+  if (!DEMO && !kmCode()) { $('#tbRail')?.remove(); return renderGate(); }
   if (isRO() && (location.hash === '#/otletek' || location.hash === '#/projektek')) return location.replace('#/');
+  const em = location.hash.match(EMBED_ROUTE);
+  if (em && !tabla()) return location.replace(EMBED[em[1]][0] + location.search + (em[2] ? '#/' + em[2] : ''));   // a régi kinézetben külön oldal
+  tbRail();
+  if (em) { document.documentElement.classList.add('sg-on', 'tb-emb'); clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); return renderEmbed(em[1], em[2]); }
+  document.documentElement.classList.remove('tb-emb');
+  document.title = 'BREMAT Központ';
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
   const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
@@ -3358,7 +3577,7 @@ function route() {
 $('#demo').hidden = !DEMO;
 icons();
 // Fejléc-kereső (közös fejléc, /fejlec.js): itt a Központ mindenben keres; más oldalról Enterrel ide jön (?q=)
-BH.wire({ index: () => (hwIndex.length ? hwIndex : hwBase()) });
+BH.wire({ index: () => (hwIndex.length ? hwIndex : hwBase()).map((x) => ({ ...x, u: shellUrl(x.u) })) });
 (function searchFromUrl() {
   const u = new URL(location.href), q = u.searchParams.get('q'); if (!q) return;
   u.searchParams.delete('q'); history.replaceState(null, '', u.pathname + u.search + u.hash);
@@ -3372,7 +3591,8 @@ BH.wire({ index: () => (hwIndex.length ? hwIndex : hwBase()) });
   try { first = sessionStorage.getItem('kozpont-kezdo-volt') !== '1'; sessionStorage.setItem('kozpont-kezdo-volt', '1'); } catch { first = false; }
   const page = START_PAGES.find(([v, , rk]) => v && v === k && !roHidden(rk));
   if (first && page && (DEMO || kmCode()) && (!location.hash || location.hash === '#/')) {
-    if (k.startsWith('#')) history.replaceState(null, '', location.pathname + location.search + k);
+    const kk = shellUrl(k);   // Üveg táblában a Munkanapló/Valk lap/ARC-EYE is a kereten belül nyílik
+    if (kk.startsWith('#')) history.replaceState(null, '', location.pathname + location.search + kk);
     else location.replace(k + location.search);
   }
 }
