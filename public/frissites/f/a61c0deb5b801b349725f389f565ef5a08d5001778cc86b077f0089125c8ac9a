@@ -12,12 +12,47 @@ using System;
 using System.Runtime.InteropServices;
 public static class TeendoimIdle {
   [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+  [StructLayout(LayoutKind.Sequential)] struct POINT { public int X; public int Y; }
   [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO p);
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+  // Egér-remegés szűrő (2026-12-10): a Windows a pár pixeles egérmozgást is érintésnek veszi
+  // (rezgő asztal, vezeték nélküli egér). Valódi mozdulat: legalább 20 px elmozdulás a legutóbbi
+  // valódi mozdulat helyéhez képest, vagy bevitel mozdulatlan egérrel (billentyű, kattintás, görgő).
+  // Hosszabb (1 perc+) csend után a mozdulatlan bevitelhez két külön ellenőrzés kell 15 mp-en belül,
+  // és ha az utolsó 10 mp-ben remegett az egér, a mozdulatlan bevitel sem számít (a remegés visszatalálhat).
+  static bool init; static uint seen, real, pend, jitAt; static int ax, ay, lx, ly, jit;
+  static string wake;
   public static long IdleMs() {
     LASTINPUTINFO l = new LASTINPUTINFO(); l.cbSize = (uint)Marshal.SizeOf(l);
     if (!GetLastInputInfo(ref l)) return 0;
-    return (long)unchecked((uint)Environment.TickCount - l.dwTime);
+    uint now = (uint)Environment.TickCount;
+    POINT c; bool pos = GetCursorPos(out c);
+    if (!init) { init = true; seen = real = l.dwTime; if (pos) { ax = lx = c.X; ay = ly = c.Y; } }
+    else if (l.dwTime != seen) {
+      seen = l.dwTime;
+      long quiet = (long)unchecked(l.dwTime - real);
+      int dx = pos ? c.X - ax : 0, dy = pos ? c.Y - ay : 0;
+      bool still = pos && c.X == lx && c.Y == ly;
+      bool ok;
+      if (!pos) ok = true;                                   // zárolt képernyő stb.: elhisszük
+      else if (dx * dx + dy * dy >= 400) ok = true;          // >= 20 px
+      else if (still && jit > 0 && unchecked(l.dwTime - jitAt) < 10000) ok = false;
+      else if (still) {
+        if (quiet < 60000) ok = true;
+        else if (pend != 0 && unchecked(l.dwTime - pend) >= 1000 && unchecked(l.dwTime - pend) < 15000) ok = true;
+        else { pend = l.dwTime; ok = false; }
+      } else { ok = false; jit++; jitAt = l.dwTime; }
+      if (ok) {
+        if (quiet >= 120000) wake = (quiet / 60000) + " perc csend után mozdulat: " + (still ? "billentyű/kattintás" : ("egér " + dx + "," + dy + " px")) + ", közben kiszűrt remegés: " + jit + " db";
+        real = l.dwTime; pend = 0; jit = 0;
+        if (pos) { ax = c.X; ay = c.Y; }
+      }
+    }
+    if (pos) { lx = c.X; ly = c.Y; }
+    return (long)unchecked(now - real);
   }
+  // Az utolsó „visszaébredés” leírása (egyszer adja vissza) – a hiba.txt-be kerül
+  public static string TakeWake() { string w = wake; wake = null; return w; }
 }
 "@
 } catch { $script:idleOk = $false }
@@ -1564,6 +1599,7 @@ function Tick {
   try { UpdPump } catch { UpdLog "$_" }
   try { DtpsPump } catch { NaploLog "DTPS: $_" }
   try { DtpsTimePump } catch { NaploLog "DTPS idő: $_" }
+  if ($script:idleOk) { try { $w = [TeendoimIdle]::TakeWake(); if ($w) { NaploLog "Gépnél: $w (elöl: $(AutoFgName))" } } catch {} }
   try { AutoPump; $script:au.err = '' } catch { $script:au.err = "$_"; NaploLog "Automatikus napló: $_" }
   try { RtPump } catch { NaploLog "Robot teszt: $_" }
   try { GyPump } catch { NaploLog "Gyártás: $_" }
@@ -2348,6 +2384,12 @@ public static class TeendoimFg {
 }
 "@
 } catch { $script:fgOk = $false }
+# az elöl lévő program neve (csak a hiba.txt „Gépnél:” soraihoz)
+function AutoFgName {
+  if (-not $script:fgOk) { return '?' }
+  $fp = [TeendoimFg]::Pid(); if ($fp -le 0) { return '-' }
+  try { [Diagnostics.Process]::GetProcessById($fp).ProcessName } catch { '?' }
+}
 $tmFile = Join-Path $dir 'dtps-ido.json'
 $script:tmQ = @{}; $script:tmCur = $null; $script:tmNext = [int64]0; $script:tmSendAt = [int64]((NowMs) + 20000)
 $script:tmReq = $null; $script:tmDirty = $false; $script:tmProc = @{}; $script:tmStatus = ''; $script:dLast = $null; $script:dLastAt = [int64]0
@@ -2577,9 +2619,10 @@ function AutoPump {
   # nem nyúlsz a géphez: a szakasz az utolsó mozdulatnál áll (5 percen belül visszajössz → folytatódik)
   if ($idle -ge 120000) { AutoShow; return }
   $a.lastAct = $act
-  # visszajöttél: ha 5 percnél tovább nem voltál itt (ugyanazon a napon), megkérdezi, hol voltál.
+  # visszajöttél: 2 percnél hosszabb lyuk = „Gép nélkül” szakasz (nem az előző ablaké – Alex, 2026-12-10);
+  # 5 percnél hosszabbnál (szüneten kívül) meg is kérdezi, hol voltál (AutoGone).
   # Ha egy megállított óra miatt már kérdez (lásd ShowAway), az intézi.
-  if ($prev -gt 0 -and $act - $prev -ge 300000 -and (DayOf $prev) -eq (DayOf $act)) {
+  if ($prev -gt 0 -and $act - $prev -ge 120000 -and (DayOf $prev) -eq (DayOf $act)) {
     AutoClose
     if (-not $script:awayFrom) { AutoGone $prev $act }
   }
