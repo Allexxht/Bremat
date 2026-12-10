@@ -890,7 +890,12 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-code { display: inline-block; font: 700 13px ui-monospace, Consolas, monospace; padding: 1px 7px; border-radius: 7px; background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); color: var(--c, var(--text)); }
 .rb-step { display: inline-flex; flex-direction: column; margin: 2px 10px 2px 0; padding: 4px 10px; border-radius: 10px; background: var(--hover); font-size: 13px; }
 .rb-step b { font: 700 16px var(--display); } .rb-step small { color: var(--muted); font-size: 11.5px; }
-.rb-pc-tog { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--muted); font: 600 12.5px inherit; cursor: pointer; } .rb-pc-tog svg { width: 15px; height: 15px; transition: transform .15s; } .rb-pc-tog[aria-expanded="true"] :is(svg, i) { display: inline-block; transform: rotate(90deg); }
+.rb-pc-tog { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--muted); font: 600 12.5px inherit; cursor: pointer; } .rb-pc-tog :is(svg, .ms) { width: 15px; height: 15px; font-size: 17px; display: inline-block; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); } .rb-pc-tog[aria-expanded="true"] :is(svg, i, .ms) { transform: rotate(90deg); }
+.rb-pc-tog:hover { color: var(--text); }
+/* Alex (dec. 10.): lenyitáskor animáció – a programlista lecsúszik és beúszik */
+.rb-pc-sub.anim > td > * { animation: rbPcIn .38s cubic-bezier(.22, .8, .24, 1) both; transform-origin: top; }
+@keyframes rbPcIn { from { opacity: 0; transform: translateY(-8px) scaleY(.92); } }
+@media (prefers-reduced-motion: reduce) { .rb-pc-sub.anim > td > * { animation: none; } .rb-pc-tog :is(svg, .ms) { transition: none; } }
 .gy-tb tr.rb-pc-sub > td { padding-top: 0; white-space: normal; } .gy-tb .rb-pc-sub .gy-tb td:last-child { white-space: normal; }
 .gy-tb tr.rb-pc-edit > td:last-child { white-space: normal; width: 8em; } .rb-pc-edit select { width: 13em; max-width: 100%; } .rb-pc-edit .gy-end { flex-direction: column; align-items: stretch; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
 .gy-tb .icon-btn.rb-pc-pen { width: 26px; height: 26px; border-radius: 8px; vertical-align: middle; color: var(--muted); } .rb-pc-pen svg { width: 15px; height: 15px; } .rb-pc-pen .ms.lc { font-size: 16px; }
@@ -1056,11 +1061,17 @@ html.kompakt .hw-dock a .ms { font-size: 23px; }
   --shadow: none; --display: var(--tb-font); --body: var(--tb-font); --scrim: rgba(6, 12, 20, .45);
   --naplo: #7fd3e0; --valk: #ff8a98; --pt: #8fb4ff; --ae: #ffa07f; --idea: #f2c25b; --proj: #bba5ff; --ok: #5bc17a; --bad: #ff8a98; --warn: #f2c25b;
 }
+/* Kisebb tábla (Alex, 12-10: „tényleg nagyon nagy”): asztali gépen az egész kicsinyítve (zoom), körben több hely.
+   --tbz = a kicsinyítés; a magasságok ezzel osztva töltik ki pontosan a képernyőt. Betűméret Nagy/Extra = kevésbé kicsi. */
+html.tabla { --tbz: .86; --tb-gy: 38px; }
+html.tabla[data-betu="nagy"] { --tbz: .96; }
+html.tabla[data-betu="extra"] { --tbz: 1.06; }
+@media screen and (min-width: 701px) { html.tabla[data-betu] body { zoom: var(--tbz); } }
 html.tabla body { padding: 0 22px 0 112px; }
-html.tabla .bh { position: relative; padding: 26px 0 0; }
+html.tabla .bh { position: relative; padding: var(--tb-gy) 0 0; }
 html.tabla .bh-in { width: min(1280px, 100%); min-height: 88px; padding: 20px 28px 6px 30px; border-radius: 34px 34px 0 0; border-bottom: 0; box-shadow: none; animation: none; }
 html.tabla .bh-logo b { font-size: 36px; color: #fff; }
-html.tabla main#app { width: min(1280px, 100%); margin: 0 auto 30px; padding: 22px 30px 34px; min-height: calc(100dvh - 150px); align-items: stretch;
+html.tabla main#app { width: min(1280px, 100%); margin: 0 auto var(--tb-gy); padding: 22px 30px 34px; min-height: calc(100dvh / var(--tbz) - 2 * var(--tb-gy) - 90px); align-items: stretch;
   border-radius: 0 0 34px 34px; border: 1px solid var(--tb-edge); border-top: 0; background: var(--tb-glass); box-shadow: var(--tb-shadow);
   -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
 html.tabla .bh-in, html.tabla main#app { border-color: var(--tb-edge); }
@@ -1076,7 +1087,7 @@ html.tabla .demo-bar { z-index: 50; }
 
 /* Beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül */
 html.tb-emb main#app { padding: 0; overflow: hidden; }
-.tb-frame { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
+.tb-frame { display: block; width: 100%; height: calc(100dvh / var(--tbz, 1) - 2 * var(--tb-gy, 30px) - 90px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
 
 /* Bal oldali lebegő ikonsáv */
 #tbRail { position: fixed; z-index: 30; left: 22px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 999px;
@@ -1146,10 +1157,10 @@ html.tabla .tb-bars-sum b { color: #fff; }
 .tb-bars em { font-style: normal; font-size: 14px; color: var(--tb-muted); }
 .tb-bars .on em { color: #fff; font-weight: 600; }
 
-@media (min-width: 1500px) { html.tabla .bh-in, html.tabla main#app { width: min(1400px, 100%); } }
 @media (max-width: 900px) { html.tabla .tb-days { width: 100%; } .tb-days-r { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* Telefonon: az ikonsáv alul, vízszintesen; a tábla kitölti a szélességet */
 @media (max-width: 700px) {
+  html.tabla { --tbz: 1; }
   html.tabla body { padding: 0 8px 96px; }
   html.tabla .bh { padding-top: 8px; }
   html.tabla .bh-in { padding: 12px 14px 4px; min-height: 0; border-radius: 26px 26px 0 0; flex-wrap: wrap; }
@@ -3457,7 +3468,7 @@ async function renderRobot() {
     if (a === 'pc-open') {   // csak a fület nyitjuk – nincs újrarajzolás (Alex: „újratölt az egész oldal”)
       const k = b.dataset.k, on = !pcOpen.has(k), sub = [...document.querySelectorAll('.rb-pc-sub')].find((x) => x.dataset.k === k);
       if (on) pcOpen.add(k); else pcOpen.delete(k);
-      b.setAttribute('aria-expanded', String(on)); if (sub) sub.hidden = !on; return;
+      b.setAttribute('aria-expanded', String(on)); if (sub) { sub.hidden = !on; sub.classList.remove('anim'); if (on) { void sub.offsetWidth; sub.classList.add('anim'); } } return;
     }
     if (a === 'pc-cancel') { pcEdit = null; draw(); return; }
     if (a === 'pc-step-add') {

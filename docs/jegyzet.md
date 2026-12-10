@@ -443,6 +443,9 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   `no-cors` ping (`fejlec.css`), ha nem fut: üzenet + Újra. A `helyi/Kozpont.ps1` `frame-ancestors 'self' https://brematkozpont…`
   fejlécet küld (XFO helyett); beágyazva a helyi oldal `html.beagyazva` → sötét üveg, logó rejtve, a kereső marad.
   Háttér fotó nélkül: egyszerű kék (a „szoba” kék fal + barna padló Alexnek „ukrán zászló” volt).
+  **Méret** (dec. 10., Alex: „tényleg nagyon nagy”): asztali gépen (>700 px) a body `zoom: var(--tbz)` = .86
+  (Betűméret Nagy .96, Extra 1.06), körben `--tb-gy` hely; a magasságok `100dvh / var(--tbz)`-vel számolnak. A beágyazott
+  oldalak is kicsinyülnek (Chrome az iframe tartalmát is). Telefonon nincs kicsinyítés.
   Munkanapló widget tablában: ledolgozott idő naponta (H–P) a `time_range`-ből (`tbWork`, egyszerűsített tlStats).
 
 ## Munkamódszer
