@@ -452,6 +452,14 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   magasságot is arányosan csökkenti; a `.bh` felső hézaga középre tolja. A `main#app` fix magas, BELÜL görög
   (görgetősáv nélkül, útvonalváltáskor `#app.scrollTop = 0`). Az ikonsáv a tábla bal szélére lóg (`#tbRail` left a
   `--tb-w`-ből), ezért a tábla bal belső margója 62 px, beágyazva 40 px.
+  **Kézi elrendezés** (dec. 10., Alex: „teljes mértékben kedvemre … kurzorral húzni, középre illeszteni”): Beállítások →
+  Elrendezés → „Tábla és sáv elrendezése” = `tbLayoutEdit()`: a `<html>`-be (nem a nagyított body-ba) tett `#tbEd` réteg,
+  valódi képpontokkal. Tábla: húzás = mozgatás, 8 pötty = méretezés; sáv: húzás, alsó pötty = nagyítás (`zoom`). Illesztés
+  12 px-en belül (képernyő közepe/széle 24 px, szimmetrikus szélek, tábla széle/közepe, Shift = szabadon), lime segédvonal.
+  Gombok: Tábla középre, Kitölt, Sáv a tábla szélére / mellé / függőlegesen középre, Automatikus, Kész (Esc/Enter).
+  Mentés: `kozpont-ablak` = `{x,y,w,h,rx,ry,rs}` a képernyő arányában → a `tema.js` `html.tb-ablak` + `--ax…--rs`; a CSS
+  `fixed` helyre teszi a `.bh`-t (90 px fejléc), a `main#app`-ot és a `#tbRail`-t (`/ var(--tbz)` a zoom miatt). Ilyenkor a
+  méret-csúszka („Tartalom mérete”) csak a tartalmat nagyítja. Automatikus = kulcs törlése. Telefonon nincs hatása.
   Munkanapló widget tablában: ledolgozott idő naponta (H–P) a `time_range`-ből (`tbWork`, egyszerűsített tlStats).
 
 ## Munkamódszer
