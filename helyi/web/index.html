@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Valk – BREMAT</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block">
+<script>
+  // Üveg tábla (2026. dec. 10.): a webes Központ a táblán belül, keretben nyitja (#/fajlok) → sötét üveg, logó nélkül.
+  if (window.top !== window.self) { document.documentElement.classList.add('tabla', 'beagyazva'); document.documentElement.dataset.theme = 'dark'; }
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=Archivo+Black&family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block">
 <script src="lib/lucide.min.js"></script>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 <!--
@@ -394,6 +398,44 @@ h2.sec .lvi svg { width: 15px; height: 15px; }
   .card, .btn, .brand .ico, .ms { transition: none; }
 }
 /* ======================= SZÍNES ÜVEG vége ======================= */
+
+/* =====================================================================
+   ÜVEG TÁBLA – BEÁGYAZVA (2026. dec. 10.): ha a webes Központ a táblán belül
+   nyitja (iframe), füstös sötét üveg, mint a többi oldal. Önálló ablakban marad
+   a Színes üveg. A fejlécből csak a kereső marad (a logó a Központban van).
+   ===================================================================== */
+html.beagyazva {
+  --bg: transparent; --glass: rgba(255, 255, 255, .07); --glass-strong: rgba(34, 46, 58, .96); --glass-line: rgba(255, 255, 255, .14);
+  --line: rgba(255, 255, 255, .12); --shadow: inset 0 1px 0 rgba(255, 255, 255, .1); --shadow-sm: none;
+  --text: #fff; --muted: rgba(232, 239, 246, .74); --hover: rgba(255, 255, 255, .1);
+  --accent: #c8d63a; --accent-dark: #b4c22c; --accent-soft: rgba(200, 214, 58, .16);
+  --lv-home: #b8c4d0; --lv-cell: #ff7b8a; --lv-jig: #b9a0ff; --lv-ad: #ffc061; --lv-prod: #7cc0ff; --lv-files: #7fd6bd; --lv-set: #b8c4d0;
+  --display: 'Work Sans', 'Segoe UI', system-ui, sans-serif; --body: 'Work Sans', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark; background: transparent;
+}
+html.beagyazva body { background: transparent; }
+html.beagyazva .backdrop, html.beagyazva .bh-logo { display: none !important; }
+html.beagyazva :is(.bh, .pb) {
+  --bh-c: #c8d63a; --bh-bg: transparent; --bh-line: transparent; --bh-btn: rgba(255, 255, 255, .12); --bh-btn-line: rgba(255, 255, 255, .14);
+  --bh-text: #fff; --bh-muted: rgba(232, 239, 246, .74); --bh-hover: rgba(255, 255, 255, .18); --bh-field: rgba(255, 255, 255, .12); --bh-pop: rgba(34, 46, 58, .97); --bh-shadow: none;
+}
+html.beagyazva :is(.bh-in, .pb-in) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.beagyazva .bh { position: static; }
+html.beagyazva .glass { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.beagyazva .search input, html.beagyazva .input { background: rgba(255, 255, 255, .1); color: #fff; }
+html.beagyazva .search input:focus { background: rgba(255, 255, 255, .16); }
+html.beagyazva .btn { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .14); color: #fff; border-radius: 999px; }
+html.beagyazva .btn:hover { background: rgba(255, 255, 255, .18); }
+html.beagyazva .btn.ghost { background: transparent; border-color: transparent; }
+html.beagyazva :is(.btn.primary, .btn.primary:hover, .roots button[aria-pressed="true"]) { background: #c8d63a; color: #22270a; box-shadow: none; }
+html.beagyazva .card:hover { box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+html.beagyazva .pic { background: linear-gradient(135deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04)); }
+html.beagyazva .card.cell .pic { background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04) 70%); }
+html.beagyazva .step.cur { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .2); box-shadow: none; }
+html.beagyazva .nav-btn { background: rgba(255, 255, 255, .1); }
+html.beagyazva #toast { background: #c8d63a; color: #22270a; }
+html.beagyazva .modal { background: rgba(6, 12, 20, .5); }
+html.beagyazva, html.beagyazva body { font-family: var(--body); }
 </style>
 <link rel="stylesheet" href="/fejlec.css">
 </head>

@@ -1,5 +1,5 @@
 {
-  "version": "c89b929bbc6f",
+  "version": "9d11e44861bc",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
@@ -21,9 +21,9 @@
     },
     {
       "p": "BrematKozpont/Kozpont.ps1",
-      "sha256": "f0118d940aafa7fc637f0d1954ae8cd3b271678fc86c67d9c854563c3d1a6e64",
-      "size": 25234,
-      "u": "f/f0118d940aafa7fc637f0d1954ae8cd3b271678fc86c67d9c854563c3d1a6e64"
+      "sha256": "53e07154c8c6136265fa17612b8adc2327d1986f84eacb095bc0446335f0c6cb",
+      "size": 25424,
+      "u": "f/53e07154c8c6136265fa17612b8adc2327d1986f84eacb095bc0446335f0c6cb"
     },
     {
       "p": "BrematKozpont/Kozpont.bat",
@@ -39,9 +39,9 @@
     },
     {
       "p": "BrematKozpont/web/index.html",
-      "sha256": "489fdb511f3cc2d21bc2eb663f9ad4d1b8817dfa8d1f9914acf1785897dc0fe9",
-      "size": 121565,
-      "u": "f/489fdb511f3cc2d21bc2eb663f9ad4d1b8817dfa8d1f9914acf1785897dc0fe9"
+      "sha256": "802e4e814f183960edfab90873f97f6dcafd44abaca964092175c9bc6013d3c7",
+      "size": 125206,
+      "u": "f/802e4e814f183960edfab90873f97f6dcafd44abaca964092175c9bc6013d3c7"
     },
     {
       "p": "BrematKozpont/web/dtps.html",

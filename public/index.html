@@ -1076,7 +1076,7 @@ html.tabla .demo-bar { z-index: 50; }
 
 /* Beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül */
 html.tb-emb main#app { padding: 0; overflow: hidden; }
-.tb-frame { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 0 0 34px 34px; background: transparent; }
+.tb-frame { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 0 0 34px 34px; background: transparent; color-scheme: dark; }
 
 /* Bal oldali lebegő ikonsáv */
 #tbRail { position: fixed; z-index: 30; left: 22px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 999px;
@@ -1112,6 +1112,7 @@ html.tabla .tb-days { display: flex; flex-direction: column; gap: 10px; align-se
 .tb-days-r a span { font-size: 13px; color: var(--tb-muted); }
 .tb-days-r a b { font: 600 21px/1.2 var(--tb-font); }
 .tb-days-r a:hover { background: var(--tb-panel-hover); }
+.tb-days-r a.later { opacity: .55; }
 .tb-days-r a.on { background: rgba(255, 255, 255, .24); }
 .tb-days-r a.on span { color: #fff; }
 html.tabla .hw-grid { gap: 18px; }
@@ -1138,6 +1139,10 @@ html.tabla .tb-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 
 .tb-bars .on .pill { background: rgba(255, 255, 255, .14); }
 .tb-bars .on .pill small { color: #fff; font-weight: 600; }
 .tb-bars .on .pill i { background: var(--tb-lime); }
+.tb-bars .pill i { width: calc(100% - 10px); margin-bottom: 5px; }
+.tb-bars .zero .pill small { padding-bottom: 12px; }
+html.tabla .tb-bars-sum { margin: -2px 0 10px; text-align: center; }
+html.tabla .tb-bars-sum b { color: #fff; }
 .tb-bars em { font-style: normal; font-size: 14px; color: var(--tb-muted); }
 .tb-bars .on em { color: #fff; font-weight: 600; }
 
@@ -1163,6 +1168,14 @@ html.tabla .tb-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 
 /* Üveg tábla: a sötét-zöldeskék szakasz-színek (inline color) a füstös üvegen világosabban */
 html.tabla :is(.hw-gy-now, .gy-card, .gy-col) b[style*="color"] { filter: brightness(1.55) saturate(1.1); }
 [data-theme="dark"] .gy-tag[style*="--text"] { color: #14132b; }
+html.tabla main#app:has(> .tb-ext) { position: relative; }
+html.tabla .tb-ext { position: absolute; top: 12px; right: 14px; z-index: 5; background: var(--tb-glass-strong) !important; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: var(--tb-chip); border: 1px solid var(--tb-line); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.tabla .tb-off { max-width: 560px; margin: 60px auto; padding: 28px; border-radius: 26px; text-align: center; }
+html.tabla .tb-off > .ms { font-size: 44px; opacity: .7; }
+html.tabla .tb-off h2 { margin: 8px 0; }
+html.tabla .tb-wait { padding: 30px; text-align: center; }
+html.tabla .tb-ext:hover { background: rgba(255, 255, 255, .2); }
+html.tabla .tb-ext .ms { font-size: 16px; }
 html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent); }
 </style>
 <link rel="stylesheet" href="/fejlec.css">
@@ -1267,6 +1280,7 @@ const live = {
   idle: () => post('/api/km', 'idle_list', {}, kmCode()),
   week: (from, to) => post('/api/naplo', 'range', { from, to }, naploCode()),
   todo: () => post('/api/naplo', 'todo_status', {}, naploCode()),
+  times: (from, to) => post('/api/naplo', 'time_range', { from, to }, naploCode()),   // a Teendőim napi idősávja (Üveg tábla: ledolgozott órák)
   ideas: () => post('/api/kozpont', 'idea_list', {}, kmCode()),
   ideaAdd: (text) => post('/api/kozpont', 'idea_add', { text }, kmCode()),
   ideaUpdate: (id, patch) => post('/api/kozpont', 'idea_update', { id, ...patch }, kmCode()),
@@ -1358,6 +1372,7 @@ function demoApi() {
     checks: () => d([{ ...mk(addDays(m, -7), 'Tóth Ádám', 1, 1, false, true), parts: [{ key: 'aramatado', qty: 1 }] }, { ...mk(addDays(m, -14), 'Kovács Gábor', 2, 0, false), parts: [{ key: 'gazfuvoka', qty: 1 }, { key: 'spiral', qty: 1 }] }, mk(addDays(m, -21), 'Tóth Ádám', 0, 0, true)]),
     idle: () => d([]),
     week: () => d([1, 2, 3, 4, 5].map((i) => ({ id: String(i), date: m, text: i < 6 ? `Kész: minta ${i}` : 'x' }))),
+    times: (from, to) => d([0, 1, 2, 3, 4].map((i) => addDays(from, i)).filter((x) => x <= today()).map((x, i) => { const st = Date.parse(x + 'T06:05:00+01:00'), len = [7.5, 8, 9.3, 7.1, 8][i] * 3600000; return { date: x, segments: [{ kind: 'work', name: 'minta', start: st, end: x === today() ? Math.min(Date.now(), st + len) : st + len }] }; })),
     todo: () => d({ open: 5, starred: 3, doing: [{ text: '3100.0610 új kialakítás', spent_ms: 3600000, started_at: Date.now() - 720000 }], updated_at: new Date(Date.now() - 300000).toISOString() }),
   };
 }
@@ -1680,13 +1695,33 @@ const huMonth = new Intl.DateTimeFormat('hu-HU', { timeZone: 'UTC', month: 'long
 function tbDays(t) {
   const mon = mondayOf(t), { week } = isoWeek(t), m = huMonth.format(toDate(t));
   return `<div class="tb-days hw-rise" style="--i:3"><div class="tb-days-h"><b>${m[0].toUpperCase() + m.slice(1)} · ${week}. hét</b></div>
-    <div class="tb-days-r">${['H', 'K', 'Sze', 'Cs', 'P'].map((n, i) => { const d = addDays(mon, i); return `<a href="#/naplo" class="${d === t ? 'on' : ''}"${d === t ? ' aria-current="date"' : ''}><span>${n}</span><b>${Number(d.slice(8))}</b></a>`; }).join('')}</div></div>`;
+    <div class="tb-days-r">${['H', 'K', 'Sze', 'Cs', 'P'].map((n, i) => { const d = addDays(mon, i); return `<a href="#/naplo/nap/${d}" class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}"${d === t ? ' aria-current="date"' : ''} title="${d} – Munkanapló"><span>${n}</span><b>${Number(d.slice(8))}</b></a>`; }).join('')}</div></div>`;
 }
-/* Üveg tábla: a Munkanapló widget kapszula-oszlopai – hány feladat lett kész az egyes napokon (H–P) */
-function tbBars(rows, mon) {
-  const t = today(), days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
-  const n = days.map((d) => rows.filter((r) => r.date === d && /^Kész:/.test(r.text)).length), max = Math.max(1, ...n);
-  return `<div class="tb-bars" aria-label="Kész feladatok naponta">${days.map((d, i) => `<span class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}"><span class="pill"><small>${d > t ? '' : n[i]}</small><i style="height:${d > t ? 0 : Math.max(8, Math.round((n[i] / max) * 100))}%"></i></span><em>${['H', 'K', 'Sze', 'Cs', 'P'][i]}</em></span>`).join('')}</div>`;
+// Üveg tábla: ledolgozott idő naponta (H–P), a Teendőim idősávjából – mint a Munkanapló hét-csíkja.
+// Egyszerűsített számítás (a pontos a naplo/index.html tlStats-a): a szünet és a „megállt” nem munka,
+// az egyszerre futó órák egyszer számítanak, a Műszak kezdés/vége gomb előtti/utáni rész kimarad.
+function tbWork(day) {
+  const end = (g) => g.end ?? (day.date === today() ? Date.now() : g.start);
+  const iv = [];
+  for (const g of day.segments || []) {
+    if (g.kind === 'break' || g.kind === 'idle') continue;
+    let a = g.start, b = end(g);
+    if (day.shift_start != null) a = Math.max(a, day.shift_start);
+    if (day.shift_end != null) b = Math.min(b, day.shift_end);
+    if (b > a) iv.push([a, b]);
+  }
+  iv.sort((x, y) => x[0] - y[0]);
+  let sum = 0, cs = null, ce = null;
+  for (const [a, b] of iv) { if (ce == null || a > ce) { if (ce != null) sum += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); }
+  return ce == null ? sum : sum + ce - cs;
+}
+const tbHm = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+function tbBars(times, mon) {
+  if (!times) return '';
+  const t = today(), days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i)), by = new Map(times.map((x) => [x.date, x]));
+  const w = days.map((d) => (by.has(d) ? tbWork(by.get(d)) : 0)), full = 9 * 3600000, max = Math.max(full, ...w);
+  const sum = w.reduce((a, b) => a + b, 0);
+  return `<div class="tb-bars" aria-label="Ledolgozott idő naponta">${days.map((d, i) => `<span class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}${!w[i] && d < t ? ' zero' : ''}" title="${['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'][i]}${w[i] ? ': ' + tbHm(w[i]) + ' munka' : ''}"><span class="pill"><small>${w[i] ? tbHm(w[i]) : d < t ? '–' : ''}</small><i style="height:${w[i] ? Math.max(10, Math.round((w[i] / max) * 100)) : 0}%"></i></span><em>${['H', 'K', 'Sze', 'Cs', 'P'][i]}</em></span>`).join('')}</div>${sum ? `<p class="hw-mini tb-bars-sum">A héten <b>${tbHm(sum)}</b> munka</p>` : ''}`;
 }
 function renderHome() {
   const t = today(), { week } = isoWeek(t);
@@ -1875,16 +1910,17 @@ async function intro(hero, force = false) {
 async function loadNaplo() {
   const t = today(), mon = mondayOf(t);
   let rows, st;
-  try { [rows, st] = await Promise.all([api.week(mon, addDays(mon, 6)), isRO() ? null : api.todo()]); }   // a Teendőim állapota csak Alexé
+  let times = null;
+  try { [rows, st, times] = await Promise.all([api.week(mon, addDays(mon, 6)), isRO() ? null : api.todo(), tabla() && !isRO() ? api.times(mon, addDays(mon, 4)).catch(() => null) : null]); }   // a Teendőim állapota csak Alexé
   catch (e) { hwErr('naplo', e); return; }
   const done = rows.filter((r) => /^Kész:/.test(r.text)).length;
   const recentList = (n) => { const rc = rows.filter((r) => /^Kész:/.test(r.text)).slice(-n).reverse(); return rc.length ? `<p class="hw-mini" style="margin-top:4px">Legutóbb kész</p><ul class="hw-list hw-done">${rc.map((r) => `<li>${ms('check', 'fill')}<span>${esc(short(r.text.replace(/^Kész:\s*/, ''), 64))}</span></li>`).join('')}</ul>` : ''; };
-  if (!st) { hwFill('naplo', `${tabla() ? tbBars(rows, mon) : ''}<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p>${isRO() ? recentList(6) : '<p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>'}`); return; }
+  if (!st) { hwFill('naplo', `${tabla() ? tbBars(times, mon) : ''}<div class="hw-big" data-count="${done}">${done}</div><p class="hw-mini">kész feladat ezen a héten</p>${isRO() ? recentList(6) : '<p class="hw-mini">A Teendőim még nem küldött állapotot. (Teendőim → menü → Munkanapló)</p>'}`); return; }
   const doing = st.doing || [];
   const run = (x) => `<span class="tab" data-run="${x.started_at || ''}" data-spent="${x.spent_ms}">${fmtDur(x.spent_ms + (x.started_at ? Date.now() - x.started_at : 0))}</span>`;
   const left = st.open + doing.length;
   const recent = rows.filter((r) => /^Kész:/.test(r.text)).slice(-3).reverse();
-  hwFill('naplo', `${tabla() ? tbBars(rows, mon) : ''}
+  hwFill('naplo', `${tabla() ? tbBars(times, mon) : ''}
     <div class="hw-donut"><div class="ring">${ring(done / Math.max(1, done + left), 46, 12)}<div class="lab"><b data-count="${done}">${done}</b><span>kész a héten</span></div></div>
       <ul class="hw-list">
         <li class="${st.starred ? 'alert' : ''}">${ms('star', st.starred ? 'fill' : '')}<span>Fontos és még nincs kész: <b>${st.starred}</b></span></li>
@@ -3507,13 +3543,15 @@ const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
    Üveg táblában a Központ egy oldalas keret: bal oldalt mindig ott a lebegő ikonsáv (#tbRail), a tartalom a nagy
    üvegtáblán belül cserélődik. A Munkanapló, a Valk heti lap és az ARC-EYE külön oldal maradt, ezek a táblán belül,
    beágyazva nyílnak (#/naplo, #/valk, #/arceye; a # utáni rész továbbmegy: #/valk/uj → /valk/#/uj). A beágyazott oldal
-   fejléce rejtve (tema.js: html.beagyazva), a linkjei a keretben navigálnak. A Valk fájlok (helyi gép) új lapon nyílik. */
+   fejléce rejtve (tema.js: html.beagyazva), a linkjei a keretben navigálnak. A Valk fájlok (helyi gép, localhost:47801)
+   is a táblán belül (#/fajlok; a helyi szerver frame-ancestors-szal engedi), mellette „Új lapon” gomb. */
 const tabla = () => document.documentElement.classList.contains('tabla');
-const EMBED = { naplo: ['/naplo/', 'Munkanapló'], valk: ['/valk/', 'Valk heti lap'], arceye: ['/arceye/', 'ARC-EYE edző'] };
-const EMBED_ROUTE = /^#\/(naplo|valk|arceye)(?:\/(.*))?$/;
+const EMBED = { naplo: ['/naplo/', 'Munkanapló'], valk: ['/valk/', 'Valk heti lap'], arceye: ['/arceye/', 'ARC-EYE edző'], fajlok: [HELYI_URL, 'Valk fájlok'] };
+const EMBED_ROUTE = /^#\/(naplo|valk|arceye|fajlok)(?:\/(.*))?$/;
 // egy belső link a keret címére: /valk/#/uj → #/valk/uj (más cím változatlan; csak Üveg táblában)
 function shellUrl(u) {
   if (!tabla() || typeof u !== 'string') return u;
+  if (u.startsWith(HELYI_URL)) { const r = u.slice(HELYI_URL.length).replace(/^#\/?/, ''); return `#/fajlok${r ? '/' + r : ''}`; }
   const m = u.match(/^(?:https?:\/\/[^/]+)?\/(naplo|valk|arceye)\/(?:\?[^#]*)?(?:#\/?(.*))?$/);
   if (m && (!/^https?:/.test(u) || u.startsWith(location.origin))) return `#/${m[1]}${m[2] ? '/' + m[2] : ''}`;
   const h = u.match(/^(?:\/(?:\?[^#]*)?)?(#\/.*)$/);
@@ -3529,16 +3567,29 @@ function tbRail() {
   rail.classList.toggle('demo', DEMO);
   rail.innerHTML = items.map((d) => {
     if (d === 'sep') return '<span class="sep"></span>';
-    const u = shellUrl(d[1]), ext = d[0] === 'files', old = $(`#hwd-${d[0]} .hw-badge`, rail);
+    const u = shellUrl(d[1]), ext = false, old = $(`#hwd-${d[0]} .hw-badge`, rail);
     return `<a href="${u}" id="hwd-${d[0]}" class="hw-c-${d[0]}${on(u) ? ' on' : ''}" aria-label="${d[2]}"${on(u) ? ' aria-current="page"' : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${ms(d[0])}<span class="hw-badge"${old && !old.hidden ? '' : ' hidden'}>${old ? old.textContent : ''}</span><span class="tip">${d[2]}</span></a>`;
   }).join('');
 }
 // a beágyazott oldal (Munkanapló, Valk lap, ARC-EYE) a táblán belül
 function renderEmbed(k, rest) {
   const [path, title] = EMBED[k];
-  const src = path + (DEMO ? '?demo' : '') + (rest ? '#/' + rest : '');
+  const helyi = k === 'fajlok';
+  const src = path + (DEMO && !helyi ? '?demo' : '') + (rest ? '#/' + rest : '');
   document.title = `${title} – BREMAT Központ`;
-  $('#app').innerHTML = `<iframe class="tb-frame" id="tbFrame" title="${title}" src="${esc(src)}"></iframe>`;
+  // a helyi géphez (localhost) a Chrome engedélyt kérhet: „Helyi hálózat” → Engedélyezés
+  const frame = () => { $('#app').innerHTML = `${helyi ? `<a class="tb-ext" href="${esc(src)}" target="_blank" rel="noopener"><span class="ms">open_in_new</span>Új lapon</a>` : ''}<iframe class="tb-frame" id="tbFrame" title="${title}" src="${esc(src)}"${helyi ? ' allow="local-network-access; local-network; loopback-network"' : ''}></iframe>`; wire(); };
+  if (helyi) {   // fut-e a helyi program? (ha nem, a böngésző csak egy szürke hibalapot mutatna)
+    $('#app').innerHTML = '<p class="muted tb-wait">Valk fájlok betöltése…</p>';
+    fetch(HELYI_URL + 'fejlec.css', { mode: 'no-cors', cache: 'no-store' }).then(() => { if (location.hash.match(EMBED_ROUTE)?.[1] === 'fajlok') frame(); }, () => {
+      if (location.hash.match(EMBED_ROUTE)?.[1] !== 'fajlok') return;
+      $('#app').innerHTML = `<div class="tb-off glass">${ms('folder_off')}<h2>A Valk fájlok nem érhető el</h2><p>Csak azon a gépen megy, ahol a Teendőim fut (helyi BREMAT Központ, localhost:47801). Indítsd el: Teendőim → menü → BREMAT Központ → Valk fájlok, aztán nyomd meg az Újra gombot.</p><button class="btn primary" type="button" id="tbRetry">${ms('refresh')}Újra</button></div>`;
+      $('#tbRetry').onclick = () => renderEmbed(k, rest);
+    });
+    return;
+  }
+  frame();
+  function wire() {
   const fr = $('#tbFrame');
   fr.addEventListener('load', () => {
     try {   // a belső # követése: újratöltéskor ugyanott nyíljon
@@ -3546,11 +3597,12 @@ function renderEmbed(k, rest) {
       w.addEventListener('hashchange', sync); sync();
     } catch { /* más eredet – nem követjük */ }
   });
+  }
 }
 // minden belső link a keretben marad (widgetek, listák, kereső)
 document.addEventListener('click', (e) => {
   if (!tabla() || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const a = e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+  const a = e.target.closest('a[href]'); if (!a || a.classList.contains('tb-ext') || (a.target === '_blank' && !a.getAttribute('href').startsWith(HELYI_URL))) return;
   const to = shellUrl(a.getAttribute('href'));
   if (to !== a.getAttribute('href') && to.startsWith('#/')) { e.preventDefault(); location.hash = to; }
 });
@@ -3561,7 +3613,7 @@ function route() {
   if (!DEMO && !kmCode()) { $('#tbRail')?.remove(); return renderGate(); }
   if (isRO() && (location.hash === '#/otletek' || location.hash === '#/projektek')) return location.replace('#/');
   const em = location.hash.match(EMBED_ROUTE);
-  if (em && !tabla()) return location.replace(EMBED[em[1]][0] + location.search + (em[2] ? '#/' + em[2] : ''));   // a régi kinézetben külön oldal
+  if (em && !tabla()) return location.replace(EMBED[em[1]][0] + (em[1] === 'fajlok' ? '' : location.search) + (em[2] ? '#/' + em[2] : ''));   // a régi kinézetben külön oldal
   tbRail();
   if (em) { document.documentElement.classList.add('sg-on', 'tb-emb'); clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); return renderEmbed(em[1], em[2]); }
   document.documentElement.classList.remove('tb-emb');

@@ -1,7 +1,8 @@
 # Cloudflare fejlécek (a Worker statikus fájljaira).
 /*
   Referrer-Policy: no-referrer
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex, nofollow
 
