@@ -447,6 +447,11 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   `tema.js` írja: Beállítások → Tábla mérete (`kozpont-meret`, 50–110 %, alap 80) × Betűméret (Nagy 1.12, Extra 1.24).
   Körben `--tb-gy` hely; a magasságok `100dvh / var(--tbz)`-vel számolnak. A beágyazott oldalak is kicsinyülnek
   (Chrome az iframe tartalmát is). Telefonon nincs kicsinyítés.
+  **Doboz** (dec. 10., Alex: „ne keskenyebb, hanem az egész kisebb, négyzetbe lesűrítve, mint a képen”): számítógépen a
+  tábla a képernyő közepén álló doboz: `--tb-h` = `min(100dvh, 100dvh/--tbz) - 2·--tb-gy` (zoom előtt) → a méret a
+  magasságot is arányosan csökkenti; a `.bh` felső hézaga középre tolja. A `main#app` fix magas, BELÜL görög
+  (görgetősáv nélkül, útvonalváltáskor `#app.scrollTop = 0`). Az ikonsáv a tábla bal szélére lóg (`#tbRail` left a
+  `--tb-w`-ből), ezért a tábla bal belső margója 62 px, beágyazva 40 px.
   Munkanapló widget tablában: ledolgozott idő naponta (H–P) a `time_range`-ből (`tbWork`, egyszerűsített tlStats).
 
 ## Munkamódszer

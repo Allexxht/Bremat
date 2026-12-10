@@ -1078,6 +1078,22 @@ html.tabla main#app { width: min(1280px, 100%); margin: 0 auto var(--tb-gy); pad
   border-radius: 0 0 34px 34px; border: 1px solid var(--tb-edge); border-top: 0; background: var(--tb-glass); box-shadow: var(--tb-shadow);
   -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
 html.tabla .bh-in, html.tabla main#app { border-color: var(--tb-edge); }
+/* Számítógépen a tábla egy DOBOZ a képernyő közepén (Alex, 12-10: „ne keskenyebb legyen, hanem az egész kisebb, négyzetbe
+   lesűrítve, mint a képen”): a Tábla mérete arányosan kicsinyíti a szélességét ÉS a magasságát, körben mindenhol látszik a
+   háttér, a tartalom a táblán belül görög (görgetősáv nélkül). --tb-h = a tábla magassága (CSS px, a zoom előtt). */
+@media screen and (min-width: 701px) {
+  html.tabla { --tb-vv: calc(100dvh / var(--tbz)); --tb-h: calc(min(100dvh, var(--tb-vv)) - 2 * var(--tb-gy)); --tb-w: min(1280px, calc(100vw / var(--tbz) - 128px)); }
+  html.tabla body { padding: 0 64px; overflow: hidden; }
+  html.tabla .bh { padding-top: calc((var(--tb-vv) - var(--tb-h)) / 2); }
+  html.tabla .bh-in, html.tabla main#app { width: var(--tb-w); }
+  html.tabla main#app { margin-bottom: 0; min-height: 0; height: calc(var(--tb-h) - 90px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  html.tabla main#app::-webkit-scrollbar { display: none; }
+  html.tabla .bh-in { padding-left: 62px; }
+  html.tabla main#app { padding-left: 62px; }   /* az ikonsáv a tábla bal szélére lóg – ne takarja a tartalmat */
+  html.tabla.tb-emb main#app { overflow: hidden; padding: 0 0 0 40px; }
+  html.tabla .tb-frame { height: 100%; }
+  html.tabla #tbRail { left: max(10px, calc((100vw / var(--tbz) - var(--tb-w)) / 2 - 39px)); }
+}
 html.tabla .page { width: 100%; max-width: 980px; margin: 0 auto; }
 html.tabla .glass { background: var(--tb-panel); border-color: rgba(255, 255, 255, .06); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.tabla :is(.hw-panel, .hw-res, dialog).glass, html.tabla .hw-panel { background: var(--tb-glass-strong); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
@@ -2971,7 +2987,7 @@ function renderSettings() {
           <input type="range" id="setSize" min="50" max="110" step="5" value="${meret}" aria-label="Tábla mérete">
           <button class="icon-btn" type="button" data-sz="5" aria-label="Nagyobb">${ms('add')}</button><b id="setSizeV">${meret}%</b></div>
         <div class="set-size-q">${[60, 70, 80, 90, 100].map((v) => `<button class="btn" type="button" data-szv="${v}">${v}%</button>`).join('')}</div>
-        <p class="muted set-note">Az egész tábla (betűk, gombok, widgetek) kisebb vagy nagyobb, körben a háttér. Húzás közben látszik. Telefonon nincs hatása.</p>
+        <p class="muted set-note">Az egész tábla kisebb vagy nagyobb: szélesség, magasság, betűk, gombok együtt. Középen marad, körben a háttér. Húzás közben látszik. Telefonon nincs hatása.</p>
       </div>
       <div class="set-l">Betűméret</div>
       ${seg('betu', betu, [['normal', 'Normál'], ['nagy', 'Nagy'], ['extra', 'Extra nagy']])}
@@ -3650,7 +3666,7 @@ function route() {
   const em = location.hash.match(EMBED_ROUTE);
   if (em && !tabla()) return location.replace(EMBED[em[1]][0] + (em[1] === 'fajlok' ? '' : location.search) + (em[2] ? '#/' + em[2] : ''));   // a régi kinézetben külön oldal
   tbRail();
-  if (em) { document.documentElement.classList.add('sg-on', 'tb-emb'); clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); return renderEmbed(em[1], em[2]); }
+  if (em) { document.documentElement.classList.add('sg-on', 'tb-emb'); clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); $('#app').scrollTop = 0; return renderEmbed(em[1], em[2]); }
   document.documentElement.classList.remove('tb-emb');
   document.title = 'BREMAT Központ';
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
@@ -3658,7 +3674,7 @@ function route() {
   const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
   // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
   if (key !== '#/') { document.documentElement.classList.add('sg-on'); }
-  clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0);
+  clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); $('#app').scrollTop = 0;
   Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : gym ? () => renderGyOne(gym[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
 }
 $('#demo').hidden = !DEMO;
