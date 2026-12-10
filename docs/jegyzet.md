@@ -437,7 +437,13 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   útvonal az oldalt iframe-ben (`#tbFrame`) a táblán belül nyitja (`EMBED`, `renderEmbed`; a belső hash vissza a címbe:
   `#/valk/uj`). Beágyazva a `tema.js` `html.beagyazva`-t tesz (fejléc, háttér rejtve), és az oldalak közti linkeket a
   felső keret hash-ére irányítja. A Központ belső linkjeit (`/naplo/…`, `/valk/…`) a `shellUrl()` írja át. Más témában
-  ezek az útvonalak a valódi oldalra ugranak (régi működés). A helyi Valk fájlok külön ablak marad.
+  ezek az útvonalak a valódi oldalra ugranak (régi működés). A `/_headers`: `X-Frame-Options: SAMEORIGIN` +
+  `frame-ancestors 'self'` (DENY-jel a keret üres volt – dec. 10. javítás).
+  **Valk fájlok** (dec. 10., Alex: „külön oldalra dob”): `#/fajlok` = a helyi `http://localhost:47801/` iframe-ben; előtte
+  `no-cors` ping (`fejlec.css`), ha nem fut: üzenet + Újra. A `helyi/Kozpont.ps1` `frame-ancestors 'self' https://brematkozpont…`
+  fejlécet küld (XFO helyett); beágyazva a helyi oldal `html.beagyazva` → sötét üveg, logó rejtve, a kereső marad.
+  Háttér fotó nélkül: egyszerű kék (a „szoba” kék fal + barna padló Alexnek „ukrán zászló” volt).
+  Munkanapló widget tablában: ledolgozott idő naponta (H–P) a `time_range`-ből (`tbWork`, egyszerűsített tlStats).
 
 ## Munkamódszer
 - A magyarázatok magyarul szóljanak, de a menü- és beállításneveket angolul írd

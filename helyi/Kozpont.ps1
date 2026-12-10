@@ -253,7 +253,8 @@ function Head($res, $code, $type) {
   $res.StatusCode = $code; $res.ContentType = $type
   $res.Headers.Set('Cache-Control', 'no-store')
   $res.Headers.Set('X-Content-Type-Options', 'nosniff')
-  $res.Headers.Set('X-Frame-Options', 'SAMEORIGIN')
+  # Beágyazható: a saját oldalunk és a webes Központ Üveg tábla kerete (#/fajlok) – más oldal nem (2026. dec. 10.)
+  $res.Headers.Set('Content-Security-Policy', "frame-ancestors 'self' https://brematkozpont.alexbremat.workers.dev")
   $res.Headers.Set('Referrer-Policy', 'no-referrer')
 }
 function SendBytes($ctx, $code, $type, [byte[]]$bytes) {
