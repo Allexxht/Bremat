@@ -194,3 +194,9 @@ html.tabla .bh-in, html.tabla .pb-in { font-family: var(--tb-font); -webkit-back
 html.beagyazva, html.beagyazva body { background: transparent !important; }
 html.beagyazva #bh, html.beagyazva .bh { display: none !important; }
 html.beagyazva :is(.backdrop, .su-aura, .hw-aura, .sg-aura) { display: none !important; }
+/* Valk lap beágyazva (2026. dec. 10., Alex: „nem férnek ki a dolgok”): szélesebb oldal (az archívum táblája kifér),
+   és a lap sávja (.pb) nem takarja ki a lépésenkénti panelt (.drawer) */
+html.beagyazva[data-lap="valk"] .wrap { max-width: 1260px; }
+html.beagyazva .pb { z-index: auto; }
+html.tabla[data-theme="dark"][data-lap="valk"] .drawer .dn { background: linear-gradient(rgba(34, 46, 58, 0), rgba(34, 46, 58, .97) 30%); }
+html.tabla[data-theme="dark"][data-lap="valk"] .drawer { background: rgba(32, 44, 56, .985); }
