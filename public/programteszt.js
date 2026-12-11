@@ -399,6 +399,31 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
+  if (op.type === 'group_set') {
+    // termékcsoport: termékek (cikkszám, jelző, szín), a közös jelzője, a részek besorolása. subs: null = vissza a névből kitaláltra
+    let subs = null;
+    if (op.subs !== null && op.subs !== undefined) {
+      if (!Array.isArray(op.subs)) fail('Hibás termékek');
+      subs = op.subs.slice(0, 20).map((x) => ({ id: /^[A-Za-z0-9_-]{1,40}$/.test(x?.id || '') ? x.id : newId(), sku: str(x?.sku, 40) || fail('Hiányzó cikkszám'), tag: str(x?.tag, 30) || '', c: COLORS[x?.c] ? x.c : null }));
+      if (new Set(subs.map((x) => x.id)).size < subs.length) fail('Kétszer szereplő termék');
+    }
+    if (subs) p.subs = subs; else if (op.subs === null) delete p.subs;
+    if (op.common_tag !== undefined) { const t = str(op.common_tag, 30); if (t === null || t === COMMON_TAG) delete p.common_tag; else p.common_tag = t; }
+    const ids = new Set((p.subs || []).map((x) => x.id));
+    if (op.assign && typeof op.assign === 'object') {
+      for (const [pid, sid] of Object.entries(op.assign).slice(0, MAX.parts)) {
+        const part = p.parts.find((x) => x.id === pid);
+        if (!part) continue;
+        if (!sid) delete part.sub;
+        else if (sid === 'common' || ids.has(sid) || (!p.subs && /^n\d{3,4}$/.test(sid))) part.sub = sid;
+        else fail('Ismeretlen termék a csoportban');
+      }
+    }
+    if (p.subs) for (const part of p.parts) if (part.sub && part.sub !== 'common' && !ids.has(part.sub)) delete part.sub;
+    if (JSON.stringify([src.subs, src.common_tag, src.parts.map((x) => x.sub)]) === JSON.stringify([p.subs, p.common_tag, p.parts.map((x) => x.sub)])) return src;
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
   if (op.type === 'pstate') {
     if (!PSTATES[op.pstate]) fail('Érvénytelen termékállapot');
     if (pstateOf(src) === op.pstate) return src;
@@ -744,4 +769,53 @@ export function notesByVersion(part) {
 }
 
 /** Cím a helyi Központ „Megnyitás DTPS-ben” oldalához (a gépen fut, localhost). */
+// ---------- Termékcsoport (Alex, 2026. dec. 11.) ----------
+// Egy DTPS mappa = egy csoport, benne több termék (pl. „3100.611-610 R” → 3100.0611 jobbos, 3100.0610 balos).
+// A DTPS-ben nem kell termékenként új mappa: a programnévben lévő szám dönt (3100_0611 R → 3100.0611,
+// 3100_0610-11 Tarcsa → mindkettő = közös). Alex az oldalon átírhat mindent: termékek, jelzők, besorolás.
+const subBase = (sku) => (String(sku || '').match(/^(\d{3,5})(?=\D|$)/) || [])[1] || null;
+/** A programnévben lévő termékszámok: „3100_0610-11 Tarcsa” → ['0610', '0611']. */
+export function subNums(name, base) {
+  if (!base) return [];
+  const out = [];
+  const re = new RegExp(`(?:^|\\D)${base}[._\\-\\s]+(\\d{3,4})(?:-(\\d{1,4}))?(?!\\d)`, 'g');
+  for (const m of String(name || '').matchAll(re)) {
+    out.push(m[1]);
+    if (m[2]) out.push(m[2].length >= m[1].length ? m[2] : m[1].slice(0, m[1].length - m[2].length) + m[2]);
+  }
+  return [...new Set(out)];
+}
+export const COMMON_TAG = 'mindkettő';
+/**
+ * A termék csoportja: null, ha egy termék (nincs bontás). Különben
+ * { subs: [{ id, sku, tag, c, parts }], common: [részek], commonTag, auto }.
+ * p.subs (Alex mentette) felülírja a névből kitaláltat; part.sub ('common' vagy egy termék id-je) a besorolást.
+ */
+export function groupOf(p) {
+  if (!p) return null;
+  const parts = visibleParts(p), base = subBase(p.sku);
+  const nums = new Map(parts.map((x) => [x.id, subNums(x.name, base)]));
+  let subs;
+  if (Array.isArray(p.subs)) subs = p.subs;
+  else {
+    const all = [...new Set([...nums.values()].flat())].sort();
+    if (all.length < 2) return null;
+    subs = all.map((n) => ({ id: `n${n}`, sku: `${base}.${n}`, tag: '', c: null }));
+  }
+  if (!subs.length) return null;
+  const out = subs.map((x) => ({ ...x, parts: [] })), common = [];
+  const byNum = (n) => out.find((x) => x.id === `n${n}` || String(x.sku).replace(/\s/g, '').endsWith(`.${n}`));
+  for (const x of parts) {
+    let sid = x.sub || null;
+    if (!sid) { const hit = [...new Set(nums.get(x.id).map(byNum).filter(Boolean))]; sid = hit.length === 1 ? hit[0].id : 'common'; }
+    (out.find((y) => y.id === sid)?.parts || common).push(x);
+  }
+  return { subs: out, common, commonTag: p.common_tag ?? COMMON_TAG, auto: !Array.isArray(p.subs) };
+}
+/** A rész (program) melyik termékhez tartozik a csoportban: a termék id-je, 'common', vagy null (nincs csoport). */
+export function subOfPart(p, partId, g = groupOf(p)) {
+  if (!g) return null;
+  return g.subs.find((x) => x.parts.some((y) => y.id === partId))?.id || 'common';
+}
+
 export const dtpsLink = (p, ver) => `http://localhost:47801/dtps.html#t=${encodeURIComponent(p.folder)}&p=${encodeURIComponent(ver.dir)}`;

@@ -201,10 +201,10 @@ test('szerver: rb_up (kétszer is), rb_list, rb_set; olvasó nem látja az órab
   const r2 = await call('rb_up', { files });
   assert.equal(r2.known, true); assert.equal(r2.errs, 0);
   await assert.rejects(call('rb_up', { files: { ...files, time: b64(new Uint8Array(20)) } }), /MGR_TIME/);
-  await call('rb_set', { gi: { 50: { pid: '0b0b0b0b-1111-2222-3333-444444444444', label: '3100.0611 cső', min: 40, fin: true }, x: { label: 'rossz' } }, price: 15000000, wage: 3450 }, 'admin-kod-123456');
+  await call('rb_set', { gi: { 50: { pid: '0b0b0b0b-1111-2222-3333-444444444444', label: '3100.0611 cső', min: 40, fin: true, sub: 'n0611' }, 51: { label: 'rossz sub', sub: '../x' }, x: { label: 'rossz' } }, price: 15000000, wage: 3450 }, 'admin-kod-123456');
   const l = await call('rb_list', {}, 'admin-kod-123456');
   assert.equal(l.backups.length, 1); assert.deepEqual(l.backups[0].gi, { 50: 4 }); assert.equal(l.errs.length, 2);
-  assert.deepEqual(Object.keys(l.settings.gi), ['50']); assert.equal(l.settings.gi[50].fin, true); assert.equal(l.settings.wage, 3450);
+  assert.deepEqual(Object.keys(l.settings.gi), ['50', '51']); assert.equal(l.settings.gi[50].fin, true); assert.equal(l.settings.gi[50].sub, 'n0611'); assert.equal(l.settings.gi[51].sub, undefined); assert.equal(l.settings.wage, 3450);
   const v = await call('rb_list', {}, 'olvaso-kod-12345');
   assert.equal(v.settings.wage, undefined); assert.equal(v.settings.price, 15000000);
   await assert.rejects(call('rb_set', { price: 1 }, 'olvaso-kod-12345'), /Olvasói/);
