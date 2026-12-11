@@ -157,6 +157,8 @@ h2.sec .acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .pic { aspect-ratio: 16 / 10; background: linear-gradient(135deg, #f4f5f8, #e6e9ef); display: grid; place-items: center; color: #9aa3b2; position: relative; overflow: hidden; }
 .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
 .card:hover .pic img { transform: scale(1.04); }
+.pic img.fit { object-fit: contain; }   /* átlátszó STEP-kép: az egész test látszik, nincs levágás */
+.pic:has(> img.fit) > :is(.ms, svg) { visibility: hidden; }   /* az átlátszó képen ne látszódjon át a helykitöltő ikon */
 .pic svg { width: 38px; height: 38px; stroke-width: 1.4; }
 .pic .busy { position: absolute; right: 10px; bottom: 10px; font-size: 11.5px; color: var(--muted); background: rgba(255, 255, 255, .85); padding: 3px 8px; border-radius: 99px; display: flex; gap: 5px; align-items: center; }
 .pic .busy::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .9s linear infinite; }
@@ -1024,7 +1026,7 @@ function stage(group) {
     camera.lookAt(center); camera.updateProjectionMatrix();
     if (controls) { controls.target.copy(center); controls.update(); }
   };
-  return { scene, camera, frame };
+  return { scene, camera, frame, grid, center, radius };
 }
 const BIG = 80 * 1048576;
 async function show3d(body, r, p, x, e, owner, force) {
@@ -1051,7 +1053,7 @@ function makeViewer(body, group, info, owner) {
   body.replaceChildren(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-  const { scene, camera, frame } = stage(group);
+  const st = stage(group), { scene, camera, frame } = st;
   const controls = new Orbit(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = .12;
   const resize = () => { const w = body.clientWidth, h = body.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
@@ -1063,8 +1065,10 @@ function makeViewer(body, group, info, owner) {
   body.append(el('div', { class: 'hud' },
     el('button', { class: 'btn sm', type: 'button', onclick: () => frame(controls) }, ic('rotate-ccw'), 'Alapnézet'),
     owner ? el('button', { class: 'btn sm', type: 'button', onclick: async () => {
-      renderer.render(scene, camera);
-      const blob = await coverPng(canvas, 720, 450);
+      // a szöget jegyzi meg (újrageneráláskor is ez marad), a keret magától szoros
+      const d = camera.position.clone().sub(controls.target).normalize();
+      owner.view = [d.x, d.y, d.z].map((n) => Math.round(n * 1e4) / 1e4);
+      const blob = await snapPng(st, owner.view);
       await saveThumb(owner, blob); toast(`Ez lett a(z) „${owner.name}” képe.`);
     } }, ic('camera'), 'Ez legyen a kép') : null,
     el('span', { class: 'info', text: `${info} · húzás: forgatás · jobb gomb: mozgatás · görgő: nagyítás` })));
@@ -1075,12 +1079,36 @@ function makeViewer(body, group, info, owner) {
     renderer.dispose();
   } };
 }
-function coverPng(src, w, h) {
+/* Kép a 3D-ből (Alex, dec. 11.: „látszik a körbevágás, elég csúnya”): átlátszó háttér, rács nélkül, utána a
+   tényleges képpontokra vágva, kis margóval középre téve. Így nem kell utólag kivágni (a küllők között is tiszta). */
+const TV = 2, DEF_DIR = [1, .75, 1.15], SNAP_W = 1440, SNAP_H = 900, OUT_W = 720, OUT_H = 450;
+function snapPng(st, dir) {
+  if (!snapR) { snapR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); snapR.setPixelRatio(1); snapR.setSize(SNAP_W, SNAP_H, false); }
+  snapR.setClearColor(0x000000, 0);
+  const cam = new THREE.PerspectiveCamera(35, SNAP_W / SNAP_H, st.radius / 100, st.radius * 100);
+  const d = new THREE.Vector3(...(Array.isArray(dir) && dir.length === 3 ? dir : DEF_DIR)).normalize();
+  if (Math.abs(d.y) > .999) d.x += .01;   // pont felülről nézve is legyen „fel” irány
+  const v = cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * cam.aspect);
+  cam.position.copy(st.center).addScaledVector(d.normalize(), st.radius / Math.sin(Math.min(v, h) / 2) * 1.02);
+  cam.lookAt(st.center); cam.updateProjectionMatrix();
+  const gv = st.grid.visible; st.grid.visible = false;
+  snapR.render(st.scene, cam);
+  st.grid.visible = gv;
+  return trimPng(snapR.domElement, OUT_W, OUT_H, .06);
+}
+function trimPng(src, w, h, pad) {
+  const t = document.createElement('canvas'); t.width = src.width; t.height = src.height;
+  const tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(src, 0, 0);
+  const px = tg.getImageData(0, 0, t.width, t.height).data;
+  let x0 = t.width, y0 = t.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) {
+    if (px[(y * t.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return Promise.reject(new Error('üres kép'));
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = Math.min(w * (1 - 2 * pad) / bw, h * (1 - 2 * pad) / bh);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  const s = Math.max(w / src.width, h / src.height), sw = w / s, sh = h / s;
-  g.fillStyle = '#eef0f4'; g.fillRect(0, 0, w, h);
-  g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(t, x0, y0, bw, bh, (w - bw * sc) / 2, (h - bh * sc) / 2, bw * sc, bh * sc);
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
 
@@ -1090,18 +1118,19 @@ function coverPng(src, w, h) {
 async function saveThumb(it, blob) {
   const res = await fetch(`/api/kep?id=${it.id}`, { method: 'POST', headers: { 'X-Helyi': '1' }, body: blob });
   if (!res.ok) { toast('A képet nem sikerült menteni.'); return; }
-  it.thumb = Date.now(); it.img = null; delete it.noThumb;
+  it.thumb = Date.now(); it.tv = TV; it.img = null; delete it.noThumb; delete it.tvTry;
   await save(); refreshPics(it);
 }
 async function setImage(it, ref) { it.img = ref; delete it.noThumb; await save(); refreshPics(it); toast('Beállítva képnek.'); }
 function refreshPics(it) {
   const u = imgUrl(it);
-  for (const pic of $$(`[data-pic="${it.id}"]`)) { pic.querySelector('.busy')?.remove(); if (u) { let im = pic.querySelector('img'); if (!im) { im = el('img', { alt: '' }); pic.append(im); } im.src = u; } }
+  for (const pic of $$(`[data-pic="${it.id}"]`)) { pic.querySelector('.busy')?.remove(); if (u) { let im = pic.querySelector('img'); if (!im) { im = el('img', { alt: '' }); pic.append(im); } im.classList.toggle('fit', isFitThumb(it)); im.src = u; } }
 }
 const thumbQ = []; let thumbBusy = false, snapR = null;
 function wantThumb(it) {
-  if (it.img || it.thumb || (!it.folder && !it.files.length) || thumbQ.includes(it)) return;
-  if (it.noThumb && Date.now() - it.noThumb < 86400000) return;   // naponta egyszer próbálja újra
+  // a régi (szürke hátterű, rácsos) képek egyszer újra készülnek; ha nem sikerül, a régi marad
+  if (it.img || (it.thumb && (it.tv === TV || it.tvTry === TV)) || (!it.folder && !it.files.length) || thumbQ.includes(it)) return;
+  if (!it.thumb && it.noThumb && Date.now() - it.noThumb < 86400000) return;   // naponta egyszer próbálja újra
   thumbQ.push(it);
   for (const pic of $$(`[data-pic="${it.id}"]`)) if (!pic.querySelector('.busy')) pic.append(el('span', { class: 'busy', text: 'kép készül' }));
   runThumbs();
@@ -1110,7 +1139,7 @@ async function runThumbs() {
   if (thumbBusy) return; thumbBusy = true;
   while (thumbQ.length) {
     const it = thumbQ.shift();
-    try { await makeThumb(it); } catch { it.noThumb = Date.now(); save().catch(() => {}); refreshPics(it); }
+    try { await makeThumb(it); } catch { if (it.thumb) it.tvTry = TV; else it.noThumb = Date.now(); save().catch(() => {}); refreshPics(it); }
   }
   thumbBusy = false;
 }
@@ -1124,21 +1153,19 @@ async function makeThumb(it) {
   }
   const main = cads[0];
   const { group } = await loadModel(main.r, main.p, ext(main.n));
-  if (!snapR) { snapR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); snapR.setPixelRatio(1); snapR.setSize(720, 450, false); }
-  const { scene, camera, frame } = stage(group);
-  camera.aspect = 720 / 450; frame(null);
-  snapR.render(scene, camera);
-  const blob = await new Promise((res) => snapR.domElement.toBlob(res, 'image/png'));
-  scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  const st = stage(group);
+  let blob;
+  try { blob = await snapPng(st, it.view); } finally { st.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   await saveThumb(it, blob);
 }
 
 /* =====================================================================
    8. Szigetek
    ===================================================================== */
+const isFitThumb = (it) => !it.img && !!it.thumb && it.tv === TV;
 function pic(it, icon) {
   const u = imgUrl(it);
-  return el('div', { class: 'pic', 'data-pic': it.id }, ic(icon), u ? el('img', { src: u, alt: '', loading: 'lazy', onerror: (ev) => ev.target.remove() }) : null);
+  return el('div', { class: 'pic', 'data-pic': it.id }, ic(icon), u ? el('img', { src: u, alt: '', loading: 'lazy', class: isFitThumb(it) ? 'fit' : '', onerror: (ev) => ev.target.remove() }) : null);
 }
 function itemCard(it, i) {
   const t = itemType(it);
@@ -1289,7 +1316,7 @@ function renderItem(it, t) {
           el('button', { class: 'btn', type: 'button', onclick: async () => { const n = prompt('Új név:', it.name); if (!n || !n.trim()) return; it.name = n.trim(); await save(); route(); } }, ic('pencil'), 'Átnevezés'),
           el('button', { class: 'btn', type: 'button', onclick: () => linkFiles(it, () => route()) }, ic('file-plus'), 'Fájl hozzáadása'),
           el('button', { class: 'btn', type: 'button', onclick: (ev) => popMenu(ev.currentTarget, [
-            { icon: 'rotate-3d', label: 'Kép a fő STEP-ből (újra)', act: async () => { it.img = null; delete it.thumb; delete it.noThumb; await save(); refreshPics(it); wantThumb(it); } },
+            { icon: 'rotate-3d', label: 'Kép a fő STEP-ből (újra)', act: async () => { it.img = null; delete it.thumb; delete it.noThumb; delete it.tv; delete it.tvTry; delete it.view; await save(); refreshPics(it); wantThumb(it); } },
             { icon: 'image', label: 'Kép választása a fájlok közül…', act: () => chooseImage(it) },
           ]) }, ic('image'), 'Kép'),
           el('button', { class: 'btn ghost danger', type: 'button', onclick: () => removeItem(it, t) }, ic('trash-2'), 'Eltávolítás')))),
@@ -1732,11 +1759,33 @@ function keyOut(img) {
     if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1);
   }
   if (n < w * h * 0.15) return;   // alig van háttér – inkább hagyjuk
+  // (dec. 11.) zárt lyukak (pl. kerék küllői között): csak a háttérrel szinte azonos, nem túl kicsi foltok
+  const min = Math.max(40, w * h * 0.002);
+  for (let k0 = 0; k0 < w * h; k0++) {
+    if (seen[k0] || !near(k0 * 4, 18)) continue;
+    const blob = [k0]; seen[k0] = 2;
+    for (let j = 0; j < blob.length; j++) {
+      const k = blob[j], x = k % w, y = (k - x) / w;
+      for (const q of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1]) {
+        if (q >= 0 && !seen[q] && near(q * 4, 18)) { seen[q] = 2; blob.push(q); }
+      }
+    }
+    if (blob.length >= min) for (const k of blob) p[k * 4 + 3] = 0;
+  }
+  // lágy szél: a kivágott rész melletti képpont a háttértől való távolsága szerint félig átlátszó (nincs világos csík)
+  const soft = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = y * w + x;
+    if (!p[k * 4 + 3] || !(p[(k - 1) * 4 + 3] === 0 || p[(k + 1) * 4 + 3] === 0 || p[(k - w) * 4 + 3] === 0 || p[(k + w) * 4 + 3] === 0)) continue;
+    const dist = Math.abs(p[k * 4] - bg[0]) + Math.abs(p[k * 4 + 1] - bg[1]) + Math.abs(p[k * 4 + 2] - bg[2]);
+    soft.push(k, Math.round(255 * Math.min(1, Math.max(.15, (dist - 15) / 120))));
+  }
+  for (let i = 0; i < soft.length; i += 2) p[soft[i] * 4 + 3] = soft[i + 1];
   g.putImageData(d, 0, 0);
   c.toBlob((b) => { if (b) img.src = URL.createObjectURL(b); }, 'image/png');
 }
 if (document.documentElement.classList.contains('beagyazva')) {
-  document.addEventListener('load', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.closest('.pic') && !t.closest('.card.cell')) keyOut(t); }, true);
+  document.addEventListener('load', (e) => { const t = e.target; if (t.tagName === 'IMG' && !t.classList.contains('fit') && t.closest('.pic') && !t.closest('.card.cell')) keyOut(t); }, true);
 }
 icons();
 init().then(route).catch(() => {

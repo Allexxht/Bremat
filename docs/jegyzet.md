@@ -508,6 +508,11 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   volt. Visszakerült widgetként (`files` a `HW_DEF`/`HW_SHELL`-ben, `loadFilesIsland`, új lapon nyílik).
   Látszik, ha `helyiOn()` ÉS `hwVis.files` (`hwOn()`); a Widgetek panelben / Beállításokban bekapcsolva a
   gép `kozpont-helyi` jelet is kap (`hwSet()`), kikapcsolva csak a widget tűnik el. Olvasói nézetben rejtve.
+- **Képek átlátszón (2026. dec. 11.):** a STEP-ből készült kép eleve átlátszó, rács nélkül (`snapPng`: 1440×900-as
+  render, majd `trimPng` a tényleges képpontokra vág, 6% margó, 720×450). `it.tv = 2` jelzi az új képet; a régi (szürke,
+  rácsos) képek egyszer magától újra készülnek (`wantThumb`), ha nem sikerül, a régi marad (`tvTry`). „Ez legyen a kép”
+  a szöget menti (`it.view`, irányvektor), a keret magától szoros. Kártyán `img.fit` = `object-fit: contain`. A `keyOut`
+  (feltöltött képek, Üveg táblában) a zárt lyukakat is kiveszi (pl. küllők köze) és lágy szélt ad.
 - Windows nincs a Claude-környezetben: a PowerShell részt Alex gépén kell kipróbálni. A felületet egy
   Node-os próba-szerverrel (ugyanaz az API) teszteltük Chromiumban. A csomag:
   `/mnt/project-files/kozpont/Teendoim-es-BrematKozpont.zip`.
