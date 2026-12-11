@@ -5,7 +5,7 @@
   "description": "BREMAT – Valk robot heti karbantartási lap, Központ, Munkanapló (Cloudflare Worker + D1)",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/km-core.test.mjs tests/naplo-core.test.mjs tests/naplo-stat.test.mjs tests/kozpont-core.test.mjs tests/programteszt.test.mjs tests/gyartas.test.mjs tests/frissites.test.mjs tests/feladatok.test.mjs tests/d1-store.test.mjs tests/fejlec.test.mjs tests/robot.test.mjs",
+    "test": "node --test tests/km-core.test.mjs tests/naplo-core.test.mjs tests/naplo-stat.test.mjs tests/kozpont-core.test.mjs tests/programteszt.test.mjs tests/gyartas.test.mjs tests/frissites.test.mjs tests/feladatok.test.mjs tests/d1-store.test.mjs tests/fejlec.test.mjs tests/robot.test.mjs tests/oldal-szintaxis.test.mjs",
     "frissites": "node scripts/frissites.mjs"
   }
 }
