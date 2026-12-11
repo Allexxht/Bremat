@@ -546,4 +546,13 @@ test('termékcsoport: egy mappa, több termék (3100.0611 / 0610 + közös Tarcs
   assert.equal(groupOf(p).auto, true); assert.equal(groupOf(p).commonTag, 'mindkettő');
   // üres lista = nincs csoport (Alex kikapcsolta)
   assert.equal(groupOf(applyOp(p, { type: 'group_set', subs: [] }, ctx)), null);
+  // saját jelölés (Alex: „csak teszt”) – külön csoport, nem termék; csoport nélküli terméknél is
+  p = applyOp(p, { type: 'group_set', assign: { [id('TesztV_V13_3100_0611 R')]: 'x:csak teszt' } }, ctx);
+  g = groupOf(p);
+  assert.deepEqual(g.others.map((x) => [x.id, x.sku, x.parts.map((y) => y.name)]), [['x:csak teszt', 'csak teszt', ['TesztV_V13_3100_0611 R']]]);
+  assert.ok(!g.subs.some((x) => x.parts.some((y) => y.name === 'TesztV_V13_3100_0611 R')));
+  assert.equal(subOfPart(p, id('TesztV_V13_3100_0611 R')), 'x:csak teszt');
+  const solo = applyOp(applyOp(p, { type: 'group_set', subs: [] }, ctx), { type: 'group_set', assign: { [id('3100_0610 L')]: 'x:próba' } }, ctx);
+  assert.deepEqual(groupOf(solo).subs, []); assert.deepEqual(groupOf(solo).others.map((x) => x.sku).sort(), ['csak teszt', 'próba']);
+  assert.throws(() => applyOp(p, { type: 'group_set', assign: { [id('3100_0610 L')]: 'x:' } }, ctx), PtError);
 });
