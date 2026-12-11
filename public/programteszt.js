@@ -416,10 +416,11 @@ export function applyOp(src, op, { now = new Date(), newId }) {
         if (!part) continue;
         if (!sid) delete part.sub;
         else if (sid === 'common' || ids.has(sid) || (!p.subs && /^n\d{3,4}$/.test(sid))) part.sub = sid;
+        else if (/^x:/.test(sid) && str(sid.slice(2), 30)) part.sub = `x:${str(sid.slice(2), 30)}`;
         else fail('Ismeretlen termék a csoportban');
       }
     }
-    if (p.subs) for (const part of p.parts) if (part.sub && part.sub !== 'common' && !ids.has(part.sub)) delete part.sub;
+    if (p.subs) for (const part of p.parts) if (part.sub && part.sub !== 'common' && !/^x:/.test(part.sub) && !ids.has(part.sub)) delete part.sub;
     if (JSON.stringify([src.subs, src.common_tag, src.parts.map((x) => x.sub)]) === JSON.stringify([p.subs, p.common_tag, p.parts.map((x) => x.sub)])) return src;
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
@@ -802,20 +803,24 @@ export function groupOf(p) {
     if (all.length < 2) return null;
     subs = all.map((n) => ({ id: `n${n}`, sku: `${base}.${n}`, tag: '', c: null }));
   }
-  if (!subs.length) return null;
+  // Alex (dec. 11.): saját jelölés a programnak (pl. „csak teszt”) – külön szürke csoport, nem termék, nem számol darabot
+  const others = [];
+  for (const x of parts) if (/^x:/.test(x.sub || '')) { const o = others.find((y) => y.id === x.sub); if (o) o.parts.push(x); else others.push({ id: x.sub, sku: x.sub.slice(2), tag: '', parts: [x] }); }
+  if (!subs.length && !others.length) return null;
   const out = subs.map((x) => ({ ...x, parts: [] })), common = [];
   const byNum = (n) => out.find((x) => x.id === `n${n}` || String(x.sku).replace(/\s/g, '').endsWith(`.${n}`));
   for (const x of parts) {
+    if (/^x:/.test(x.sub || '')) continue;
     let sid = x.sub || null;
     if (!sid) { const hit = [...new Set(nums.get(x.id).map(byNum).filter(Boolean))]; sid = hit.length === 1 ? hit[0].id : 'common'; }
     (out.find((y) => y.id === sid)?.parts || common).push(x);
   }
-  return { subs: out, common, commonTag: p.common_tag ?? COMMON_TAG, auto: !Array.isArray(p.subs) };
+  return { subs: out, common, others, commonTag: p.common_tag ?? COMMON_TAG, auto: !Array.isArray(p.subs) };
 }
 /** A rész (program) melyik termékhez tartozik a csoportban: a termék id-je, 'common', vagy null (nincs csoport). */
 export function subOfPart(p, partId, g = groupOf(p)) {
   if (!g) return null;
-  return g.subs.find((x) => x.parts.some((y) => y.id === partId))?.id || 'common';
+  return [...g.subs, ...g.others].find((x) => x.parts.some((y) => y.id === partId))?.id || 'common';
 }
 
 export const dtpsLink = (p, ver) => `http://localhost:47801/dtps.html#t=${encodeURIComponent(p.folder)}&p=${encodeURIComponent(ver.dir)}`;

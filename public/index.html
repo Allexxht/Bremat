@@ -918,6 +918,7 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-pc-sub tr.rb-grp-h .grp-ic { display: inline-block; margin-right: 8px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, var(--text)); vertical-align: 2px; }
 .rb-pc-sub tbody.rb-g + tbody.rb-g tr.rb-grp-h td { border-top: 10px solid transparent; background-clip: padding-box; }
 .rb-pc-sub tbody.rb-g tr:not(.rb-grp-h) td:first-child { padding-left: 30px; box-shadow: inset 6px 0 0 color-mix(in srgb, var(--c) 35%, transparent); } .rb-pc-sub tbody.rb-g tr:not(.rb-grp-h) b { font-weight: 650; }
+.rb-pc-sub tr.rb-mk td:first-child { outline: 0; } .rb-pc-sub tr.rb-mk > td { border-top: 1px dashed var(--mk); border-bottom: 1px dashed var(--mk); } .rb-pc-sub tr.mk-strike > td { opacity: .5; } .rb-pc-sub tr.mk-strike td:first-child > b { text-decoration: line-through; text-decoration-thickness: 2px; } .rb-pc-sub tr.mk-test > td, .rb-pc-sub tr.mk-temp > td { border-style: dotted; }
 .rb-st { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
 .rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
@@ -2587,6 +2588,22 @@ async function renderPtStats() {
 const SUB_COLORS = ['blue', 'orange', 'teal', 'violet', 'pink', 'green', 'amber', 'red'];
 const subHex = (x, i) => COLORS[x?.c || SUB_COLORS[i % SUB_COLORS.length]]?.hex || '#6b7280';
 const subTag = (t, hex) => (t ? `<span class="sub-tag" style="--c:${hex}">${esc(t)}</span>` : '');
+/** Alex (dec. 11.): a besorolás be is írható – termék, „közös”, vagy saját jelölés (x:<szöveg>, pl. „csak teszt”). */
+const grpSubLabel = (y) => `${y.sku || '(új termék)'}${y.tag ? ' · ' + y.tag : ''}`;
+const grpLabel = (v, subs, common) => (v === 'common' ? `Közös (${common || COMMON_TAG})` : /^x:/.test(v) ? v.slice(2) : subs.find((y) => y.id === v) ? grpSubLabel(subs.find((y) => y.id === v)) : '');
+const grpListOpts = (subs, common, assign = {}) => [...new Set(['magától', ...subs.map(grpSubLabel), `Közös (${common || COMMON_TAG})`, ...Object.values(assign).filter((v) => /^x:/.test(v || '')).map((v) => v.slice(2)), 'csak teszt'])].map((t) => `<option value="${esc(t)}">`).join('');
+/** Beírt szöveg → '' (magától) | 'common' | termék id | 'x:<szöveg>' (saját jelölés) | { new: cikkszám } (új termék). */
+function grpResolve(text, subs, common) {
+  const t = String(text || '').trim().slice(0, 30), l = t.toLowerCase();
+  if (!l || l === 'magától' || l === 'magatol') return '';
+  const cl = (common || COMMON_TAG).toLowerCase();
+  if (l === 'közös' || l === 'kozos' || l.startsWith('közös (') || l === cl) return 'common';
+  const eq = subs.find((y) => [grpSubLabel(y), y.sku, y.tag].some((z) => z && z.toLowerCase() === l)); if (eq) return eq.id;
+  const norm = (z) => String(z || '').toLowerCase().replace(/[^0-9a-z]/g, '');
+  if (/^\d{3,5}[ ._-]?\d{2,6}$/.test(t)) { const hit = subs.find((y) => norm(y.sku) === norm(t)); return hit ? hit.id : { new: t }; }
+  return `x:${t}`;
+}
+
 /** A csoport szerkesztője: termékek (cikkszám, jelző, szín), a közös jelzője, a részek besorolása. */
 function grpEditHtml(p, ed) {
   const parts = visibleParts(p);
@@ -2600,7 +2617,8 @@ function grpEditHtml(p, ed) {
       <button class="icon-btn" type="button" data-grp="del" aria-label="Termék törlése" title="Törlés"><i data-lucide="x"></i></button></div>`).join('')}
     <div class="row"><button class="btn" type="button" data-grp="add"><i data-lucide="plus"></i>Termék</button></div>
     <div class="row"><b>Közös programok jelzője</b><input type="text" id="grpCommon" value="${esc(ed.common)}" maxlength="30" placeholder="${COMMON_TAG}" aria-label="Közös jelző" style="width:10em"></div>
-    ${parts.length && ed.subs.length ? `<table><tbody>${parts.map((x) => `<tr><td>${esc(x.name)}</td><td style="width:13em"><select data-assign="${esc(x.id)}" aria-label="${esc(x.name)} – melyik termék" style="width:100%">${opt('', 'magától', ed.assign[x.id] || '')}${ed.subs.map((y) => opt(y.id, `${y.sku}${y.tag ? ' · ' + y.tag : ''}`, ed.assign[x.id] || '')).join('')}${opt('common', `Közös (${ed.common || COMMON_TAG})`, ed.assign[x.id] || '')}</select></td></tr>`).join('')}</tbody></table>` : ''}
+    ${parts.length ? `<datalist id="grpSubList">${grpListOpts(ed.subs, ed.common, ed.assign)}</datalist><p class="muted" style="margin:0;font-size:13px">Programonként: válassz a listából, vagy írd be, amit akarsz (pl. „csak teszt”) – az saját szürke csoport lesz, nem számol darabot. Új cikkszámot (pl. 3100.0120) beírva új termék lesz.</p>
+    <table><tbody>${parts.map((x) => `<tr><td>${esc(x.name)}</td><td style="width:15em"><input type="text" data-assign="${esc(x.id)}" list="grpSubList" value="${esc(grpLabel(ed.assign[x.id] || '', ed.subs, ed.common))}" placeholder="magától" maxlength="40" autocomplete="off" aria-label="${esc(x.name)} – melyik termék vagy jelölés" style="width:100%"></td></tr>`).join('')}</tbody></table>` : ''}
     <div class="row" style="justify-content:flex-end">${p.subs ? '<button class="btn" type="button" data-grp="reset" title="A mentett termékek törlése, vissza a programnévből kitaláltra">Vissza a névből</button>' : ''}<button class="btn" type="button" data-grp="cancel">Mégse</button><button class="btn rp-fix" type="button" data-grp="save"><i data-lucide="check"></i>Mentés</button></div></div>`;
 }
 
@@ -2611,11 +2629,8 @@ const grpOptSync = () => {
   const box = $('#grpEd'); if (!box) return;
   const subs = $$('[data-sub]', box).map((x) => ({ id: x.dataset.sub, sku: x.querySelector('[data-f="sku"]').value.trim(), tag: x.querySelector('[data-f="tag"]').value.trim() }));
   const common = $('#grpCommon', box)?.value.trim() || COMMON_TAG;
-  for (const sel of $$('[data-assign]', box)) {
-    const cur = sel.value;
-    sel.innerHTML = [['', 'magától'], ...subs.map((y) => [y.id, `${y.sku || '(új termék)'}${y.tag ? ' · ' + y.tag : ''}`]), ['common', `Közös (${common})`]].map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
-    sel.value = subs.some((y) => y.id === cur) || cur === 'common' ? cur : '';
-  }
+  const assign = Object.fromEntries($$('[data-assign]', box).map((i) => [i.dataset.assign, grpResolve(i.value || i.dataset.prev, [], '') ]).filter(([, v]) => typeof v === 'string'));
+  const dl = $('#grpSubList', box); if (dl) dl.innerHTML = grpListOpts(subs, common, assign);
 };
 
 /** A csoport szerkesztő gombjai (data-grp). st: { get, set (a szerkesztő állapota), p (a termék), draw, saved(n) }. */
@@ -2625,7 +2640,7 @@ async function grpClick(e, st) {
   const a = gb.dataset.grp, p = st.p(); let ed = st.get();
   // a szerkesztő mezőit visszaolvassuk (hozzáadás/törlés újrarajzol, a beírt szöveg megmarad)
   const swap = () => { const n = grpSwap($('#grpEd'), grpEditHtml(p, ed)); if (!n) st.draw(); return n; };
-  const read = () => { if (!ed || !$('#grpEd')) return; ed.subs = $$('#grpEd [data-sub]').map((x) => ({ id: x.dataset.sub, sku: x.querySelector('[data-f="sku"]').value.trim(), tag: x.querySelector('[data-f="tag"]').value.trim(), c: x.querySelector('[data-f="c"]').value })); ed.common = $('#grpCommon').value.trim(); for (const sel of $$('#grpEd [data-assign]')) ed.assign[sel.dataset.assign] = sel.value; };
+  const read = () => { if (!ed || !$('#grpEd')) return; ed.subs = $$('#grpEd [data-sub]').map((x) => ({ id: x.dataset.sub, sku: x.querySelector('[data-f="sku"]').value.trim(), tag: x.querySelector('[data-f="tag"]').value.trim(), c: x.querySelector('[data-f="c"]').value })); ed.common = $('#grpCommon').value.trim(); for (const inp of $$('#grpEd [data-assign]')) { const r = grpResolve(inp.dataset.prev !== undefined && !inp.value.trim() ? inp.dataset.prev : inp.value, ed.subs, ed.common); if (r && typeof r === 'object') { const id = `s${Date.now().toString(36)}${ed.subs.length}`; ed.subs.push({ id, sku: r.new, tag: '', c: SUB_COLORS[ed.subs.length % SUB_COLORS.length] }); ed.assign[inp.dataset.assign] = id; } else ed.assign[inp.dataset.assign] = r; } };
   if (a === 'edit') { const g0 = groupOf(p); st.set({ pid: p.id, subs: (g0?.subs || []).map((x, i) => ({ id: x.id, sku: x.sku, tag: x.tag || '', c: x.c || SUB_COLORS[i % SUB_COLORS.length] })), common: p.common_tag ?? COMMON_TAG, assign: Object.fromEntries(p.parts.filter((x) => x.sub).map((x) => [x.id, x.sub])) });
     const host = gb.closest('.row, .gy-row'); ed = st.get(); ed.btnHtml = host?.outerHTML;
     if (!host || !grpSwap(host, grpEditHtml(p, ed))) st.draw();
@@ -2638,7 +2653,7 @@ async function grpClick(e, st) {
     read();
     if (a === 'save' && ed.subs.some((x) => !x.sku)) { toast('Írd be minden termék cikkszámát.'); return true; }
     const op = a === 'reset' ? { type: 'group_set', subs: null, common_tag: null, assign: Object.fromEntries(p.parts.map((x) => [x.id, ''])) }
-      : { type: 'group_set', subs: ed.subs, common_tag: ed.common || null, assign: Object.fromEntries(p.parts.map((x) => [x.id, ed.subs.length ? (ed.assign[x.id] || '') : ''])) };
+      : { type: 'group_set', subs: ed.subs, common_tag: ed.common || null, assign: Object.fromEntries(p.parts.map((x) => [x.id, ed.subs.length || /^x:/.test(ed.assign[x.id] || '') ? (ed.assign[x.id] || '') : ''])) };
     if (grpBusy) return true; grpBusy = true;
     try { const n = await guarded(() => api.ptOp(p.id, op)); st.saved(n); st.set(null); const y = scrollY; st.draw(); scrollTo(0, y); toast('Elmentve.'); }
     catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { grpBusy = false; }
@@ -2651,6 +2666,9 @@ document.addEventListener('input', (e) => {
   const t = e.target.closest('[data-f="tag"]'); if (t) { const tag = t.closest('[data-sub]').querySelector('.sub-tag'); if (tag) tag.textContent = t.value || 'jelző'; }
   if (e.target.matches('[data-f="sku"], [data-f="tag"], #grpCommon')) grpOptSync();
 });
+// a lista fókuszkor a teljes választékot mutassa (a mostani érték halványan marad), üresen hagyva visszaáll
+document.addEventListener('focusin', (e) => { const i = e.target.closest?.('#grpEd [data-assign]'); if (!i || i.dataset.prev !== undefined) return; i.dataset.prev = i.value; i.placeholder = i.value || 'magától'; i.value = ''; });
+document.addEventListener('focusout', (e) => { const i = e.target.closest?.('#grpEd [data-assign]'); if (!i || i.dataset.prev === undefined) return; if (!i.value.trim()) i.value = i.dataset.prev; delete i.dataset.prev; i.placeholder = 'magától'; });
 document.addEventListener('change', (e) => { const c = e.target.closest?.('#grpEd [data-f="c"]'); if (c) { const tag = c.closest('[data-sub]').querySelector('.sub-tag'); if (tag) tag.style.setProperty('--c', COLORS[c.value]?.hex || '#6b7280'); } });
 
 // --- Egy termék: a részei táblában, koppintásra oldalpanel ---
@@ -2691,10 +2709,10 @@ async function renderPtProduct(id) {
         ${pnoteHtml(p, pnEdit)}
         <div class="rp-sum">${s.wait ? `<span class="n-wait">${s.wait} tesztre vár</span>` : ''}${s.fix ? `<span class="n-fix">${s.fix} javítani</span>` : ''}${s.customs.map((c) => `<span style="color:${c.color}">${c.n} ${esc(c.t.toLowerCase())}</span>`).join('')}${s.tweak ? `<span class="n-tweak">${s.tweak} finomítás</span>` : ''}${s.auto ? `<span class="n-auto">${s.auto} automatizálva</span>` : ''}<span class="n-ok">${s.done}/${s.parts} kész</span>${s.struck ? `<span class="muted">${s.struck} kihúzva</span>` : ''}${tt.all ? `<span class="n-tm"><i data-lucide="timer"></i>${durTxt(tt.all)}</span>` : ''}</div>
         <div class="rp-psg" role="group" aria-label="A termék állapota">${Object.entries(PSTATES).map(([k, x]) => `<button type="button" data-ps="${k}" aria-pressed="${pstateOf(p) === k}" style="--c:${{ test: 'var(--ps-test)', idle: 'var(--muted)', auto: 'var(--st-auto)', off: '#8a8f98' }[k]}">${k === 'test' ? '<i data-lucide="flask-conical"></i>' : k === 'auto' ? '<i data-lucide="cog"></i>' : k === 'off' ? '<i data-lucide="moon"></i>' : '<i data-lucide="pause"></i>'}${x.t}</button>`).join('')}</div></div>
-      ${grpEd ? grpEditHtml(p, grpEd) : `<div class="row" style="justify-content:flex-end;margin:-4px 0 8px"><button type="button" class="rp-link" data-grp="edit"><i data-lucide="boxes"></i>${g ? `${g.subs.length} termék ebben a mappában – szerkesztés` : 'Több termék van ebben a mappában?'}</button></div>`}
+      ${grpEd ? grpEditHtml(p, grpEd) : `<div class="row" style="justify-content:flex-end;margin:-4px 0 8px"><button type="button" class="rp-link" data-grp="edit"><i data-lucide="boxes"></i>${g?.subs.length ? `${g.subs.length} termék ebben a mappában – szerkesztés` : g ? 'Termékek és jelölések – szerkesztés' : 'Több termék van ebben a mappában? / jelölés'}</button></div>`}
       ${parts.length ? `<table class="rp-tbl"><thead><tr><th>Rész</th><th>Legfrissebb</th><th>Állapot</th><th>Mi a teendő</th><th class="c-time">Idő</th></tr></thead>
-        ${g ? [...g.subs.map((y, i) => [y, i]), ...(g.common.length ? [[{ id: 'common', sku: 'Közös', tag: g.commonTag, parts: g.common }, -1]] : [])].map(([y, i]) =>
-          `<tbody class="rp-g" style="--c:${i < 0 ? '#8a8f98' : subHex(y, i)}"><tr class="rp-grp"><td colspan="5"><span class="grp-ic">${i < 0 ? 'Közös' : 'Termék'}</span>${i < 0 ? '' : esc(y.sku)}${subTag(y.tag, i < 0 ? '#6b7280' : subHex(y, i))}<small>${y.parts.length} program</small></td></tr>${y.parts.map(row).join('')}</tbody>`).join('') : `<tbody>${parts.map(row).join('')}</tbody>`}</table>`
+        ${g ? [...g.subs.map((y, i) => [y, i]), ...(g.common.length ? [[{ id: 'common', sku: g.subs.length ? 'Közös' : 'Többi program', tag: g.subs.length ? g.commonTag : '', parts: g.common }, -1]] : []), ...g.others.map((y) => [y, -2])].map(([y, i]) =>
+          `<tbody class="rp-g" style="--c:${i < 0 ? '#8a8f98' : subHex(y, i)}"><tr class="rp-grp"><td colspan="5"><span class="grp-ic">${i === -2 ? 'Jelölés' : i < 0 ? (g.subs.length ? 'Közös' : 'Többi') : 'Termék'}</span>${i === -2 ? esc(y.sku) : i < 0 ? '' : esc(y.sku)}${subTag(y.tag, i < 0 ? '#6b7280' : subHex(y, i))}<small>${y.parts.length} program</small></td></tr>${y.parts.map(row).join('')}</tbody>`).join('') : `<tbody>${parts.map(row).join('')}</tbody>`}</table>`
         : '<div class="card glass"><p class="muted" style="margin:0">Ebben a termékmappában még nincs program.</p></div>'}
       ${testsHtml()}
       ${rbProdHtml(p)}
@@ -3567,18 +3585,19 @@ async function renderRobot() {
             <div class="gy-row gy-end" style="margin-top:6px"><button class="btn" type="button" data-a="pc-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="pc-save"><i data-lucide="check"></i>Mentés</button></div></td></tr>`;
       }
       const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g)), grp = groupOf(p);
-      const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${grp ? `${grp.subs.length} termék · ` : ''}${parts.length} program</button>` : '';
+      const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${grp?.subs.length ? `${grp.subs.length} termék · ` : ''}${parts.length} program</button>` : '';
       const norm = (t) => String(t || '').trim().toLowerCase();
       // csoport (Alex, dec. 11.): termékenként saját darab = a hozzá sorolt „zárja” GI-k összege
       const subOf = new Map(g.steps.map((x) => [x.n, stepSub(x, grp)]));
       const subPcs = (id) => { const f = g.steps.filter((x) => subOf.get(x.n) === id && x.fin); return f.length ? f.reduce((a, x) => a + x.count, 0) : null; };
-      const blocks = grp ? [...grp.subs.map((y, i) => ({ y, hex: subHex(y, i) })), ...(grp.common.length ? [{ y: { id: 'common', sku: 'Közös', tag: grp.commonTag, parts: grp.common }, hex: '#6b7280' }] : [])] : [{ y: { id: null, parts }, hex: null }];
+      const blocks = grp ? [...grp.subs.map((y, i) => ({ y, hex: subHex(y, i) })), ...(grp.common.length ? [{ y: { id: 'common', sku: grp.subs.length ? 'Közös' : 'Többi program', tag: grp.subs.length ? grp.commonTag : '', parts: grp.common }, hex: '#6b7280' }] : []), ...grp.others.map((y) => ({ y, hex: '#8a8f98' }))] : [{ y: { id: null, parts }, hex: null }];
       const progRow = (x) => {
         const v = latestOf(x), st = stateOf(x), mine = g.steps.filter((y) => norm(y.label) === norm(x.name));
-        return `<tr><td><b>${esc(x.name)}</b><small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
+        const mk = MARKS[x.mark];   // Alex (dec. 11.): a Robot programokban adott jelölés (Kihúzva, Csak teszt…) itt is látszik
+        return `<tr${mk ? ` class="rb-mk mk-${x.mark}" style="--mk:${mk.hex}"` : ''}><td><b>${esc(x.name)}</b>${mk ? `<span class="rp-mk">${mk.t}</span>` : ''}<small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
           <td class="r">${mine.length ? mine.map((y) => `<span class="rb-step${y.fin ? ' fin' : ''}"><b>${y.count}</b><small>GI${String(y.n).padStart(4, '0')}${y.fin ? ' · zárja' : ''}</small></span>`).join('') : '<small class="muted">nincs saját GI</small>'}</td></tr>`;
       };
-      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb">${blocks.map(({ y, hex }) => (y.id ? `<tbody class="rb-g" style="--c:${hex}"><tr class="rb-grp-h"><td colspan="2"><span class="grp-ic">${y.id === 'common' ? 'Közös' : 'Termék'}</span>${y.id === 'common' ? '' : `<b>${esc(y.sku)}</b>`}${subTag(y.tag, hex)}</td><td class="r">${y.id === 'common' ? '<small class="muted">nem számol külön</small>' : subPcs(y.id) === null ? '<small class="muted">nincs saját GI</small>' : `<b style="font-size:17px">${subPcs(y.id)}</b> <small class="muted" style="display:inline">db</small>`}</td></tr>` : '<tbody>') + y.parts.map(progRow).join('') + '</tbody>').join('')}</table>${rbGrpEd?.pid === p.id ? grpEditHtml(p, rbGrpEd) : isRO() ? '' : `<div class="gy-row" style="margin:8px 0 0"><button class="btn" type="button" data-grp="edit" data-pid="${esc(p.id)}"><i data-lucide="tag"></i>${grp ? 'Termékek és jelzők szerkesztése' : 'Több termék van ebben a mappában? (jobbos, balos…)'}</button></div>`}<p class="muted gy-foot" style="text-align:left;margin:6px 0 0">${grp ? `Termékenként külön darab: ceruza → a GI sornál válaszd a terméket (pl. ${esc(grp.subs[0].sku)}), és a DTPS-ben a termék saját programja végére <b>ADD GI00xx 1</b>.` : 'Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.'}</p></td></tr>` : '';
+      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb">${blocks.map(({ y, hex }) => (y.id ? `<tbody class="rb-g" style="--c:${hex}"><tr class="rb-grp-h"><td colspan="2"><span class="grp-ic">${/^x:/.test(y.id) ? 'Jelölés' : y.id === 'common' ? (grp.subs.length ? 'Közös' : 'Többi') : 'Termék'}</span>${y.id === 'common' ? '' : `<b>${esc(y.sku)}</b>`}${subTag(y.tag, hex)}</td><td class="r">${y.id === 'common' || /^x:/.test(y.id) ? '<small class="muted">nem számol külön</small>' : subPcs(y.id) === null ? '<small class="muted">nincs saját GI</small>' : `<b style="font-size:17px">${subPcs(y.id)}</b> <small class="muted" style="display:inline">db</small>`}</td></tr>` : '<tbody>') + y.parts.map(progRow).join('') + '</tbody>').join('')}</table>${rbGrpEd?.pid === p.id ? grpEditHtml(p, rbGrpEd) : isRO() ? '' : `<div class="gy-row" style="margin:8px 0 0"><button class="btn" type="button" data-grp="edit" data-pid="${esc(p.id)}"><i data-lucide="tag"></i>${grp ? 'Termékek, jelzők, jelölések szerkesztése' : 'Több termék / jelölés (jobbos, balos, csak teszt…)'}</button></div>`}<p class="muted gy-foot" style="text-align:left;margin:6px 0 0">${grp?.subs.length ? `Termékenként külön darab: ceruza → a GI sornál válaszd a terméket (pl. ${esc(grp.subs[0].sku)}), és a DTPS-ben a termék saját programja végére <b>ADD GI00xx 1</b>.` : 'Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.'}</p></td></tr>` : '';
       return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}${tog}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(/^GI\d{4}$/.test(x.label) ? (x.fin ? 'kész darab' : 'lépés') : x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
         <td class="n r">${grp && grp.subs.some((y) => subPcs(y.id) !== null) ? `${grp.subs.filter((y) => subPcs(y.id) !== null).map((y) => `<div class="rb-var"><span class="muted">${esc(y.tag || y.sku)}</span> <b>${subPcs(y.id)}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn rb-pc-pen" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
