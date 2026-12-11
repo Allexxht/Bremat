@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
-import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, phaseNow, runName, PtError } from '../public/programteszt.js';
+import { parseProgram, parseFolder, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, stateOf, usedCustoms, pstateOf, runningOf, timeOf, timeSum, timeByVersion, testRun, runStats, phaseNow, runName, PtError, subNums, groupOf, subOfPart } from '../public/programteszt.js';
 
 const CODE = 'ABCDE-12345-FGHIJ-67890';
 const NAPLO = 'NAPLO-12345-FGHIJ-00000';
@@ -514,4 +514,36 @@ test('GI szám a mappanévből → Robot napló beállítás (rbs.gi, auto), át
   assert.deepEqual(Object.keys(rbs.gi).sort(), ['3', '60']);
   assert.equal(rbs.gi['3'].pid, p.id);
   assert.equal(rbs.gi['60'].label, 'Tárcsa');
+});
+
+test('termékcsoport: egy mappa, több termék (3100.0611 / 0610 + közös Tarcsa), Alex szerkeszti', () => {
+  assert.deepEqual(subNums('3100_0610-11 Tarcsa', '3100'), ['0610', '0611']);
+  assert.deepEqual(subNums('TesztV_V13_3100_0611 R', '3100'), ['0611']);
+  assert.deepEqual(subNums('MAIN', '3100'), []);
+  let n = 0; const ctx = { now: new Date('2026-12-11T06:00:00Z'), newId: () => `id${n++}` };
+  let p = syncProduct(null, { folder: '3100.611-610 R - Konténer cső GI-1', programs: ['R001_3100_0610-11 Tarcsa.rp4', 'R001_V13_3100_0611 R.rp4', 'R001_TesztV_V13_3100_0611 R.rp4', 'R001_V4_3100_0610 L.rp4'].map((x) => ({ n: x, m: '2026-12-01T08:00:00Z' })) }, ctx);
+  const id = (name) => p.parts.find((x) => x.name === name).id;
+  let g = groupOf(p);
+  assert.deepEqual(g.subs.map((x) => [x.sku, x.parts.map((y) => y.name).sort()]), [['3100.0610', ['3100_0610 L']], ['3100.0611', ['3100_0611 R', 'TesztV_V13_3100_0611 R']]]);
+  assert.deepEqual(g.common.map((x) => x.name), ['3100_0610-11 Tarcsa']); assert.equal(g.commonTag, 'mindkettő'); assert.equal(g.auto, true);
+  assert.equal(subOfPart(p, id('3100_0610-11 Tarcsa')), 'common');
+  // egy terméknél nincs csoport
+  assert.equal(groupOf(syncProduct(null, { folder: '2950.5750 - Mokus Kerek', programs: [{ n: 'R001_2950_5750_PALAST.rp4' }] }, ctx)), null);
+  // szerkesztés: jelzők, szín, közös jelző, kézi besorolás
+  p = applyOp(p, { type: 'group_set', subs: [{ id: 'n0611', sku: '3100.0611', tag: 'jobbos', c: 'blue' }, { id: 'n0610', sku: '3100.0610', tag: 'balos', c: 'nincs' }], common_tag: 'közös', assign: { [id('3100_0610-11 Tarcsa')]: 'n0611' } }, ctx);
+  g = groupOf(p);
+  assert.deepEqual(g.subs.map((x) => [x.tag, x.c, x.parts.length]), [['jobbos', 'blue', 3], ['balos', null, 1]]);
+  assert.equal(g.commonTag, 'közös'); assert.equal(g.common.length, 0); assert.equal(g.auto, false);
+  // a szinkron nem írja felül
+  const p2 = syncProduct(p, { folder: p.folder, programs: ['R001_3100_0610-11 Tarcsa.rp4', 'R001_V14_3100_0611 R.rp4', 'R001_V4_3100_0610 L.rp4'].map((x) => ({ n: x })) }, ctx);
+  assert.equal(groupOf(p2).subs[0].tag, 'jobbos'); assert.equal(p2.parts.find((x) => x.name === '3100_0610-11 Tarcsa').sub, 'n0611');
+  // kézi termék (eleje / hátulja, szám nélkül), ismeretlen termék hiba, törölt termék besorolása elvész
+  assert.throws(() => applyOp(p, { type: 'group_set', assign: { [id('3100_0610 L')]: 'nincs-ilyen' } }, ctx), PtError);
+  p = applyOp(p, { type: 'group_set', subs: [{ id: 'n0610', sku: '3100.0610', tag: 'balos' }] }, ctx);
+  assert.equal(p.parts.find((x) => x.name === '3100_0610-11 Tarcsa').sub, undefined);
+  // vissza a névből
+  p = applyOp(p, { type: 'group_set', subs: null, common_tag: null }, ctx);
+  assert.equal(groupOf(p).auto, true); assert.equal(groupOf(p).commonTag, 'mindkettő');
+  // üres lista = nincs csoport (Alex kikapcsolta)
+  assert.equal(groupOf(applyOp(p, { type: 'group_set', subs: [] }, ctx)), null);
 });

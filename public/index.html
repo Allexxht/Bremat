@@ -486,6 +486,15 @@ a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-
 .rp-mk { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font: 700 11.5px/1.6 var(--body); letter-spacing: .02em; color: #fff; background: var(--mk); vertical-align: 2px; text-decoration: none; white-space: nowrap; }
 .rp-seg.mk button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
 .rp-tbl .part { font-weight: 800; overflow-wrap: anywhere; }
+.sub-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; vertical-align: 1px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap; }
+.rp-tbl tr.rp-grp td { background: color-mix(in srgb, var(--c, var(--muted)) 7%, transparent); padding: 9px 16px; font-weight: 800; cursor: default; }
+.rp-tbl tr.rp-grp td small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.rp-tbl tbody tr.rp-grp:hover td { background: color-mix(in srgb, var(--c, var(--muted)) 7%, transparent); }
+.grp-ed { display: flex; flex-direction: column; gap: 10px; }
+.grp-ed .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grp-ed input[type=text], .grp-ed select { min-height: 38px; border-radius: 10px; border: 1px solid var(--line); padding: 0 10px; font: inherit; background: var(--glass-strong); color: var(--text); }
+.grp-ed table { width: 100%; border-collapse: collapse; } .grp-ed td { padding: 5px 4px; border-top: 1px solid var(--line); } .grp-ed td:first-child { font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .rp-tbl tr.rp-grp { display: block; } .rp-tbl tr.rp-grp td { display: block; } }
 .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; }
 .rp-tbl .todo { color: var(--muted); font-size: 14.5px; }
 .rp-tbl .todo b { color: var(--text); font-weight: 600; }
@@ -870,7 +879,7 @@ a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-
 }
 /* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
-html.ro #gyNew, html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
+html.ro #gyNew, html.ro [data-grp], html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
 html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"],
 html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { display: none !important; }   /* teszt indítás / szakasz / vége (dec. 7.) */
 /* ---------- Robot napló (#/robot, 2026. dec. 9.) ---------- */
@@ -897,8 +906,9 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 @keyframes rbPcIn { from { opacity: 0; transform: translateY(-8px) scaleY(.92); } }
 @media (prefers-reduced-motion: reduce) { .rb-pc-sub.anim > td > * { animation: none; } .rb-pc-tog :is(svg, .ms) { transition: none; } }
 .gy-tb tr.rb-pc-sub > td { padding-top: 0; white-space: normal; } .gy-tb .rb-pc-sub .gy-tb td:last-child { white-space: normal; }
-.gy-tb tr.rb-pc-edit > td:last-child { white-space: normal; width: 8em; } .rb-pc-edit select { width: 13em; max-width: 100%; } .rb-pc-edit .gy-end { flex-direction: column; align-items: stretch; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
+.gy-tb tr.rb-pc-edit > td:last-child { white-space: normal; width: 8em; } .rb-pc-edit select { width: 13em; max-width: 100%; } .rb-pc-edit .gy-end { flex-direction: column; align-items: stretch; } .rb-pc-edit .rb-pc-step { flex-wrap: wrap !important; } .gy-row.rb-pc-step > input, .gy-row.rb-pc-step > select { flex: none; } .rb-pc-sub .gy-tb { margin: 0 0 4px 14px; width: calc(100% - 14px); } .rb-pc-sub .gy-tb td { padding: 6px 8px; }
 .gy-tb .icon-btn.rb-pc-pen { width: 26px; height: 26px; border-radius: 8px; vertical-align: middle; color: var(--muted); } .rb-pc-pen svg { width: 15px; height: 15px; } .rb-pc-pen .ms.lc { font-size: 16px; }
+.rb-pc-sub tr.rb-grp-h td { background: color-mix(in srgb, var(--c) 8%, transparent); padding-top: 8px; padding-bottom: 8px; }
 .rb-st { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-step.fin { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); }
 .rb-wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
@@ -1267,7 +1277,7 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 <div id="toast" role="status"></div>
 
 <script type="module">
-import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts } from '/programteszt.js';
+import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts, groupOf, COMMON_TAG } from '/programteszt.js';
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
@@ -1488,7 +1498,11 @@ function demoPt(newId) {
   p = applyOp(p, { type: 'pnote', text: 'Jig a V-FAL-hoz rendelve, jövő héten jön. Addig a többi részt tesztelem.' }, ctx(1));
   m = applyOp(m, { type: 'pstate', pstate: 'auto' }, { now: at(20), newId });
   k = applyOp(k, { type: 'pstate', pstate: 'off' }, { now: at(50), newId });
-  return [p, m, k];
+  // termékcsoport (Alex, dec. 11.): egy mappa, két termék (0611 jobbos, 0610 balos) + közös Tarcsa
+  let c = q('3100.611-610 R - Konténer cső GI-1', ['R001_3100_0610-11 Tarcsa.rp4', 'R001_V2_3100_0610-11 Tarcsa.rp4', 'R001_V13_3100_0611 R.rp4', 'R001_TesztV_V13_3100_0611 R.rp4', 'R001_V4_3100_0610 L.rp4'], 12);
+  for (const x of c.parts) if (!/Tarcsa|Teszt/.test(x.name)) c = applyOp(c, { type: 'status', part: x.id, status: 'auto' }, { now: at(10), newId });
+  c = applyOp(c, { type: 'pstate', pstate: 'auto' }, { now: at(10), newId });
+  return [p, m, k, c];
 }
 // Demó időmérés (2026. dec. 1.): a Teendőim DTPS-mérése (pctime) az elmúlt hetekből + a tesztek (Teszt N indul / vége)
 function demoPc(pts) {
@@ -2560,6 +2574,27 @@ async function renderPtStats() {
   draw();
 }
 
+// --- Termékcsoport (Alex, 2026. dec. 11.): egy DTPS mappa, benne több termék (pl. 3100.0611 jobbos, 3100.0610 balos) ---
+const SUB_COLORS = ['blue', 'orange', 'teal', 'violet', 'pink', 'green', 'amber', 'red'];
+const subHex = (x, i) => COLORS[x?.c || SUB_COLORS[i % SUB_COLORS.length]]?.hex || '#6b7280';
+const subTag = (t, hex) => (t ? `<span class="sub-tag" style="--c:${hex}">${esc(t)}</span>` : '');
+/** A csoport szerkesztője: termékek (cikkszám, jelző, szín), a közös jelzője, a részek besorolása. */
+function grpEditHtml(p, ed) {
+  const parts = visibleParts(p);
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+  return `<div class="card glass grp-ed" id="grpEd"><h2 style="margin:0">Termékek ebben a mappában</h2>
+    <p class="muted" style="margin:0;font-size:13.5px">A DTPS mappa marad egy csoport. Itt adod meg, milyen termékek vannak benne, és melyik program melyikhez tartozik. A „magától” a programnévben lévő számból sorol (pl. 3100_0611 R → 3100.0611, 3100_0610-11 → közös).</p>
+    ${ed.subs.map((x, i) => `<div class="row" data-sub="${esc(x.id)}"><input type="text" data-f="sku" value="${esc(x.sku)}" maxlength="40" placeholder="Cikkszám, pl. 3100.0611" aria-label="Cikkszám" style="width:11em">
+      <input type="text" data-f="tag" value="${esc(x.tag || '')}" maxlength="30" placeholder="Jelző, pl. jobbos" aria-label="Jelző" style="width:9em">
+      <select data-f="c" aria-label="Szín">${SUB_COLORS.map((c) => opt(c, COLORS[c].t, x.c || SUB_COLORS[i % SUB_COLORS.length])).join('')}</select>
+      ${subTag(x.tag || 'jelző', subHex(x, i))}
+      <button class="icon-btn" type="button" data-grp="del" aria-label="Termék törlése" title="Törlés"><i data-lucide="x"></i></button></div>`).join('')}
+    <div class="row"><button class="btn" type="button" data-grp="add"><i data-lucide="plus"></i>Termék</button></div>
+    <div class="row"><b>Közös programok jelzője</b><input type="text" id="grpCommon" value="${esc(ed.common)}" maxlength="30" placeholder="${COMMON_TAG}" aria-label="Közös jelző" style="width:10em"></div>
+    ${parts.length && ed.subs.length ? `<table><tbody>${parts.map((x) => `<tr><td>${esc(x.name)}</td><td style="width:13em"><select data-assign="${esc(x.id)}" aria-label="${esc(x.name)} – melyik termék" style="width:100%">${opt('', 'magától', ed.assign[x.id] || '')}${ed.subs.map((y) => opt(y.id, `${y.sku}${y.tag ? ' · ' + y.tag : ''}`, ed.assign[x.id] || '')).join('')}${opt('common', `Közös (${ed.common || COMMON_TAG})`, ed.assign[x.id] || '')}</select></td></tr>`).join('')}</tbody></table>` : ''}
+    <div class="row" style="justify-content:flex-end">${p.subs ? '<button class="btn" type="button" data-grp="reset" title="A mentett termékek törlése, vissza a programnévből kitaláltra">Vissza a névből</button>' : ''}<button class="btn" type="button" data-grp="cancel">Mégse</button><button class="btn rp-fix" type="button" data-grp="save"><i data-lucide="check"></i>Mentés</button></div></div>`;
+}
+
 // --- Egy termék: a részei táblában, koppintásra oldalpanel ---
 async function renderPtProduct(id) {
   $('#app').innerHTML = `<div class="page" id="ptRoot" style="max-width:920px"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div>`;
@@ -2567,7 +2602,7 @@ async function renderPtProduct(id) {
   let { products, synced_at, pctime = [] } = await guarded(() => api.ptList());
   let p = products.find((x) => x.id === id);
   if (!p) { app.innerHTML = `<a class="backlink" href="#/teszt"><i data-lucide="arrow-left"></i>Robot programok</a><div class="card glass"><p class="muted" style="margin:0">Nincs ilyen termék (lehet, hogy eltűnt a DTPS mappából).</p></div>`; icons(); return; }
-  let pnEdit = false;
+  let pnEdit = false, grpEd = null;   // grpEd: a csoport szerkesztő állapota (nyitva)
   let cur = null, writing = false, busy = false, custOpen = false, custCol = 'violet', tfOpen = false, tfKind = 'fix', tfSign = 1;
   const openAcc = new Set(['todo']);   // a nyitott sorok a panelen (részről részre megmaradnak)
   startPtTick();
@@ -2589,7 +2624,8 @@ async function renderPtProduct(id) {
     return t ? durTxt(t) : '';
   };
   const drawTable = () => {
-    const parts = visibleParts(p), s = summary(p), ents = timeOf(p, pctime), r = runningOf(p), tt = timeSum(ents);
+    const parts = visibleParts(p), s = summary(p), ents = timeOf(p, pctime), r = runningOf(p), tt = timeSum(ents), g = groupOf(p);
+    const row = (x) => `<tr data-part="${esc(x.id)}" tabindex="0"${MARKS[x.mark] ? ` class="mk-${x.mark}" style="--mk:${MARKS[x.mark].hex}"` : ''}><td class="part"><span>${esc(x.name)}</span>${MARKS[x.mark] ? `<span class="rp-mk">${MARKS[x.mark].t}</span>` : ''}</td><td class="mono">${esc(latestOf(x).v)}</td><td class="c-st">${stHtml(x)}</td><td class="c-todo todo">${todo(x)}</td><td class="c-time">${partTime(x, ents, r)}</td></tr>`;
     app.innerHTML = `
       <a class="backlink" href="#/teszt"><i data-lucide="arrow-left"></i>Robot programok</a>
       <div id="ptRun">${bannersHtml(products.map((q) => (q.id === p.id ? p : q)).filter((q) => q.id !== p.id || runningOf(q)), p.id)}</div>
@@ -2597,8 +2633,10 @@ async function renderPtProduct(id) {
         ${pnoteHtml(p, pnEdit)}
         <div class="rp-sum">${s.wait ? `<span class="n-wait">${s.wait} tesztre vár</span>` : ''}${s.fix ? `<span class="n-fix">${s.fix} javítani</span>` : ''}${s.customs.map((c) => `<span style="color:${c.color}">${c.n} ${esc(c.t.toLowerCase())}</span>`).join('')}${s.tweak ? `<span class="n-tweak">${s.tweak} finomítás</span>` : ''}${s.auto ? `<span class="n-auto">${s.auto} automatizálva</span>` : ''}<span class="n-ok">${s.done}/${s.parts} kész</span>${s.struck ? `<span class="muted">${s.struck} kihúzva</span>` : ''}${tt.all ? `<span class="n-tm"><i data-lucide="timer"></i>${durTxt(tt.all)}</span>` : ''}</div>
         <div class="rp-psg" role="group" aria-label="A termék állapota">${Object.entries(PSTATES).map(([k, x]) => `<button type="button" data-ps="${k}" aria-pressed="${pstateOf(p) === k}" style="--c:${{ test: 'var(--ps-test)', idle: 'var(--muted)', auto: 'var(--st-auto)', off: '#8a8f98' }[k]}">${k === 'test' ? '<i data-lucide="flask-conical"></i>' : k === 'auto' ? '<i data-lucide="cog"></i>' : k === 'off' ? '<i data-lucide="moon"></i>' : '<i data-lucide="pause"></i>'}${x.t}</button>`).join('')}</div></div>
+      ${grpEd ? grpEditHtml(p, grpEd) : `<div class="row" style="justify-content:flex-end;margin:-4px 0 8px"><button type="button" class="rp-link" data-grp="edit"><i data-lucide="boxes"></i>${g ? `${g.subs.length} termék ebben a mappában – szerkesztés` : 'Több termék van ebben a mappában?'}</button></div>`}
       ${parts.length ? `<table class="rp-tbl"><thead><tr><th>Rész</th><th>Legfrissebb</th><th>Állapot</th><th>Mi a teendő</th><th class="c-time">Idő</th></tr></thead>
-        <tbody>${parts.map((x) => `<tr data-part="${esc(x.id)}" tabindex="0"${MARKS[x.mark] ? ` class="mk-${x.mark}" style="--mk:${MARKS[x.mark].hex}"` : ''}><td class="part"><span>${esc(x.name)}</span>${MARKS[x.mark] ? `<span class="rp-mk">${MARKS[x.mark].t}</span>` : ''}</td><td class="mono">${esc(latestOf(x).v)}</td><td class="c-st">${stHtml(x)}</td><td class="c-todo todo">${todo(x)}</td><td class="c-time">${partTime(x, ents, r)}</td></tr>`).join('')}</tbody></table>`
+        <tbody>${g ? [...g.subs.map((y, i) => [y, i]), ...(g.common.length ? [[{ id: 'common', sku: 'Közös', tag: g.commonTag, parts: g.common }, -1]] : [])].map(([y, i]) =>
+          `<tr class="rp-grp" style="--c:${i < 0 ? 'var(--muted)' : subHex(y, i)}"><td colspan="5">${esc(y.sku)}${subTag(y.tag, i < 0 ? '#6b7280' : subHex(y, i))}<small>${y.parts.length} program</small></td></tr>${y.parts.map(row).join('')}`).join('') : parts.map(row).join('')}</tbody></table>`
         : '<div class="card glass"><p class="muted" style="margin:0">Ebben a termékmappában még nincs program.</p></div>'}
       ${testsHtml()}
       ${rbProdHtml(p)}
@@ -2853,6 +2891,27 @@ async function renderPtProduct(id) {
       }
       return;
     }
+    const gb = e.target.closest('[data-grp]');
+    if (gb) {
+      const a = gb.dataset.grp;
+      // a szerkesztő mezőit visszaolvassuk (hozzáadás/törlés újrarajzol, a beírt szöveg megmarad)
+      const read = () => { if (!grpEd || !$('#grpEd')) return; grpEd.subs = $$('#grpEd [data-sub]').map((x) => ({ id: x.dataset.sub, sku: x.querySelector('[data-f="sku"]').value.trim(), tag: x.querySelector('[data-f="tag"]').value.trim(), c: x.querySelector('[data-f="c"]').value })); grpEd.common = $('#grpCommon').value.trim(); for (const sel of $$('#grpEd [data-assign]')) grpEd.assign[sel.dataset.assign] = sel.value; };
+      if (a === 'edit') { const g0 = groupOf(p); grpEd = { subs: (g0?.subs || []).map((x, i) => ({ id: x.id, sku: x.sku, tag: x.tag || '', c: x.c || SUB_COLORS[i % SUB_COLORS.length] })), common: p.common_tag ?? COMMON_TAG, assign: Object.fromEntries(p.parts.filter((x) => x.sub).map((x) => [x.id, x.sub])) }; drawTable(); $('#grpEd')?.scrollIntoView({ block: 'nearest' }); return; }
+      if (a === 'cancel') { grpEd = null; drawTable(); return; }
+      if (a === 'add') { read(); grpEd.subs.push({ id: `s${Date.now().toString(36)}`, sku: '', tag: '', c: SUB_COLORS[grpEd.subs.length % SUB_COLORS.length] }); drawTable(); $$('#grpEd [data-sub] [data-f="sku"]').at(-1)?.focus(); return; }
+      if (a === 'del') { read(); const id = gb.closest('[data-sub]').dataset.sub; grpEd.subs = grpEd.subs.filter((x) => x.id !== id); for (const k of Object.keys(grpEd.assign)) if (grpEd.assign[k] === id) grpEd.assign[k] = ''; drawTable(); return; }
+      if (a === 'save' || a === 'reset') {
+        read();
+        if (a === 'save' && grpEd.subs.some((x) => !x.sku)) { toast('Írd be minden termék cikkszámát.'); return; }
+        const op = a === 'reset' ? { type: 'group_set', subs: null, common_tag: null, assign: Object.fromEntries(p.parts.map((x) => [x.id, ''])) }
+          : { type: 'group_set', subs: grpEd.subs, common_tag: grpEd.common || null, assign: Object.fromEntries(p.parts.map((x) => [x.id, grpEd.subs.length ? (grpEd.assign[x.id] || '') : ''])) };
+        if (busy) return; busy = true;
+        try { p = await guarded(() => api.ptOp(p.id, op)); products = products.map((q) => (q.id === p.id ? p : q)); grpEd = null; drawTable(); toast('Elmentve.'); }
+        catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; }
+        return;
+      }
+      return;
+    }
     const ps = e.target.closest('[data-ps]');
     if (ps) { if (busy) return; busy = true; try { p = await guarded(() => api.ptOp(p.id, { type: 'pstate', pstate: ps.dataset.ps })); products = products.map((q) => (q.id === p.id ? p : q)); drawTable(); toast(`${p.sku}: ${PSTATES[ps.dataset.ps].t}`); } catch (er) { if (!(er instanceof AccessError)) toast(er.message); } finally { busy = false; } return; }
     const r = e.target.closest('tr[data-part]'); if (r) open(r.dataset.part);
@@ -2898,6 +2957,7 @@ async function renderPtProduct(id) {
   const onEndForm = () => { endOpen = true; endFocus = true; endPrep = 0; endEst = {}; store.del('pt-endform'); drawTable(); };
   window.addEventListener('pt-endform', onEndForm);
   app.addEventListener('keydown', (e) => { if (e.target.id === 'pteText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); app.querySelector('[data-pt="endsave"]')?.click(); } });
+  app.addEventListener('input', (e) => { const t = e.target.closest('#grpEd [data-f="tag"]'); if (t) { const tag = t.closest('[data-sub]').querySelector('.sub-tag'); if (tag) tag.textContent = t.value || 'jelző'; } });
   app.addEventListener('keydown', (e) => { const r = e.target.closest('tr[data-part]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(r.dataset.part); } });
   scrim.addEventListener('click', close);
   panel.addEventListener('click', async (e) => {
@@ -3439,7 +3499,17 @@ async function renderRobot() {
       }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Nincs programhoz kötött hiba.</p>'}</div></div>`;
   };
   // egy GI sor a Darab tábla szerkesztőjében (változat / program): szám, név, zárja, darabjavítás, törlés
-  const pcStepHtml = (x) => `<div class="gy-row rb-pc-step"${x.n ? ` data-n="${esc(x.n)}"` : ''} style="gap:6px;margin:0 0 6px;flex-wrap:nowrap">GI <input type="number" min="1" max="9999" data-f="n" value="${esc(x.n || '')}" style="width:4.6em" aria-label="GI szám">
+  // csoportban (több termék egy mappában) melyik termékhez tartozik a GI sor: kézi (gi.sub) vagy a program nevéből
+  const stepSub = (x, grp) => {
+    if (!grp) return null;
+    const o = rb.settings.gi?.[x.n]?.sub;
+    if (o && (o === 'common' || grp.subs.some((y) => y.id === o))) return o;
+    const t = String(rb.settings.gi?.[x.n]?.label || x.label || '').trim().toLowerCase();
+    const s0 = grp.subs.find((y) => y.parts.some((z) => z.name.trim().toLowerCase() === t));
+    return s0 ? s0.id : grp.common.some((z) => z.name.trim().toLowerCase() === t) ? 'common' : null;
+  };
+  const subSel = (grp, cur) => grp ? `<select data-f="sub" aria-label="Melyik termék" style="max-width:9em"><option value="">– termék –</option>${grp.subs.map((y) => `<option value="${esc(y.id)}"${y.id === cur ? ' selected' : ''}>${esc(y.sku)}${y.tag ? ' · ' + esc(y.tag) : ''}</option>`).join('')}<option value="common"${cur === 'common' ? ' selected' : ''}>Közös</option></select>` : '';
+  const pcStepHtml = (x, grp = null) => `<div class="gy-row rb-pc-step"${x.n ? ` data-n="${esc(x.n)}"` : ''} style="gap:6px;margin:0 0 6px;flex-wrap:nowrap">${subSel(grp, x.sub ?? null)}GI <input type="number" min="1" max="9999" data-f="n" value="${esc(x.n || '')}" style="width:4.6em" aria-label="GI szám">
       <input type="text" data-f="label" list="rbPcParts" maxlength="80" value="${esc(x.label || '')}" placeholder="pl. Jobb, Bal, Tárcsa" style="width:8.5em" aria-label="Változat / program">
       <label class="muted" title="Ez zárja a darabot (ez számít kész darabnak)"><input type="checkbox" data-f="fin"${x.fin ? ' checked' : ''}> zárja</label>
       <input type="number" step="1" data-f="adj" value="0" style="width:4.2em" aria-label="Darab javítás" title="Darab javítás (pl. −3 a tesztfutásokra)">
@@ -3454,22 +3524,27 @@ async function renderRobot() {
     const row = (g) => {
       if (pcEdit === key(g)) {
         return `<tr class="rb-pc-edit" data-k="${esc(key(g))}"><td><select data-f="pid" aria-label="Termék">${opts(g.pid)}</select></td>
-          <td><datalist id="rbPcParts">${(prodOf(g.pid) ? visibleParts(prodOf(g.pid)) : []).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist><div class="muted" style="font-size:12px;margin-bottom:4px">GI · változat / program · zárja · javítás (db)</div>${g.steps.map((x) => pcStepHtml({ ...x, label: rb.settings.gi?.[x.n]?.label || '' })).join('')}
+          <td><datalist id="rbPcParts">${(prodOf(g.pid) ? visibleParts(prodOf(g.pid)) : []).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist><div class="muted" style="font-size:12px;margin-bottom:4px">GI · változat / program · zárja · javítás (db)</div>${(() => { const grp = groupOf(prodOf(g.pid)); return g.steps.map((x) => pcStepHtml({ ...x, label: rb.settings.gi?.[x.n]?.label || '', sub: stepSub(x, grp) }, grp)).join(''); })()}
             <button class="btn" type="button" data-a="pc-step-add"><i data-lucide="plus"></i>Változat / program (GI)</button></td>
           <td class="r"><b style="font-size:18px">${g.done}</b><small class="muted" style="display:block">javítás: ${esc(huShort.format(toDate(adjDay)))} napra</small>
             <div class="gy-row gy-end" style="margin-top:6px"><button class="btn" type="button" data-a="pc-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="pc-save"><i data-lucide="check"></i>Mentés</button></div></td></tr>`;
       }
-      const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g));
-      const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${parts.length} program</button>` : '';
+      const p = prodOf(g.pid), parts = p ? visibleParts(p) : [], open = pcOpen.has(key(g)), grp = groupOf(p);
+      const tog = parts.length ? `<button class="rb-pc-tog" type="button" data-a="pc-open" data-k="${esc(key(g))}" aria-expanded="${open}"><i data-lucide="chevron-right"></i>${grp ? `${grp.subs.length} termék · ` : ''}${parts.length} program</button>` : '';
       const norm = (t) => String(t || '').trim().toLowerCase();
-      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb"><tbody>${parts.map((x) => {
+      // csoport (Alex, dec. 11.): termékenként saját darab = a hozzá sorolt „zárja” GI-k összege
+      const subOf = new Map(g.steps.map((x) => [x.n, stepSub(x, grp)]));
+      const subPcs = (id) => { const f = g.steps.filter((x) => subOf.get(x.n) === id && x.fin); return f.length ? f.reduce((a, x) => a + x.count, 0) : null; };
+      const blocks = grp ? [...grp.subs.map((y, i) => ({ y, hex: subHex(y, i) })), ...(grp.common.length ? [{ y: { id: 'common', sku: 'Közös', tag: grp.commonTag, parts: grp.common }, hex: '#6b7280' }] : [])] : [{ y: { id: null, parts }, hex: null }];
+      const progRow = (x) => {
         const v = latestOf(x), st = stateOf(x), mine = g.steps.filter((y) => norm(y.label) === norm(x.name));
         return `<tr><td><b>${esc(x.name)}</b><small class="muted" style="display:block">${esc(v?.v || '')}${v?.m ? ` · ${esc(huShort.format(new Date(v.m)))}` : ''}</small></td><td><span class="rb-st" style="--c:${st.color}">${esc(st.t)}</span></td>
           <td class="r">${mine.length ? mine.map((y) => `<span class="rb-step${y.fin ? ' fin' : ''}"><b>${y.count}</b><small>GI${String(y.n).padStart(4, '0')}${y.fin ? ' · zárja' : ''}</small></span>`).join('') : '<small class="muted">nincs saját GI</small>'}</td></tr>`;
-      }).join('')}</tbody></table><p class="muted gy-foot" style="text-align:left;margin:6px 0 0">Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.</p></td></tr>` : '';
+      };
+      const sub = parts.length ? `<tr class="rb-pc-sub" data-k="${esc(key(g))}"${open ? '' : ' hidden'}><td colspan="3"><table class="gy-tb"><tbody>${blocks.map(({ y, hex }) => (y.id ? `<tr class="rb-grp-h" style="--c:${hex}"><td colspan="2"><b>${esc(y.sku)}</b>${subTag(y.tag, hex)}</td><td class="r">${y.id === 'common' ? '<small class="muted">nem számol külön</small>' : subPcs(y.id) === null ? '<small class="muted">nincs saját GI</small>' : `<b style="font-size:17px">${subPcs(y.id)}</b> <small class="muted" style="display:inline">db</small>`}</td></tr>` : '') + y.parts.map(progRow).join('')).join('')}</tbody></table><p class="muted gy-foot" style="text-align:left;margin:6px 0 0">${grp ? `Termékenként külön darab: ceruza → a GI sornál válaszd a terméket (pl. ${esc(grp.subs[0].sku)}), és a DTPS-ben a termék saját programja végére <b>ADD GI00xx 1</b>. A termékeket a <a href="#/teszt/${esc(p.id)}">Robot programok</a> oldalán szerkeszted.` : 'Programonként külön darab: ceruza → „+ Változat / program”, a névnél válaszd a programot, és a DTPS-ben a program végére <b>ADD GI00xx 1</b>.'}</p></td></tr>` : '';
       return `<tr><td>${g.pid ? `<a href="#/teszt/${esc(g.pid)}"><b>${esc(prodName(g.pid))}</b></a>` : '<b class="muted">Nincs termékhez rendelve</b>'}${tog}</td>
         <td>${g.steps.map((x) => `<span class="rb-step${x.fin ? ' fin' : ''}">${esc(/^GI\d{4}$/.test(x.label) ? (x.fin ? 'kész darab' : 'lépés') : x.label)} <b>${x.count}</b><small>GI${String(x.n).padStart(4, '0')}${x.fin ? ' · zárja' : ''}</small></span>`).join('')}</td>
-        <td class="n r">${g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn rb-pc-pen" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
+        <td class="n r">${grp && grp.subs.some((y) => subPcs(y.id) !== null) ? `${grp.subs.filter((y) => subPcs(y.id) !== null).map((y) => `<div class="rb-var"><span class="muted">${esc(y.tag || y.sku)}</span> <b>${subPcs(y.id)}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : g.vars ? `${g.vars.map((v) => `<div class="rb-var"><span class="muted">${esc(v.label)}</span> <b>${v.count}</b></div>`).join('')}<div class="rb-var"><span class="muted">össz.</span> <b style="font-size:18px">${g.done}</b></div>` : `<b style="font-size:18px">${g.done}</b>`}${isRO() ? '' : ` <button class="icon-btn rb-pc-pen" type="button" data-a="pc-edit" data-k="${esc(key(g))}" aria-label="Szerkesztés" title="Szerkesztés"><i data-lucide="pencil"></i></button>`}</td></tr>${sub}`;
     };
     return `<div class="card glass"><h2>Darab termékenként</h2><div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Termék</th><th>Programok (GI)</th><th class="r">Kész darab</th></tr></thead><tbody>
       ${rows.map(row).join('')}</tbody></table></div>
@@ -3552,13 +3627,13 @@ async function renderRobot() {
     if (a === 'pc-step-add') {
       const tr = b.closest('tr'), used = new Set(Object.keys(rb.settings.gi || {}).concat($$('.rb-pc-step [data-f="n"]', tr).map((x) => x.value)));
       let n = 1; while (used.has(String(n))) n++;
-      b.insertAdjacentHTML('beforebegin', pcStepHtml({ n, label: '', fin: true })); icons(); return;
+      b.insertAdjacentHTML('beforebegin', pcStepHtml({ n, label: '', fin: true }, groupOf(prodOf(tr.querySelector('[data-f="pid"]').value || null)))); icons(); return;
     }
     if (a === 'pc-step-del') { const st = b.closest('.rb-pc-step'); st.hidden = true; st.dataset.del = '1'; return; }
     if (a === 'pc-save') {
       const tr = b.closest('tr'), pid = tr.querySelector('[data-f="pid"]').value || null;
       const old = rb.settings.gi || {}, adj = [...(rb.settings.adj || [])];
-      const all = $$('.rb-pc-step', tr).map((x) => ({ old: x.dataset.n, del: x.dataset.del === '1', n: String(Math.round(Number(x.querySelector('[data-f="n"]').value))), label: x.querySelector('[data-f="label"]').value.trim(), fin: x.querySelector('[data-f="fin"]').checked, v: Math.round(Number(x.querySelector('[data-f="adj"]').value) || 0) }));
+      const all = $$('.rb-pc-step', tr).map((x) => ({ old: x.dataset.n, del: x.dataset.del === '1', n: String(Math.round(Number(x.querySelector('[data-f="n"]').value))), label: x.querySelector('[data-f="label"]').value.trim(), sub: x.querySelector('[data-f="sub"]')?.value || '', fin: x.querySelector('[data-f="fin"]').checked, v: Math.round(Number(x.querySelector('[data-f="adj"]').value) || 0) }));
       const steps = all.filter((x) => !x.del);
       if (steps.some((x) => !(Number(x.n) >= 1 && Number(x.n) <= 9999))) { toast('Hibás GI szám (1–9999).'); return; }
       if (new Set(steps.map((x) => x.n)).size < steps.length) { toast('Egy GI szám kétszer szerepel.'); return; }
@@ -3568,7 +3643,7 @@ async function renderRobot() {
       const gi = Object.fromEntries(Object.entries(old).filter(([n]) => !olds.has(n)));
       for (const x of steps) {
         const o = old[x.old] || {};
-        gi[x.n] = { pid, label: x.label, fin: x.fin, min: o.min ?? null, ...(o.auto && steps.length === 1 && x.n === x.old && o.pid === pid && x.label === (o.label || '') ? { auto: true } : {}) };
+        gi[x.n] = { pid, label: x.label, fin: x.fin, min: o.min ?? null, ...(x.sub ? { sub: x.sub } : {}), ...(o.auto && !x.sub && steps.length === 1 && x.n === x.old && o.pid === pid && x.label === (o.label || '') ? { auto: true } : {}) };
       }
       const rr = statRange(per, off), ad = rr.end > today() ? today() : addDays(rr.end, -1);
       for (const x of steps) if (x.v) adj.push({ d: ad, n: x.n, v: x.v });
@@ -3583,7 +3658,7 @@ async function renderRobot() {
     if (a === 'row-del') { setRows = readRows(); setRows.splice(Number(b.dataset.i), 1); draw(); return; }
     if (a === 'set-save') {
       const rows = readRows(), gi = {};
-      for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min, ...(x.auto ? { auto: true } : {}) }; }
+      for (const x of rows) { const n = Math.round(Number(x.n)); if (n >= 1 && n <= 9999 && (x.pid || x.label.trim())) { const o = rb.settings.gi?.[n]; gi[n] = { pid: x.pid, label: x.label.trim(), fin: x.fin, min: x.min, ...(x.auto ? { auto: true } : {}), ...(o?.sub && o.pid === x.pid ? { sub: o.sub } : {}) }; } }
       try { const next = await guarded(() => api.rbSet({ gi, price: rb.settings.price ?? null, wage: rb.settings.wage ?? null })); rb.settings = { ...next, gi: products.length ? giAuto(products, next.gi || {}) : next.gi }; setOpen = false; daily = mkDaily(); toast('Elmentve.'); draw(); }
       catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
     }

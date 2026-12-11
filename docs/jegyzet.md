@@ -774,6 +774,18 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   - Teszt tábla: ≤820 px-en kártyás (3 oszlop), nincs vízszintes görgetés.
 - **Megállít / Folytat** (Alex, dec. 1. 11:03): a teszt órája mellett gomb (oldal + Teendőim). Megállít = `pause` szakasz, Folytat = `go` (a szünet előtti szakasz megy tovább; ha nem volt, csak „megy”). `phaseList` oldja fel a `go`-t, `runClock` = idő szünet nélkül (szünetben áll). Ha csak Megállít / Folytat volt, a végén kell a becslés (`run_end est`).
 
+### Termékcsoport – egy DTPS mappa, több termék (2026. december 11., Alex kérése)
+- Pl. „3100.611-610 R - Konténer cső GI-1”: benne a 3100.0611 (jobbos) és a 3100.0610 (balos) külön termék, a Tarcsa közös.
+  A DTPS-ben Alex NEM csinál termékenként új mappát.
+- `groupOf(p)` (`public/programteszt.js`): a programnévben a mappa cikkszámának első része utáni szám dönt
+  (`3100_0611 R` → 3100.0611, `3100_0610-11 Tarcsa` → mindkettő = közös, szám nélkül = közös). Legalább 2 szám kell.
+- Alex szerkeszti (Robot programok → termék oldal → „N termék ebben a mappában – szerkesztés”): termékek (cikkszám, jelző,
+  szín), a közös jelzője, részenként a besorolás (`group_set` op: `p.subs`, `p.common_tag`, `part.sub`). `subs: []` = nincs csoport,
+  `subs: null` = vissza a névből. Szám nélküli mappánál (pl. eleje / hátulja) kézzel adja hozzá.
+- Robot napló Darab tábla: a GI sorhoz termék választható (`rbs.gi[n].sub`, különben a program neve dönt); termékenként
+  a „zárja” GI-k összege, a csoport sorában az össz. A Tarcsa most fut utoljára (közös), ezért az ADD a jobbos és a balos
+  program végére kerül – ha a sorrend változik, a ceruzával átállítható.
+
 ## Gyártás kísérő (2026. december 3., Alex kérése)
 - Cél: a tesztelt, **automatizált** termékek gyártásának követése (Robot működési napló 1. lépés). Pl. a lakatos
   összerakott 10 konténer csövet (3100.0610: 5 jobb, 5 bal) → Alex felveszi → kint a robotnál szakaszokban dolgozik
