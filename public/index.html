@@ -1202,15 +1202,14 @@ html.tabla .hw-xp i { background: var(--tb-lime); }
 html.tabla .hw-naplo .hw-donut .ring { display: none; }
 .tb-bars { display: none; }
 html.tabla .tb-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 190px; margin: 6px 0 10px; }
-.tb-bars > span { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; }
-.tb-bars .pill { flex: 1; width: 100%; max-width: 48px; border-radius: 999px; background: rgba(255, 255, 255, .08); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden; }
-.tb-bars .pill small { font-size: 12px; color: var(--tb-muted); padding-bottom: 6px; }
+.tb-bars > span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; }
+.tb-bars > span > small { font-size: 12px; font-weight: 600; color: var(--tb-muted); line-height: 1; }
+.tb-bars > span.on > small { color: #fff; }
+.tb-bars .pill { flex: 1; width: 100%; max-width: 48px; padding: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden; }
 .tb-bars .pill i { display: block; width: 100%; border-radius: 999px; background: rgba(170, 200, 220, .55); transition: height 1s var(--ease); }
 .tb-bars .on .pill { background: rgba(255, 255, 255, .14); }
-.tb-bars .on .pill small { color: #fff; font-weight: 600; }
 .tb-bars .on .pill i { background: var(--tb-lime); }
-.tb-bars .pill i { width: calc(100% - 10px); margin-bottom: 5px; }
-.tb-bars .zero .pill small { padding-bottom: 12px; }
+/* a szint a tartály teljes szélességét kitölti; 9 óra (vagy a hét maximuma) = tele (Alex, 12-11) */
 html.tabla .tb-bars-sum { margin: -2px 0 10px; text-align: center; }
 html.tabla .tb-bars-sum b { color: #fff; }
 .tb-bars em { font-style: normal; font-size: 14px; color: var(--tb-muted); }
@@ -1797,7 +1796,7 @@ function tbBars(times, mon) {
   const t = today(), days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i)), by = new Map(times.map((x) => [x.date, x]));
   const w = days.map((d) => (by.has(d) ? tbWork(by.get(d)) : 0)), full = 9 * 3600000, max = Math.max(full, ...w);
   const sum = w.reduce((a, b) => a + b, 0);
-  return `<div class="tb-bars" aria-label="Ledolgozott idő naponta">${days.map((d, i) => `<span class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}${!w[i] && d < t ? ' zero' : ''}" title="${['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'][i]}${w[i] ? ': ' + tbHm(w[i]) + ' munka' : ''}"><span class="pill"><small>${w[i] ? tbHm(w[i]) : d < t ? '–' : ''}</small><i style="height:${w[i] ? Math.max(10, Math.round((w[i] / max) * 100)) : 0}%"></i></span><em>${['H', 'K', 'Sze', 'Cs', 'P'][i]}</em></span>`).join('')}</div>${sum ? `<p class="hw-mini tb-bars-sum">A héten <b>${tbHm(sum)}</b> munka</p>` : ''}`;
+  return `<div class="tb-bars" aria-label="Ledolgozott idő naponta">${days.map((d, i) => `<span class="${d === t ? 'on' : ''}${d > t ? ' later' : ''}${!w[i] && d < t ? ' zero' : ''}" title="${['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'][i]}${w[i] ? ': ' + tbHm(w[i]) + ' munka' : ''}"><small>${w[i] ? tbHm(w[i]) : d < t ? '–' : '&nbsp;'}</small><span class="pill"><i style="height:${w[i] ? Math.max(10, Math.round((w[i] / max) * 100)) : 0}%"></i></span><em>${['H', 'K', 'Sze', 'Cs', 'P'][i]}</em></span>`).join('')}</div>${sum ? `<p class="hw-mini tb-bars-sum">A héten <b>${tbHm(sum)}</b> munka</p>` : ''}`;
 }
 function renderHome() {
   const t = today(), { week } = isoWeek(t);
