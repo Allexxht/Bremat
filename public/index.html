@@ -897,6 +897,11 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .rb-day small { color: var(--muted); overflow-wrap: anywhere; }
 .rb-day.prod { background: color-mix(in srgb, #1f9d55 16%, var(--glass-strong)); border-color: #1f9d55; }
 .rb-day.on { background: color-mix(in srgb, #c27c00 14%, var(--glass-strong)); border-color: #c27c00; }
+.rb-day[data-day] { cursor: pointer; transition: transform .15s; } .rb-day[data-day]:hover { transform: translateY(-2px); }
+.rb-dd { display: flex; flex-direction: column; gap: 10px; }
+.rb-dd-st { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .rb-dd-st i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); align-self: center; } .rb-dd-st b { font: 800 20px var(--display); color: var(--c); } .rb-dd-st small { color: var(--muted); }
+.rb-dd-k { display: grid; grid-template-columns: repeat(auto-fill, minmax(9em, 1fr)); gap: 8px; } .rb-dd-k > div { padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--c) 12%, var(--hover)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); display: flex; flex-direction: column; } .rb-dd-k span { font-size: 12px; color: var(--muted); } .rb-dd-k b { font: 800 22px var(--display); }
+.rb-dd-n { margin: 0; font-size: 13px; }
 .rb-day.off { opacity: .65; } .rb-day.none { opacity: .35; } .rb-day.pad { visibility: hidden; } .rb-day.fut { opacity: .25; min-height: 0; }
 #rbS { display: flex; flex-direction: column; gap: 16px; }
 #rbS > .card, #rbS > .gy-two > .card { margin: 0; }
@@ -2430,6 +2435,10 @@ const WDAYS = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
 /** Az időszak: { start, end (nem tartozik bele), label, name, b: [{ key, l }], bucket(ymd) → key }. off: 0 = most, −1 = előző… */
 function statRange(per, off) {
   const t = today();
+  if (per === 'nap') {   // Alex (dec. 11.): a Robot napló napra is bontható
+    const start = addDays(t, off), end = addDays(start, 1), l = huLong.format(toDate(start));
+    return { start, end, label: `${start.slice(0, 4)}. ${l}`, name: off === 0 ? 'Ma' : off === -1 ? 'Tegnap' : `${l}`, prev: 'előző nap', b: [{ key: start, l }], bucket: (ymd) => ymd };
+  }
   if (per === 'het') {
     const start = addDays(mondayOf(t), 7 * off), end = addDays(start, 7), w = isoWeek(start);
     return { start, end, label: `${w.week}. hét · ${huShort.format(toDate(start))} – ${huShort.format(toDate(addDays(end, -1)))}`, name: `A ${w.week}. héten`, prev: 'előző hét',
@@ -3528,17 +3537,28 @@ async function renderRobot() {
       const mx = Math.max(1, ...months.map((x) => x.s.run));
       return `<h2>Hónapok</h2>${months.map(({ m, s }) => `<div class="gy-hbar"><span>${m.l}</span><i><b style="width:${(s.run / mx) * 100}%;background:${DAY_STATES.prod.c}"></b></i><em>${s.run ? `${rbDur(s.run)} · ${s.prodDays} nap · ${s.pieces} db` : '–'}</em></div>`).join('')}`;
     }
+    if (per === 'nap') {
+      const x = rbDays(daily, r.start, r.end, first?.at, last?.at)[0], p = x.p, stt = DAY_STATES[x.st];
+      if (r.start > today()) return '<h2>Nap</h2><p class="muted">Ez a nap még nem jött el.</p>';
+      const pcs = p ? rbPieces(p.gi, rb.settings.gi || {}) : [];
+      const fromTo = p ? `${rbWhen(p.from)} → ${rbWhen(p.to)}` : '';
+      return `<h2>Nap</h2><div class="rb-dd" style="--c:${stt?.c || '#9aa3b2'}"><div class="rb-dd-st"><i></i><b>${esc(stt?.t || 'Nincs adat')}</b><small>${esc(stt?.s || (x.d > (last?.at || '') ? 'még nincs feltöltve backup erről a napról' : 'nincs mentés erről a napról'))}</small></div>
+        ${p && x.st !== 'off' ? `<div class="rb-dd-k"><div><span>Robot futott</span><b>${rbDur(p.run)}</b></div><div><span>Ív ég</span><b>${rbDur(p.arc)}</b></div><div><span>Bekapcsolva</span><b>${rbDur(p.pon)}</b></div><div><span>Kész darab</span><b>${pcs.reduce((a, g) => a + g.done, 0)}</b></div></div>
+        ${pcs.some((g) => g.done) ? `<div class="rb-dd-p">${pcs.filter((g) => g.done).map((g) => `<span class="rb-step${g.done ? ' fin' : ''}">${esc(g.pid ? prodName(g.pid) : 'nincs termékhez rendelve')} <b>${g.done}</b></span>`).join('')}</div>` : ''}` : ''}
+        ${p ? `<p class="muted rb-dd-n">Mentésköz: ${esc(fromTo)}.${x.multi ? ` <b>↤ ${p.days} nap egyben</b> – közben nem volt mentés, ezért a szám ennyi nap összege.` : ''}${p.est ? ' ≈ A mentés után futott rész (túlóra) a nyomok alapján erre a napra osztva – becslés.' : ''}</p>` : ''}
+        <p class="muted rb-dd-n">${x.st === 'on' ? 'Sárga = a robot be volt kapcsolva (volt mentés), de 5 percnél kevesebbet futott és 1 percnél kevesebb ívvel – nem hegesztett érdemben.' : x.st === 'prod' ? 'Zöld = gyártási nap: legalább 5 perc futás vagy 1 perc ív.' : ''}</p></div>`;
+    }
     const start = per === 'het' ? r.start : mondayOf(r.start), t = today();
     const days = rbDays(daily, start, r.end, first?.at, last?.at);
     const cell = (x) => {
       if (x.d < r.start) return '<div class="rb-day pad"></div>';
       if (x.d > t) return `<div class="rb-day fut"><span class="d">${Number(x.d.slice(8))}.</span></div>`;
       const p = x.p, pcs = p ? rbPieces(p.gi, rb.settings.gi || {}).reduce((a, g) => a + g.done, 0) : 0;   // kész darab (a záró programé)
-      return `<div class="rb-day ${x.st}" title="${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}${p?.est ? ' – a mentés után futott rész (pl. túlóra) a saját napjára osztva, becslés' : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}${p?.est ? ' ≈' : ''}</span>
+      return `<div class="rb-day ${x.st}" data-day="${x.d}" role="button" tabindex="0" title="Koppints a részletekért · ${esc(DAY_STATES[x.st]?.t || 'Nincs adat')}${x.multi ? ` – ${p.days} nap egyben (közben nem volt mentés)` : ''}${p?.est ? ' – a mentés után futott rész (pl. túlóra) a saját napjára osztva, becslés' : ''}"><span class="d">${Number(x.d.slice(8))}.${x.multi ? ' ↤' : ''}${p?.est ? ' ≈' : ''}</span>
         ${p && x.st !== 'off' ? `<b>${rbDur(p.run)}</b><small>ív ${rbDur(p.arc)}${pcs ? ` · ${pcs} db` : ''}</small>` : `<small>${x.st === 'none' ? (x.d > (last?.at || '') ? 'még nincs feltöltve' : 'nincs adat') : 'nem ment'}</small>`}</div>`;
     };
     return `<h2>Napok</h2><div class="rb-cal">${WDAYS.map((w) => `<span class="h">${w}</span>`).join('')}${days.map(cell).join('')}</div>
-      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span><span>≈ túlóra a saját napjára osztva</span></div>${longHtml(start, r.end)}`;
+      <div class="gy-legend">${Object.values(DAY_STATES).map((x) => `<span><i style="background:${x.c}"></i>${x.t} <small>(${x.s})</small></span>`).join('')}<span>↤ több nap egyben</span><span>≈ túlóra a saját napjára osztva</span><span class="muted">Koppints egy napra: a nap részletei</span></div>${longHtml(start, r.end)}`;
   };
   // 7 napnál hosszabb kimaradás (pl. régi backup júliusból): nem egy nap munkája – külön sor, napokra nem bontható
   const longHtml = (a, b) => rbLong(rb.periods).filter((p) => p.to.slice(0, 10) >= a && p.from.slice(0, 10) < b).map((p) =>
@@ -3646,7 +3666,7 @@ async function renderRobot() {
       <p class="muted">Napok: zöld = legalább 5 perc futás vagy 1 perc ív, sárga = csak be volt kapcsolva, szürke = nem volt mentés (ki volt kapcsolva). A napi szám a két mentés közötti különbség (előző nap 14:45 → aznap 14:45). Ami a mentés után fut (túlóra), azt a Gyártás kísérő, a teszt és a hibanapló időpontjai alapján a saját napjára tesszük (≈ jel). Ha nincs ilyen nyom, a következő mentés napjánál látszik. Elveszni nem vész el semmi: a robot számlálója összead.</p></details>`;
   const draw = () => {
     const r = statRange(per, off), s = rbStats(daily, rb.errs || [], r.start, r.end);
-    $('#rbS').innerHTML = `${setHtml()}<div class="gy-per"><div class="tm-tabs">${[['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
+    $('#rbS').innerHTML = `${setHtml()}<div class="gy-per"><div class="tm-tabs">${[['nap', 'Nap'], ['het', 'Hét'], ['honap', 'Hónap'], ['ev', 'Év']].map(([k, t]) => `<a href="#" data-per="${k}"${per === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>
         <button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b>${esc(r.label)}</b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"${off >= 0 ? ' disabled' : ''}><i data-lucide="chevron-right"></i></button></div>
       <div class="gy-kpis gy-kpis-l glass card"><div><span>Robot futott</span><b>${rbDur(s.run)}</b><small>Running</small></div><div><span>Ív ég</span><b>${rbDur(s.arc)}</b><small>a futás ${rbPct(s.arcPct)}-a</small></div>
         <div><span>Kihasználtság</span><b>${rbPct(s.util)}</b><small>gyártási napokon a bekapcsolt időből</small></div><div><span>Gyártási nap</span><b>${s.prodDays}</b><small>${s.onDays ? `+ ${s.onDays} csak bekapcsolva` : 'bekapcsolva ' + rbDur(s.pon)}</small></div>
@@ -3670,6 +3690,7 @@ async function renderRobot() {
   $('#rbS').addEventListener('click', async (e) => {
     const p = e.target.closest('[data-per]'); if (p) { e.preventDefault(); per = p.dataset.per; off = 0; draw(); return; }
     const o = e.target.closest('[data-off]'); if (o && !o.disabled) { off = Math.min(0, off + Number(o.dataset.off)); draw(); return; }
+    const dd = e.target.closest('.rb-day[data-day]'); if (dd) { per = 'nap'; off = Math.round((Date.parse(dd.dataset.day) - Date.parse(today())) / 864e5); draw(); $('#rbS .gy-per')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     const gp = e.target.closest('[data-grp]');
     if (gp) {
       const pid = gp.dataset.pid || rbGrpEd?.pid, gi = products.findIndex((x) => x.id === pid);
