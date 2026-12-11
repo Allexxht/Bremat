@@ -155,7 +155,9 @@ html.tabla[data-theme="dark"] :is(.bh, .pb) {
   --bh-text: #fff; --bh-muted: var(--tb-muted); --bh-hover: rgba(255, 255, 255, .18); --bh-field: var(--tb-chip); --bh-pop: var(--tb-glass-strong);
   --bh-shadow: var(--tb-shadow);
 }
-html.tabla .bh-in, html.tabla .pb-in { font-family: var(--tb-font); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+html.tabla .bh-in { font-family: var(--tb-font); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+/* a lap sávja (oldal neve + gombjai) átlátszó, nincs mögötte doboz (Alex, 12-11: „ne legyen mögöttük ilyen háttér”) */
+html.tabla .pb-in { font-family: var(--tb-font); background: transparent; box-shadow: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---------- Munkanapló + Valk heti lap ---------- */
 @media screen {
