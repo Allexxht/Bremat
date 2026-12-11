@@ -195,6 +195,13 @@ input:hover, textarea:hover { border-color: var(--muted); }
 .sr.auto .rail { opacity: .55; }
 .sr.ov .rail { box-shadow: 0 0 0 2px #d9542b; }
 .sr.after { opacity: .5; }
+.sr.mark .rail { background: none; border-left: 2px dashed var(--muted); border-radius: 0; margin-left: 1px; }
+.sr.mark .nm .t { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.sr.mark .nm .t .ms { font-size: 19px; font-variation-settings: 'FILL' 1, 'wght' 600, 'opsz' 24; }
+.sr.mark.end .nm .t, .sr.mark.end .tm { color: #d9542b; }
+.sr.mark.start .nm .t, .sr.mark.start .tm { color: #1f9d55; }
+html[data-theme="dark"] .sr.mark.end .nm .t, html[data-theme="dark"] .sr.mark.end .tm { color: #ff9a7a; }
+html[data-theme="dark"] .sr.mark.start .nm .t, html[data-theme="dark"] .sr.mark.start .tm { color: #7fe3a1; }
 .tl-bar .tl-cut { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #c2410c; pointer-events: none; }
 .tl-bar .tl-cut.st { border-left-color: #16a34a; }
 .sr .nm { display: flex; flex-direction: column; min-width: 0; }
@@ -1284,8 +1291,15 @@ function schedHtml(segs, ymd, done, colOf, { otOn = true, cut = null, from = nul
   };
   rows.forEach((r, i) => { r.i = i; });
   schedRows.set(ymd, rows);
+  // Műszak kezdés / Műszak vége gomb ideje külön sorként a menetrendben (Alex, 2026. dec. 11.: „legyen feljegyezve, mikor zártam le a napot”)
+  const marks = [from != null && { mk: 'start', t: from }, cut != null && { mk: 'end', t: cut }].filter(Boolean);
+  const items = [];
+  for (const r of rows) { while (marks.length && marks[0].t <= r.start) items.push(marks.shift()); items.push(r); }
+  items.push(...marks);
+  const mark = (m) => `<div class="sr mark ${m.mk}"><span class="tm">${fmtHM(m.t)}</span><span class="rail"></span><div class="nm"><span class="t"><span class="ms" aria-hidden="true">${m.mk === 'end' ? 'stop_circle' : 'play_circle'}</span>${m.mk === 'end' ? 'Műszak vége – nap lezárva' : 'Műszak kezdés'}</span><small>Teendőim gomb · ${m.mk === 'end' ? 'utána semmi nem számít' : 'előtte semmi nem számít'}</small></div><span class="du"></span><span class="no-print"></span></div>`;
+  const item = (x) => (x.mk ? mark(x) : row(x));
   const MAX = 14;
-  return `<div class="sched">${rows.slice(0, MAX).map(row).join('')}${rows.length > MAX ? `<details class="more"><summary>Még ${rows.length - MAX} sor</summary>${rows.slice(MAX).map(row).join('')}</details>` : ''}
+  return `<div class="sched">${items.slice(0, MAX).map(item).join('')}${items.length > MAX ? `<details class="more"><summary>Még ${items.length - MAX} sor</summary>${items.slice(MAX).map(item).join('')}</details>` : ''}
     <div class="sched-ft no-print"><button class="btn sm ghost" type="button" data-segadd="1"><span class="ms" aria-hidden="true">add</span>Szakasz</button><span class="small muted">Elfelejtett szünet, rossz idő? A ceruzával javíthatod, a Teendőim nem írja felül.</span></div>
     ${removedHtml(removed)}</div>`;
 }
