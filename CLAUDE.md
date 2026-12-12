@@ -2,7 +2,7 @@
 
 A teljes háttér a `docs/jegyzet.md`-ben van, szakaszonként. Csak azt a szakaszt olvasd el,
 amelyik részhez nyúlsz (Fájlok, Feladatok, Adatmodell, Munkanapló, Központ, Nyitó animáció,
-Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissítés, Gyártás kísérő, Robot napló).
+Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissítés, Gyártás kísérő, Robot napló, Jelentés).
 
 ## Mi ez
 - A BREMAT belső eszközei egy Cloudflare Workeren (`https://brematkozpont.alexbremat.workers.dev`,
@@ -10,7 +10,8 @@ Teendőim, Napi idősáv, Kinézet, Munkamódszer, Helyi Központ, Önfrissíté
   `docs/jegyzet.md` → Cloudflare költözés):
   - `/` – **Központ** (`public/index.html`, `/api/kozpont`): kezdőlap, menü, Munkanapló és Valk sziget,
     Robot programok (`#/teszt`), Gyártás kísérő (`#/gyartas`, `public/gyartas.js`),
-    Robot napló (`#/robot`, `public/robot.js` – a robot backupjából, a Teendőim tölti fel a pendrive-ról).
+    Robot napló (`#/robot`, `public/robot.js` – a robot backupjából, a Teendőim tölti fel a pendrive-ról),
+    Jelentés (`#/jelentes`, `public/jelentes.js` – heti/havi összefoglaló a főnöknek, PDF, pénz nélkül).
   - `/valk/` – heti karbantartási lap a Valk Welding / Panasonic TAWERS TM-2000WGH4 robothoz.
   - `/arceye/` – ARC-EYE edző (szenzorbeállítás-gyakorló, önálló oldal, adat csak a böngészőben).
   - `/naplo/` – Alex munkanaplója (Teendőim állapot, napi idősáv). Szándékosan külön a Valk laptól.

@@ -15,6 +15,8 @@ import { summary, visibleParts, pstateOf, PSTATES } from './programteszt.js';
 import { partsText } from './tasks.js';
 
 const pad2 = (n) => String(n).padStart(2, '0');
+// a DTPS mappanév végén lévő „GI-7” a jelentésbe nem kell (a GI oszlopban külön látszik)
+export const cleanName = (s) => String(s || '').replace(/\s*GI-\d+\s*$/i, '').trim();
 const toDate = (ymd) => new Date(ymd + 'T00:00:00Z');
 const mondayOf = (ymd) => addDays(ymd, -weekday(ymd));
 const bpYmd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -62,6 +64,18 @@ export function repPeriod(kind, off, today) {
     buckets: WD_HU.map((l, i) => ({ key: addDays(start, i), l, from: addDays(start, i), to: addDays(start, i + 1), we: i >= 5 })),
     label: `${w.week}. hét`, title: `Heti jelentés – ${w.year}. ${w.week}. hét`,
     range: `${start.slice(0, 4)}. ${shortDay(start)} – ${shortDay(addDays(start, 4))}`, prevName: `${pw}. hét` };
+}
+
+/**
+ * Az előző időszak a mostanival azonos hosszan (Alex nem a hét / hónap végén is nyomtathat): ha a mostani még
+ * nem ért véget, az előzőből is csak ugyanannyi nap számít – így az összehasonlítás igazságos.
+ */
+export function repPrevCut(pp, p) {
+  const n = Math.round((toDate(p.last) - toDate(p.start)) / 86400000);
+  const last = addDays(pp.start, n);
+  if (p.last >= addDays(p.end, -1) || last >= addDays(pp.end, -1)) return { ...pp, vsName: p.prevName };
+  const nm = p.kind === 'het' ? `${p.prevName} ${WD_HU[0]}–${WD_HU[n]}` : `${shortDay(pp.start)}–${Number(last.slice(8, 10))}.`;
+  return { ...pp, end: addDays(last, 1), last, vsName: nm };
 }
 
 // ---------------------------------------------------------------------
@@ -121,7 +135,7 @@ export function repGy(p, items, officeOf = () => [], now = Date.now()) {
     const running = !g.done_at && ev.length && ymdOf(ev[0].at) < p.end && (p.off === 0 || ev.some((e) => ymdOf(e.at) >= p.start && ymdOf(e.at) < p.end));
     if (!doneIn && !running) continue;
     const s = gyStats(g, officeOf(g.id), now);
-    rows.push({ id: g.id, sku: g.sku, name: g.name || '', items: g.items || [], pieces: s.pieces, state: st, stateT: GY_STATES[st]?.t || st,
+    rows.push({ id: g.id, sku: g.sku, name: cleanName(g.name), items: g.items || [], pieces: s.pieces, state: st, stateT: GY_STATES[st]?.t || st,
       total: s.total, perPiece: g.done_at && s.pieces ? s.total / s.pieces : null, jav: s.by.jav, firstOk: s.firstOk, meoRounds: s.meoRounds, done: !!doneIn });
   }
   rows.sort((a, b) => Number(b.done) - Number(a.done) || b.pieces - a.pieces);
@@ -139,7 +153,7 @@ export function repRobot(p, { daily = [], errs = [], gi = {}, products = [] }) {
   const prod = new Map((products || []).map((x) => [x.id, x]));
   const pieces = rbPieces(s.gi, gi).filter((g) => g.done > 0).map((g) => {
     const x = g.pid ? prod.get(g.pid) : null;
-    const name = x ? `${x.sku}${x.name ? ' ' + x.name : ''}` : g.steps.map((y) => y.label).join(', ');
+    const name = x ? `${x.sku}${x.name ? ' ' + cleanName(x.name) : ''}` : g.steps.map((y) => y.label).join(', ');
     const fin = g.steps.filter((y) => y.fin);
     return { name, gi: (fin.length ? fin : g.steps).map((y) => `GI-${Number(y.n)}`).join(', '), done: g.done, vars: g.vars };
   });
@@ -154,6 +168,8 @@ export function repRobot(p, { daily = [], errs = [], gi = {}, products = [] }) {
 export function repValk(p, { checks = [], idle = [], today }) {
   const out = [];
   for (let d = mondayOf(p.start); d < p.end && d <= today; d = addDays(d, 7)) {
+    // hónapnál a hét oda tartozik, ahova a csütörtökje esik (ISO szabály) – így egy lap nem kerül két hónapba
+    if (p.kind === 'honap' && (addDays(d, 3) < p.start || addDays(d, 3) >= p.end)) continue;
     const { year, week } = isoWeek(d);
     const cs = (checks || []).filter((c) => c.iso_year === year && c.iso_week === week).sort((a, b) => (a.check_date || '').localeCompare(b.check_date || ''));
     const id = (idle || []).find((x) => x.iso_year === year && x.iso_week === week);
@@ -186,7 +202,7 @@ export function repPt(p, products = []) {
     const ps = pstateOf(x);
     if (ps === 'off' && !newV && !tests) continue;
     if (!c.parts) continue;
-    rows.push({ sku: x.sku, name: x.name || '', ps, psT: PSTATES[ps].t, parts: c.parts,
+    rows.push({ sku: x.sku, name: cleanName(x.name), ps, psT: PSTATES[ps].t, parts: c.parts,
       ok: c.ok + c.auto, tweak: c.tweak, fix: c.fix + c.custom, wait: c.wait, newV, tests });
   }
   rows.sort((a, b) => (b.newV + b.tests) - (a.newV + a.tests) || PSTATES[a.ps].order - PSTATES[b.ps].order || a.sku.localeCompare(b.sku));

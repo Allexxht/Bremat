@@ -1282,7 +1282,7 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .rep-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rep-bar .gy-per b { min-width: 9.5em; text-align: center; }
 .rep-sp { flex: 1; }
-.btn.rep-pdf { background: var(--tb-lime, var(--accent)); border-color: transparent; color: var(--tb-lime-ink, #fff); }
+
 .rep-memo textarea { width: 100%; min-height: 96px; font: 16px/1.45 var(--body); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--text); resize: vertical; }
 .rep-paper { --jl-ink: #15202b; --jl-mut: #5b6773; --jl-line: #dfe3e8; --jl-soft: #f3f5f7; --jl-lime: #c8d63a; --jl-red: #c8432f; --jl-green: #2e9a4b; --jl-yel: #d9a400; --jl-blue: #2c8fd6;
   background: #fff; color: var(--jl-ink); width: 100%; max-width: 794px; margin: 4px auto 0; padding: 34px 40px 36px; border-radius: 6px; box-shadow: 0 30px 80px rgba(0, 0, 0, .3);
@@ -1316,8 +1316,8 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .jl-cols { display: flex; align-items: flex-end; gap: 6px; height: 120px; border-bottom: 1px solid var(--jl-ink); padding: 0 2px; }
 .jl-cols.sm { height: 84px; }
 .jl-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
-.jl-col .v { font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-.jl-col .st { width: 70%; max-width: 34px; display: flex; flex-direction: column; border-radius: 6px 6px 0 0; overflow: hidden; }
+.jl-col .jl-v { font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.jl-col .jl-bar { width: 70%; max-width: 34px; display: flex; flex-direction: column; border-radius: 6px 6px 0 0; overflow: hidden; }
 .jl-lbl { display: flex; gap: 6px; padding: 4px 2px 0; } .jl-lbl span { flex: 1; text-align: center; font-size: 11px; color: var(--jl-mut) !important; min-width: 0; }
 .jl-leg { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--jl-mut) !important; margin-top: 6px; }
 .jl-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
@@ -1344,10 +1344,11 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 /* Nyomtatás / PDF: csak a lap (a tábla, a háttér, a fejléc, a sáv nem) */
 @media print {
   @page { size: A4; margin: 11mm 12mm; }
+  html.rep-print { color-scheme: light !important; }
   html.rep-print, html.rep-print body { background: #fff !important; background-image: none !important; zoom: 1 !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; }
   html.rep-print body > :not(main#app) { display: none !important; }
   html.rep-print main#app { all: unset; display: block !important; position: static !important; width: auto !important; height: auto !important; overflow: visible !important; zoom: 1 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-  html.rep-print .rep-page { all: unset; display: block !important; }
+  html.rep-print .rep-page { all: unset; display: block !important; max-width: none !important; width: auto !important; }
   html.rep-print .rep-page > :not(.rep-paper) { display: none !important; }
   html.rep-print .rep-paper { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; font-size: 12.5px; opacity: 1 !important; }
   html.rep-print .jl-k b { font-size: 18px; }
@@ -1373,7 +1374,7 @@ import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedC
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
-import { repPeriod, repNaplo, repGy, repRobot, repValk, repPt, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
+import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -3923,12 +3924,12 @@ const repLabels = (root) => { for (const tb of $$('.jl-stack', root)) { const h 
 const repNow = () => new Date().toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function repHtml(P, X) {
-  const { nap, napPrev, napErr, gy, gyPrev, rb, rbPrev, valk, pt, memo } = X;
+  const { PP, nap, napPrev, napErr, gy, gyPrev, rb, rbPrev, valk, pt, memo } = X;
   const kpi = (t, v, sub = '', cls = '') => `<div class="jl-k"><span>${esc(t)}</span><b>${esc(v)}</b><i class="${cls}">${esc(sub)}</i></div>`;
-  const vs = (d) => (d ? `${d} vs ${P.prevName}` : '');
+  const vs = (d) => (d ? `${d} vs ${PP.vsName}` : '');
   const up = (d) => (d && d.startsWith('+') ? 'up' : d && d.startsWith('−') ? 'dn' : '');
   // nagy számok
-  const k1 = nap ? kpi('Munkaidő', repDur(nap.work), vs(repDelta(nap.work, napPrev?.work)) || `${nap.workDays} nap`, up(repDelta(nap.work, napPrev?.work))) : kpi('Munkaidő', '–', 'nincs adat');
+  const k1 = nap ? kpi('Munkaidő', repDur(nap.work), vs(repDelta(nap.work, napPrev?.work)) || `${nap.workDays} nap`) : kpi('Munkaidő', '–', 'nincs adat');
   const otD = nap && napPrev ? repDelta(nap.over, napPrev.over) : null;
   const k2 = nap ? kpi('Túlóra', repDur(nap.over), nap.otFrom ? `${shortDay(nap.otFrom)} óta mérve` : vs(otD) || `${nap.cols.filter((c) => c.over).length} napon`) : kpi('Túlóra', '–', 'nincs adat');
   const pcsRobot = rb.has, pcs = pcsRobot ? rb.done : gy.pieces;
@@ -3944,7 +3945,7 @@ function repHtml(P, X) {
   const mx = nap ? Math.max(1, ...nap.cols.map((c) => c.work)) : 1;
   const tmax = nap?.by.length ? nap.by[0][1] : 1;
   const napHtml = !nap ? `<p class="jl-small">${esc(napErr || 'Nincs adat.')}</p>` : `<div class="jl-two"><div>
-      <div class="jl-cols">${nap.cols.map((c) => { const t = c.work, o = Math.min(c.over, t); return `<div class="jl-col"><span class="v">${c.future ? '' : t ? esc(repDur(t)) : c.miss ? 'nem volt bent' : '–'}</span><div class="st" style="height:${(t / mx) * 82}%"><div style="height:${t ? (o / t) * 100 : 0}%;background:var(--jl-red)"></div><div style="flex:1;background:var(--jl-lime)"></div></div></div>`; }).join('')}</div>
+      <div class="jl-cols">${nap.cols.map((c) => { const t = c.work, o = Math.min(c.over, t); return `<div class="jl-col"><span class="jl-v">${c.future ? '' : t ? esc(repDur(t)) : c.miss ? 'nem volt bent' : '–'}</span><div class="jl-bar" style="height:${(t / mx) * 82}%"><div style="height:${t ? (o / t) * 100 : 0}%;background:var(--jl-red)"></div><div style="flex:1;background:var(--jl-lime)"></div></div></div>`; }).join('')}</div>
       <div class="jl-lbl">${nap.cols.map((c) => `<span>${esc(c.l)}</span>`).join('')}</div>
       <div class="jl-leg"><span><i style="background:var(--jl-lime)"></i>Munkaidő ${P.kind === 'het' ? 'naponta' : 'hetente'}</span><span><i style="background:var(--jl-red)"></i>Ebből túlóra (15:00 után)</span></div>
     </div><div>
@@ -3967,7 +3968,7 @@ function repHtml(P, X) {
         <tr><td>Bekapcsolva</td><td class="n"><b>${esc(repDur(rb.pon * 1000))}</b></td></tr><tr><td>Gyártási nap</td><td class="n"><b>${rb.prodDays}</b></td></tr>
         <tr><td>Megállás (hiba + alarm)</td><td class="n"><b>${rb.stops}</b></td></tr></tbody></table>
       <div class="jl-sub" style="margin-top:10px">Ívidő ${P.kind === 'het' ? 'naponta' : 'hetente'}</div>
-      <div class="jl-cols sm">${rb.cols.map((c) => `<div class="jl-col"><span class="v">${c.arc >= 60 ? esc(repDur(c.arc * 1000)) : ''}</span><div class="st" style="height:${(c.arc / amx) * 72}%"><div style="flex:1;background:var(--jl-blue)"></div></div></div>`).join('')}</div>
+      <div class="jl-cols sm">${rb.cols.map((c) => `<div class="jl-col"><span class="jl-v">${c.arc >= 60 ? esc(repDur(c.arc * 1000)) : ''}</span><div class="jl-bar" style="height:${(c.arc / amx) * 72}%"><div style="flex:1;background:var(--jl-blue)"></div></div></div>`).join('')}</div>
       <div class="jl-lbl">${rb.cols.map((c) => `<span>${esc(c.l)}</span>`).join('')}</div>
     </div><div>
       ${rb.pieces.length ? `<table class="jl-tb"><thead><tr><th>Kész darab termékenként</th><th>GI</th><th class="n">Darab</th></tr></thead><tbody>
@@ -4004,7 +4005,7 @@ async function renderReport(kind) {
       <div class="gy-per"><button class="icon-btn" type="button" data-off="-1" aria-label="Előző"><i data-lucide="chevron-left"></i></button><b id="repPer"></b><button class="icon-btn" type="button" data-off="1" aria-label="Következő"><i data-lucide="chevron-right"></i></button></div>
       <span class="rep-sp"></span>
       ${ro ? '' : '<button class="btn" type="button" id="repMemoB"><i data-lucide="pencil-line"></i>Megjegyzés</button>'}
-      <button class="btn rep-pdf" type="button" id="repPdf"><i data-lucide="printer"></i>PDF mentése</button>
+      <button class="btn primary rep-pdf" type="button" id="repPdf"><i data-lucide="printer"></i>PDF mentése</button>
     </div>
     <div class="card glass rep-memo no-print" id="repMemo" hidden><label class="field"><span>Megjegyzés ehhez a jelentéshez (a lap tetejére kerül)</span><textarea id="repMemoT" maxlength="${REP_TEXT_MAX}" rows="4" placeholder="Pl. e héten lezárult a konténer cső sorozat …"></textarea></label>
       <div class="gy-row gy-end"><button class="btn" type="button" data-a="memo-cancel">Mégse</button><button class="btn rp-fix" type="button" data-a="memo-save"><i data-lucide="check"></i>Mentés</button></div></div>
@@ -4014,7 +4015,7 @@ async function renderReport(kind) {
   const draw = async () => {
     const my = ++seq, off = repOff[kind];
     P = repPeriod(kind, off, today());
-    const PP = repPeriod(kind, off - 1, today());
+    const PP = repPrevCut(repPeriod(kind, off - 1, today()), P);   // az előzőből ugyanannyi nap
     $('#repPer').textContent = P.label;
     $('[data-off="1"]', $('.rep-bar')).disabled = off >= 0;
     $('#repPaper').classList.add('loading');
@@ -4030,7 +4031,7 @@ async function renderReport(kind) {
     const rb = repRobot(P, rbArg), rbPrev = repRobot(PP, rbArg);
     const valk = Array.isArray(src.checks) ? repValk(P, { checks: src.checks, idle: src.idle, today: t }) : null;
     const pt = repPt(P, src.products);
-    X = { nap, napPrev, napErr: nl.err instanceof AccessError ? 'A Munkanapló külön kóddal védett – nyisd meg egyszer a Munkanaplót, és írd be a kódot.' : nl.err?.message, gy, gyPrev, rb, rbPrev, valk, pt, memo };
+    X = { PP, nap, napPrev, napErr: nl.err instanceof AccessError ? 'A Munkanapló külön kóddal védett – nyisd meg egyszer a Munkanaplót, és írd be a kódot.' : nl.err?.message, gy, gyPrev, rb, rbPrev, valk, pt, memo };
     $('#repPaper').innerHTML = repHtml(P, X); repLabels($('#repPaper'));
     $('#repPaper').classList.remove('loading');
     const ta = $('#repMemoT'); if (ta && $('#repMemo').hidden) ta.value = memo?.text || '';
@@ -4067,9 +4068,10 @@ async function renderReport(kind) {
 async function loadRepIsland() {
   const w = repPeriod('het', 0, today()), m = repPeriod('honap', 0, today());
   const [mw, mm] = await Promise.all([api.repGet(w.key).catch(() => null), api.repGet(m.key).catch(() => null)]);
-  const row = (p, memo, href) => `<li style="--k:var(--c)"><a href="${href}" style="color:inherit;text-decoration:none"><b>${esc(p.label)}</b> · ${memo ? 'megjegyzés kész' : 'nincs megjegyzés'}</a></li>`;
+  // (a widget maga egy link a #/jelentes-re – benne nem lehet másik link)
+  const row = (p, memo) => `<li style="--k:var(--c)"><b>${esc(p.label)}</b> · ${memo ? 'megjegyzés kész' : 'nincs megjegyzés'}</li>`;
   hwFill('rep', `<p class="hw-lead">Összefoglaló a főnöknek – PDF-ben.</p>
-    <ul class="hw-legend" style="margin-top:8px">${row(w, mw, '#/jelentes')}${row(m, mm, '#/jelentes/honap')}</ul>
+    <ul class="hw-legend" style="margin-top:8px">${row(w, mw)}${row(m, mm)}</ul>
     <p class="hw-mini">Munkanapló, gyártás, robot, Valk lap, programok – pénz nélkül.</p>`);
 }
 
