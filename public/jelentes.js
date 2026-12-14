@@ -179,7 +179,7 @@ export function repValk(p, { checks = [], idle = [], today }) {
         out.push({ week: label, date: c.check_date, who: c.inspector || '', st: c.approved_by ? 'ok' : 'wa', stT: c.approved_by ? 'Jóváhagyva' : 'Beküldve, jóváhagyásra vár',
           action: c.action_count || 0, skip: c.skip_count || 0, parts: c.parts_used || partsText(c.parts, c.parts_other) || '' });
       }
-    } else if (id) out.push({ week: label, date: null, who: '', st: 'gr', stT: `Nem üzemelt${id.reason ? ` (${id.reason})` : ''}`, action: null, skip: null, parts: '' });
+    } else if (id) out.push({ week: label, date: null, who: '', st: 'gr', stT: 'Nem üzemelt', note: id.reason || '', action: null, skip: null, parts: '' });
     else out.push({ week: label, date: null, who: '', st: addDays(d, 7) > today ? 'wa' : 'no', stT: addDays(d, 7) > today ? 'Még nincs kitöltve' : 'Hiányzik', action: null, skip: null, parts: '' });
   }
   const filled = out.filter((r) => r.date);

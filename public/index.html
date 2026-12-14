@@ -1327,6 +1327,11 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .jl-hb .t div { height: 100%; background: var(--jl-lime); border-right: 2px solid #8f9a1c; }
 .jl-hb .n { text-align: right; white-space: nowrap; }
 .jl-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+/* hosszú szöveg ne lógjon ki a lapból (Alex, dec. 14.): a cellák törnek, a címke is több sorba mehet */
+.jl-tb td { overflow-wrap: anywhere; }
+.jl-tb td.nw, .jl-tb th { white-space: nowrap; overflow-wrap: normal; }
+.jl-tb .jl-pill { white-space: normal; max-width: 100%; }
+.rep-paper { overflow-wrap: anywhere; } .rep-paper :is(.jl-k b, .jl-hb .n, .jl-col .jl-v, .jl-tb .n) { overflow-wrap: normal; }
 .jl-pill.ok { background: #dcf2e2; color: #1c6b33 !important; } .jl-pill.wa { background: #fdf0c8; color: #7a5a00 !important; } .jl-pill.no { background: #fbe0dc; color: #8a2a1b !important; }
 .jl-pill.gr { background: #eceff2; color: #4a5560 !important; } .jl-pill.bl { background: #dcecf8; color: #1d5f8f !important; }
 .jl-pb { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--jl-soft); min-width: 80px; }
@@ -1553,7 +1558,8 @@ function demoApi() {
       { key: 'tokmany', name: 'Tokmány vagy lemez', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Lemez vagy tokmány', u: '#', d: '2026-11-04' }, { t: 'Vastag lemez 3D', u: '#', d: '2026-10-29', k: ['3D'] }] },
       { key: 'adapter', name: 'Univerzális adapter és befogó', about: 'Mintaprojekt a demóhoz.', items: [{ t: 'Univerzális adapter', u: '#', d: '2026-10-19' }] } ] }),
     checks: () => d([{ ...mk(addDays(m, -7), 'Tóth Ádám', 1, 1, false, true), parts: [{ key: 'aramatado', qty: 1 }] }, { ...mk(addDays(m, -14), 'Kovács Gábor', 2, 0, false), parts: [{ key: 'gazfuvoka', qty: 1 }, { key: 'spiral', qty: 1 }] }, mk(addDays(m, -21), 'Tóth Ádám', 0, 0, true)]),
-    idle: () => d([]),
+    // a Jelentés hosszú „Nem üzemelt” okához (dec. 14.): a 4 héttel ezelőtti hét
+    idle: () => d([{ ...(({ year, week }) => ({ iso_year: year, iso_week: week }))(isoWeek(addDays(m, -28))), reason: 'Az előző héten nem volt gyártás, ezért nem kell ezt a hetet ellenőrizni' }]),
     week: (from, to) => d([1, 2, 3, 4, 5].map((i) => ({ id: String(i), date: from && m < from ? from : m, text: i < 6 ? `Kész: minta ${i}` : 'x' }))),
     // a Jelentéshez (dec. 11.) egész időszakra: minden hétköznap 2026-11-05-től, 3 feladat, néha túlóra
     times: (from, to) => {
@@ -3978,7 +3984,7 @@ function repHtml(P, X) {
     </div></div>`;
   // Valk
   const valkHtml = !valk ? '<p class="jl-small">A Valk heti lapok nem töltődtek be.</p>' : `<table class="jl-tb jl-stack"><thead><tr><th>Hét</th><th>Dátum</th><th>Kitöltötte</th><th>Állapot</th><th class="n">Beavatkozás</th><th class="n">Elmaradt</th><th>Alkatrész</th></tr></thead><tbody>
-    ${valk.rows.map((r) => `<tr><td>${esc(r.week)}</td><td>${r.date ? esc(shortDay(r.date)) : ''}</td><td>${esc(r.who)}</td><td>${pill(r.st, r.stT)}</td><td class="n">${r.action ?? ''}</td><td class="n">${r.skip ?? ''}</td><td>${esc(r.parts)}</td></tr>`).join('')}</tbody></table>`;
+    ${valk.rows.map((r) => `<tr><td class="nw">${esc(r.week)}</td><td class="nw">${r.date ? esc(shortDay(r.date)) : ''}</td><td>${esc(r.who)}</td><td>${pill(r.st, r.stT)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td><td class="n">${r.action ?? ''}</td><td class="n">${r.skip ?? ''}</td><td>${esc(r.parts)}</td></tr>`).join('')}</tbody></table>`;
   // Programok
   const ptc = [['ok', 'var(--jl-green)'], ['tweak', 'var(--jl-yel)'], ['fix', 'var(--jl-red)'], ['wait', '#b8c0c8']];
   const chg = (r) => [r.newV ? `${r.newV} új verzió` : '', r.tests ? `${r.tests} teszt` : ''].filter(Boolean).join(' · ') || '–';

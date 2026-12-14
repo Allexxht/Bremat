@@ -89,7 +89,7 @@ test('Valk: lap, nem üzemelt, hiányzik, még nincs', () => {
     { iso_year: 2026, iso_week: 46, check_date: '2026-11-13', inspector: 'Alex', action_count: 0, skip_count: 1, parts: [] }];
   const v = repValk(p, { checks, idle: [{ iso_year: 2026, iso_week: 47, reason: 'szabadság' }], today: '2026-12-11' });
   assert.deepEqual(v.rows.map((r) => r.st), ['ok', 'wa', 'gr', 'no']);
-  assert.equal(v.rows[0].parts, '1 db gázfúvóka'); assert.match(v.rows[2].stT, /szabadság/);
+  assert.equal(v.rows[0].parts, '1 db gázfúvóka'); assert.equal(v.rows[2].stT, 'Nem üzemelt'); assert.equal(v.rows[2].note, 'szabadság');
   assert.equal(v.filled, 2); assert.equal(v.approved, 1); assert.equal(v.missing, 1); assert.equal(v.weeks, 3);
   const w = repValk(repPeriod('het', 0, '2026-12-11'), { checks: [], today: '2026-12-11' });
   assert.equal(w.rows[0].stT, 'Még nincs kitöltve');
