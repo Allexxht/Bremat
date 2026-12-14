@@ -864,6 +864,10 @@ Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menth
 - Megjegyzés: `kozpont` tár, `rep/<2026-W50 | 2026-12>` { key, text (≤ 2000), updated_at }; `rep_get` (olvasó is), `rep_set` (üres = törlés).
 - PDF: „PDF mentése” → `window.print()`; nyomtatáskor (`html.rep-print`) csak a lap látszik, A4, világos (`color-scheme: light`),
   a fájlnév a `document.title` (pl. „BREMAT heti jelentes 2026-W50”).
+- **Csak a szükséges** (Alex, 2026-12-14): magyarázó apró szövegek és címsor-alcímek KI; Robotból Bekapcsolva, Gyártási nap,
+  GI oszlop KI; Valk és Robot programok tábla marad. Felül „A hét/hónap lényege” (`repHighlights`: bal = gond/figyelni piros-sárga,
+  jobb = ami jól ment, zöld); gond pirossal a táblákban (MEO „nem”, Javítani > 0, hiányzó Valk sor); nagy számoknál ▲▼ színes
+  (túlóra fordítva: több = piros, munkaidő semleges). Új 4 makett (A–D) elvetve: „gyatrák”.
 - **Egy lapra** (Alex kérése, 2026-12-14): a gomb a lapra `.rep-c`-t tesz (sűrűbb nyomtatási kép), a `repFit()` egy rejtett
   másolatot 186 mm szélesen megmér, és felezéssel megkeresi a legnagyobb zoomot (`--rep-z`, min. 50%), amivel 1 A4-re fér.
   Demóban: heti 100%, havi ~79%. A Ctrl+P nem kicsinyít, csak a gomb.
