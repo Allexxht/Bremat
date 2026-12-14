@@ -133,3 +133,63 @@ export function chunks(from, to, max = 62) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------
+// A napi idősáv összesítője (2026. dec. 11. óta itt, a /naplo/ oldalról áthozva,
+// hogy a Központ Jelentés oldala ugyanazzal számoljon). Budapesti idő.
+// ---------------------------------------------------------------------
+const huHM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const huYMD = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' });
+// Percek a nap éjfelétől (budapesti idő); a következő napra átnyúló időnél 24 óra fölé megy.
+export function minOfDay(ms, ymd) {
+  const [h, m] = huHM.format(new Date(ms)).split(':').map(Number);
+  const d = huYMD.format(new Date(ms));
+  return h * 60 + m + (d > ymd ? 1440 : d < ymd ? -1440 : 0);
+}
+// A futó szakasz vége: ma most, korábbi napon a nap vége (elfelejtett leállítás).
+export const segEnd = (g, ymd) => g.end ?? (ymd === huYMD.format(new Date()) ? Date.now() : Math.max(g.start, Date.parse(addDays(ymd, 1) + 'T00:00:00+01:00') - 1));
+// Átfedő szakaszok (egyszerre több óra fut) összes ideje: amit egyszerre csináltál, csak egyszer számít.
+export function unionMs(list) {
+  const iv = list.map(([a, b]) => [a, Math.max(a, b)]).sort((x, y) => x[0] - y[0]);
+  let sum = 0, cs = null, ce = null;
+  for (const [a, b] of iv) {
+    if (ce == null || a > ce) { if (ce != null) sum += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b);
+  }
+  return ce == null ? sum : sum + ce - cs;
+}
+// Automatikus napló (2026. dec. 2.): „Excel · árajánlat.xlsx” → „Excel” az összesítésben és a színben
+export const tlGroup = (g) => (g.kind === 'auto' ? g.name.split(' · ')[0] : g.name);
+export const SHIFT_END = 15 * 60;   // perc: 15:00 után túlóra
+// cut: a „Műszak vége mára” gomb ideje (a Teendőim küldi, shift_end) – utána semmi nem számít (Alex, 2026. dec. 3.)
+// from: a „Műszak kezdés” gomb ideje (shift_start) – előtte semmi nem számít (Alex, 2026. dec. 4.)
+export function tlStats(segs, ymd, cut = null, from = null) {
+  const by = new Map();
+  const w = [], br = [], all = [], idl = [], au = [], aw = [];
+  for (const g of segs) {
+    if (cut != null && g.start >= cut) continue;
+    const e = cut != null ? Math.min(segEnd(g, ymd), cut) : segEnd(g, ymd);
+    if (from != null && g.start < from) { if (e > from) tlAdd({ ...g, start: from }, e); continue; }
+    tlAdd(g, e);
+  }
+  function tlAdd(g, e) {
+    // megállt az időmérés: se munka, se szünet – külön számoljuk
+    if (g.kind === 'idle') { idl.push([g.start, e]); return; }
+    all.push([g.start, e]);
+    if (g.kind === 'break') { br.push([g.start, e]); return; }
+    w.push([g.start, e]);
+    if (g.kind === 'auto') au.push([g.start, e]);
+    if (g.kind === 'away') aw.push([g.start, e]);
+    // a magától mért szakaszok az összesítésben programonként (Excel, Böngésző …), nem fájlonként
+    const nm = tlGroup(g);
+    by.set(nm, (by.get(nm) || 0) + Math.max(0, e - g.start));
+  }
+  const work = unionMs(w);
+  // a szünetből csak az számít, ami alatt nem ment munka
+  const brk = unionMs(all) - work;
+  const covered = unionMs(all), withIdle = unionMs(all.concat(idl));
+  // túlóra: a munka 15:00 után (Alex, 2026. dec. 2.: a műszak 6:00–15:00)
+  const t15 = (ms) => ms + (SHIFT_END - minOfDay(ms, ymd)) * 60000;
+  // dec. 1-től, és csak ha legalább 10 perc (15:08 még nem túlóra) – lásd /naplo-stat.js otRule
+  const over = otRule(w.length ? unionMs(w.map(([s, e]) => [Math.max(s, t15(w[0][0])), e]).filter(([s, e]) => e > s)) : 0, ymd);
+  return { work, brk, over, idle: withIdle - covered, covered: withIdle, auto: unionMs(au), away: unionMs(aw), by: [...by].sort((a, b) => b[1] - a[1]) };
+}

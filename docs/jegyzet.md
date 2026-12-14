@@ -846,6 +846,25 @@ A robot (Panasonic TM-2000 WGH4, G4 vezérlő, nincs hálózat) **backupjából*
   ívidő a lapon jelzett csere óta; intervallumot nem adunk meg), megtérülés (kész darab × kézi perc/db × órabér; a robot ára
   és az órabér a beállításban, olvasó nem látja az órabért), kezdőlap widget (`rb`).
 
+## Jelentés (2026. december 11., Alex kérése)
+
+Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menthető. Makett: https://claude.ai/artifact/RM4b8oF6qez3rkH2oQBCNH
+- Alex döntései: heti ÉS havi (fülek); címzett csak a főnök; forma PDF (Alex menti és küldi); **pénz NINCS benne**
+  (se órabér, se túlóra Ft, se megtérülés – csak óra és darab); saját megjegyzés mező; magyarul.
+- Útvonal: `#/jelentes` (heti), `#/jelentes/honap` (havi); nyilakkal korábbi hét / hónap. Bal sáv + dokk + kereső + kezdőoldal:
+  „Jelentés”; kezdőlap widget `rep` (e heti / e havi, van-e megjegyzés).
+- Tartalom (sorrend): 5 nagy szám (munkaidő, túlóra, kész darab, robot ívidő, Valk lap) az előző időszakhoz képest →
+  megjegyzés → Munkanapló (napi / heti oszlop, túlóra piros, „Mire ment az idő” top 5 + Egyéb, „Kész:” bejegyzések, hiányzó nap)
+  → Gyártás kísérő (az időszakban lezárt + futó) → Robot (backupból: futás, ív, bekapcsolva, megállás, darab termékenként)
+  → Valk heti lap (hetek; hónapnál a hét a csütörtöke szerinti hónapé) → Robot programok (részek állapota MOST + az időszak új verziói, tesztjei).
+- Az előző időszakkal **azonos hosszan** hasonlít (dec. 11-én a novemberből csak nov. 1–11.) – `repPrevCut`.
+- Kész darab: a robot GI számlálóiból; ha nincs mentés az időszakban, a lezárt gyártások darabja.
+- Logika: `public/jelentes.js` (tiszta függvények, teszt: `tests/jelentes.test.mjs`). A Munkanapló napi összesítője (`tlStats`)
+  2026. dec. 11. óta a `public/naplo-stat.js`-ben van (a `/naplo/` oldal onnan importálja), hogy ugyanúgy számoljon.
+- Megjegyzés: `kozpont` tár, `rep/<2026-W50 | 2026-12>` { key, text (≤ 2000), updated_at }; `rep_get` (olvasó is), `rep_set` (üres = törlés).
+- PDF: „PDF mentése” → `window.print()`; nyomtatáskor (`html.rep-print`) csak a lap látszik, A4, világos (`color-scheme: light`),
+  a fájlnév a `document.title` (pl. „BREMAT heti jelentes 2026-W50”).
+
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).
   Küldetések, Beállítás-iskola, Éles feladat, Képernyő, Hibakereső, Gyorskérdések, Programrakó.
