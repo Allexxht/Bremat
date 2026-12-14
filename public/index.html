@@ -1336,16 +1336,27 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .jl-pill.gr { background: #eceff2; color: #4a5560 !important; } .jl-pill.bl { background: #dcecf8; color: #1d5f8f !important; }
 .jl-pb { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--jl-soft); min-width: 80px; }
 .jl-foot { margin-top: 22px; padding-top: 8px; border-top: 1px solid var(--jl-line); font-size: 10.5px; color: var(--jl-mut) !important; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .rep-paper { padding: 20px 14px; } .jl-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jl-two { grid-template-columns: minmax(0, 1fr); }
   .jl-ph { flex-direction: column; align-items: flex-start; } .jl-meta { text-align: left; } .rep-bar { justify-content: center; } .rep-sp { display: none; }
 }
 @media screen and (max-width: 600px) {
-  .jl-stack thead { display: none; } .jl-stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--jl-line); }
-  .jl-stack td { display: flow-root; border: 0; padding: 2px 0; padding-inline-start: 8em; text-align: start !important; }
-  .jl-stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; color: var(--jl-mut); }
-  .jl-stack td:empty { display: none; } .jl-stack tr.sum { border-top: 1px solid var(--jl-ink); }
+  .rep-paper:not(.rep-c) .jl-stack thead { display: none; } .rep-paper:not(.rep-c) .jl-stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--jl-line); }
+  .rep-paper:not(.rep-c) .jl-stack td { display: flow-root; border: 0; padding: 2px 0; padding-inline-start: 8em; text-align: start !important; }
+  .rep-paper:not(.rep-c) .jl-stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; color: var(--jl-mut); }
+  .rep-paper:not(.rep-c) .jl-stack td:empty { display: none; } .rep-paper:not(.rep-c) .jl-stack tr.sum { border-top: 1px solid var(--jl-ink); }
 }
+/* Egy lapra (PDF): .rep-c = nyomtatási kép (sűrűbb); a mérő másolat (.rep-fit) is ezt kapja, a zoom ebből jön */
+.rep-paper.rep-c { max-width: none; width: auto; margin: 0; padding: 0; box-shadow: none; border-radius: 0; font-size: 12.5px; transition: none; }
+.rep-paper.rep-c .jl-k b { font-size: 18px; }
+.rep-paper.rep-c .jl-kpi { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 12px 0 4px; }
+.rep-paper.rep-c .jl-two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+.rep-paper.rep-c .jl-ph { flex-direction: row; align-items: flex-end; } .rep-paper.rep-c .jl-meta { text-align: right; }
+.rep-paper.rep-c h2 { margin: 14px 0 6px; }
+.rep-paper.rep-c .jl-cols { height: 96px; } .rep-paper.rep-c .jl-cols.sm { height: 68px; }
+.rep-paper.rep-c :is(.jl-tb td, .jl-tb th) { padding: 3px 6px; }
+.rep-paper.rep-c .jl-foot { margin-top: 12px; }
+.rep-fit { position: absolute; left: -10000px; top: 0; width: 186mm; visibility: hidden; pointer-events: none; }
 /* Nyomtatás / PDF: csak a lap (a tábla, a háttér, a fejléc, a sáv nem) */
 @media print {
   @page { size: A4; margin: 11mm 12mm; }
@@ -1355,8 +1366,7 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
   html.rep-print main#app { all: unset; display: block !important; position: static !important; width: auto !important; height: auto !important; overflow: visible !important; zoom: 1 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   html.rep-print .rep-page { all: unset; display: block !important; max-width: none !important; width: auto !important; }
   html.rep-print .rep-page > :not(.rep-paper) { display: none !important; }
-  html.rep-print .rep-paper { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; font-size: 12.5px; opacity: 1 !important; }
-  html.rep-print .jl-k b { font-size: 18px; }
+  html.rep-print .rep-paper { opacity: 1 !important; zoom: var(--rep-z, 1); }
   .jl-stack thead { display: table-header-group; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -4060,14 +4070,30 @@ async function renderReport(kind) {
   $('#repPdf').addEventListener('click', () => {
     if (!P) return;
     const old = document.title; document.title = `BREMAT ${kind === 'het' ? 'heti' : 'havi'} jelentes ${P.key}`;   // a PDF fájl neve
-    document.documentElement.classList.add('rep-print');
-    const done = () => { document.title = old; document.documentElement.classList.remove('rep-print'); removeEventListener('afterprint', done); };
+    const paper = $('#repPaper'), root = document.documentElement;
+    paper.classList.add('rep-c'); root.style.setProperty('--rep-z', repFit(paper));   // egy A4 lapra kicsinyít
+    root.classList.add('rep-print');
+    const done = () => { document.title = old; root.classList.remove('rep-print'); paper.classList.remove('rep-c'); root.style.removeProperty('--rep-z'); removeEventListener('afterprint', done); };
     addEventListener('afterprint', done);
     window.print();
     setTimeout(() => { if (!matchMedia('print').matches) done(); }, 1500);
   });
   const repFail = (e) => { if (e instanceof AccessError) return; $('#repPaper').innerHTML = `<p class="jl-small">${esc(e.message)}</p>`; };
   await draw().catch(repFail);
+}
+
+// Egy A4 lapra: a lap másolatát nyomtatási szélességen (186 mm) megméri, és a legnagyobb olyan zoomot keresi
+// (felezéssel), amivel kifér. A zoom alatt a tartalom szélesebben tördel, ezért mérni kell, nem számolni. Min. 50%.
+function repFit(paper, wMm = 186, hMm = 272) {
+  const box = document.createElement('div'); box.className = 'rep-fit'; box.setAttribute('aria-hidden', 'true');
+  const c = paper.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('aria-live'); c.classList.add('rep-c');
+  box.append(c); document.body.append(box);
+  const fits = (z) => { c.style.zoom = z; return c.getBoundingClientRect().height / box.getBoundingClientRect().width <= hMm / wMm; };
+  let lo = .5, hi = 1;
+  if (fits(1)) lo = 1;
+  else for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+  box.remove();
+  return Math.floor(lo * 1000) / 1000;
 }
 
 // --- Jelentés widget: e heti és e havi jelentés, megjegyzés van-e ---
