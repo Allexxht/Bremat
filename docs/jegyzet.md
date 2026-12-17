@@ -868,6 +868,12 @@ Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menth
   GI oszlop KI; Valk és Robot programok tábla marad. Felül „A hét/hónap lényege” (`repHighlights`: bal = gond/figyelni piros-sárga,
   jobb = ami jól ment, zöld); gond pirossal a táblákban (MEO „nem”, Javítani > 0, hiányzó Valk sor); nagy számoknál ▲▼ színes
   (túlóra fordítva: több = piros, munkaidő semleges). Új 4 makett (A–D) elvetve: „gyatrák”.
+- **A főnök nyelvén** (Alex, 2026-12-17: „a főnök nem érti, pl. mi az a vs”): Munkanapló VÁLTOZATLAN (Alex: tökéletes).
+  Rövidítés, szakszó nélkül; nyíl mellett csak „▲ 57 db több”, a KPI sor alatt egyszer: „az előző héthez képest”; előző 0 → nincs nyíl.
+  Gyártás: Termék, Darab, Idő összesen, 1 darab, Ellenőrzésen (elsőre jó / javítás után jó / még tart).
+  Robot: Bekapcsolva → ebből dolgozott → ebből hegesztett (sáv + %), hegesztés naponta; hibakód NEM kell.
+  Karbantartás (`repValkLines`): rendben = 1 sor; különben hetenként mi volt (elmaradt, nem volt gyártás, beavatkozás, alkatrész).
+  Robotprogramok (`repPtLines`): termékenként 1 mondat („Gyártható a roboton”, „Tesztelés alatt – még N programrészt javítani kell”).
 - **Egy lapra** (Alex kérése, 2026-12-14): a gomb a lapra `.rep-c`-t tesz (sűrűbb nyomtatási kép), a `repFit()` egy rejtett
   másolatot 186 mm szélesen megmér, és felezéssel megkeresi a legnagyobb zoomot (`--rep-z`, min. 50%), amivel 1 A4-re fér.
   Demóban: heti 100%, havi ~79%. A Ctrl+P nem kicsinyít, csak a gomb.
