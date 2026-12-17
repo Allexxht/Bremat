@@ -1304,6 +1304,11 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .rep-paper.rep-c .jl-hlc { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .jl-hl h3 { margin: 0 0 6px; font: 700 13.5px/1.2 'Work Sans', sans-serif; }
 .jl-bad { color: var(--jl-red) !important; font-weight: 700; } .jl-mu { color: var(--jl-mut) !important; }
+.rep-x { margin-left: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--jl-line); background: #fff; color: var(--jl-mut) !important; font: 600 16px/1 'Work Sans', sans-serif; cursor: pointer; vertical-align: middle; }
+.rep-x:hover, .rep-x:focus-visible { border-color: var(--jl-red); color: var(--jl-red) !important; }
+.rep-x-l { margin: 6px 0 0; font-size: 12.5px; color: var(--jl-mut) !important; }
+.rep-x-l button { font: inherit; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--jl-line); background: none; cursor: pointer; }
+.rep-paper.rep-c :is(.rep-x, .rep-x-l, .rep-x-h) { display: none !important; }
 .jl-kn { margin: 0 0 2px; font-size: 11.5px; color: var(--jl-mut) !important; }
 .jl-ln p, .jl-hl p { display: flex; gap: 9px; align-items: baseline; margin: 0 0 4px; font-size: 13.5px; }
 .jl-ln p i, .jl-hl p i { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 700 11px/1 'Work Sans', sans-serif; color: #fff !important; transform: translateY(2px); }
@@ -1385,6 +1390,7 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
   html.rep-print .rep-page > :not(.rep-paper) { display: none !important; }
   html.rep-print .rep-paper { opacity: 1 !important; zoom: var(--rep-z, 1); }
   .jl-stack thead { display: table-header-group; }
+  :is(.rep-x, .rep-x-l, .rep-x-h) { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
@@ -1406,7 +1412,7 @@ import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedC
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
-import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repHighlights, repValkLines, repPtLines, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
+import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repPtHide, repHighlights, repValkLines, repPtLines, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1506,7 +1512,7 @@ const live = {
   rbSet: (x) => post('/api/kozpont', 'rb_set', x, kmCode()),
   otAdj: () => post('/api/naplo', 'ot_adj_list', {}, naploCode()),   // kézi túlóra-javítások (Jelentés)
   repGet: (key) => post('/api/kozpont', 'rep_get', { key }, kmCode()),
-  repSet: (key, text) => post('/api/kozpont', 'rep_set', { key, text }, kmCode()),
+  repSet: (key, text, hide) => post('/api/kozpont', 'rep_set', { key, text, hide }, kmCode()),   // undefined = marad, ami volt
 };
 
 /* ---------- Dátum (budapesti idő) ---------- */
@@ -1601,7 +1607,11 @@ function demoApi() {
     },
     otAdj: () => d([]),
     repGet: (key) => d(demoRep[key] || null),
-    repSet: (key, text) => { const t = String(text || '').trim(); if (!t) { delete demoRep[key]; return d(null); } demoRep[key] = { key, text: t, updated_at: new Date().toISOString() }; return d(demoRep[key]); },
+    repSet: (key, text, hide) => {
+      const old = demoRep[key] || {}, t = text === undefined ? old.text || '' : String(text || '').trim(), h = hide === undefined ? old.hide || [] : [...new Set(hide)];
+      if (!t && !h.length) { delete demoRep[key]; return d(null); }
+      demoRep[key] = { key, text: t, ...(h.length ? { hide: h } : {}), updated_at: new Date().toISOString() }; return d(demoRep[key]);
+    },
     todo: () => d({ open: 5, starred: 3, doing: [{ text: '3100.0610 új kialakítás', spent_ms: 3600000, started_at: Date.now() - 720000 }], updated_at: new Date(Date.now() - 300000).toISOString() }),
   };
 }
@@ -4016,10 +4026,14 @@ function repHtml(P, X) {
   const vl = repValkLines(valk);
   const valkHtml = !valk ? '<p class="jl-small">Nincs adat.</p>' : `<div class="jl-ln">${vl.ok ? line({ lv: 'ok', t: valk.filled > 1 ? 'Rendben – a heti ellenőrzések elkészültek, jóvá vannak hagyva.' : 'Rendben – a heti ellenőrzés elkészült, jóvá van hagyva.' }) : ''}${vl.lines.map(line).join('')}</div>`;
   // Programok: termékenként egy mondat
-  const ptl = repPtLines(pt);
-  const ptHtml = !ptl.length ? '<p class="jl-small">Nincs mozgás a robotprogramokban.</p>' : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th>Hol tart</th><th>${P.kind === 'het' ? 'A héten' : 'A hónapban'}</th></tr></thead><tbody>
-    ${ptl.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}</td><td><span class="jl-st ${r.lv}">${esc(r.t)}</span></td><td>${esc(r.did || '–')}</td></tr>`).join('')}</tbody></table>`;
-  const hl = repHighlights({ gy, valk, pt, rb });   // bal oszlop: gond / figyelni, jobb: ami jól ment
+  // Programok: csak ami mozdult; Alex sorokat kihagyhat (× gomb, csak a képernyőn; nyomtatásban nincs)
+  const ptH = repPtHide(pt, memo?.hide), ro = isRO();
+  const ptl = repPtLines(ptH);
+  const xBtn = (r) => (ro ? '' : `<button type="button" class="rep-x" data-hide="pt:${esc(r.id)}" title="Kihagyás a jelentésből" aria-label="${esc(r.sku)} kihagyása a jelentésből">×</button>`);
+  const ptHtml = !ptl.length ? '' : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th>Hol tart</th><th>${P.kind === 'het' ? 'A héten' : 'A hónapban'}</th></tr></thead><tbody>
+    ${ptl.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}</td><td><span class="jl-st ${r.lv}">${esc(r.t)}</span></td><td>${esc(r.did || '–')}${xBtn(r)}</td></tr>`).join('')}</tbody></table>`;
+  const ptHid = ptH.hidden.length && !ro ? `<p class="rep-x-l">Kihagyva a jelentésből: ${ptH.hidden.map((r) => `<button type="button" data-unhide="pt:${esc(r.id)}" title="Visszatesz">${esc(r.sku)} ↺</button>`).join(' ')}</p>` : '';
+  const hl = repHighlights({ gy, valk, pt: ptH, rb });   // bal oszlop: gond / figyelni, jobb: ami jól ment
   const hlCol = (a) => (a.length ? `<div>${a.map(line).join('')}</div>` : '');
   return `<header class="jl-ph"><div><div class="jl-bm">BREMAT</div><h1>${esc(P.title)}</h1></div>
       <div class="jl-meta">${esc(P.range)}<br>Készítette: ${esc(repName())}<br>Készült: ${esc(repNow())}</div></header>
@@ -4031,7 +4045,7 @@ function repHtml(P, X) {
     <h2>Gyártás a roboton</h2>${gyHtml}
     <h2>A robot ideje</h2>${rbHtml}
     <h2>A robot karbantartása</h2>${valkHtml}
-    <h2>Robotprogramok (új termékek betanítása)</h2>${ptHtml}
+    ${ptHtml || ptHid ? `<h2${ptHtml ? '' : ' class="rep-x-h"'}>Robotprogramok (új termékek betanítása)</h2>${ptHtml}${ptHid}` : ''}
     <footer class="jl-foot"><span>BREMAT Központ</span><span>${esc(P.key)}</span></footer>`;
 }
 
@@ -4086,9 +4100,21 @@ async function renderReport(kind) {
     b.disabled = true;
     try {
       const rec = await guarded(() => api.repSet(P.key, $('#repMemoT').value));
-      X.memo = rec; $('#repMemo').hidden = true; $('#repPaper').innerHTML = repHtml(P, X); repLabels($('#repPaper')); toast(rec ? 'Megjegyzés elmentve.' : 'Megjegyzés törölve.');
+      X.memo = rec; $('#repMemo').hidden = true; $('#repPaper').innerHTML = repHtml(P, X); repLabels($('#repPaper')); toast(rec?.text ? 'Megjegyzés elmentve.' : 'Megjegyzés törölve.');
     } catch (er) { if (!(er instanceof AccessError)) toast(er.message); }
     finally { b.disabled = false; }
+  });
+  // sor kihagyása / visszatétele (rep/<kulcs>.hide) – helyben rajzol, nincs újratöltés
+  $('#repPaper').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-hide], button[data-unhide]'); if (!b || !P || isRO()) return;
+    const k = b.dataset.hide || b.dataset.unhide, cur = X.memo?.hide || [];
+    const next = b.dataset.hide ? [...cur, k] : cur.filter((x) => x !== k);
+    b.disabled = true;
+    try {
+      X.memo = await guarded(() => api.repSet(P.key, undefined, next));
+      $('#repPaper').innerHTML = repHtml(P, X); repLabels($('#repPaper'));
+      toast(b.dataset.hide ? 'Kihagyva ebből a jelentésből.' : 'Visszatéve.');
+    } catch (er) { if (!(er instanceof AccessError)) toast(er.message); b.disabled = false; }
   });
   $('#repPdf').addEventListener('click', () => {
     if (!P) return;
@@ -4124,7 +4150,7 @@ async function loadRepIsland() {
   const w = repPeriod('het', 0, today()), m = repPeriod('honap', 0, today());
   const [mw, mm] = await Promise.all([api.repGet(w.key).catch(() => null), api.repGet(m.key).catch(() => null)]);
   // (a widget maga egy link a #/jelentes-re – benne nem lehet másik link)
-  const row = (p, memo) => `<li style="--k:var(--c)"><b>${esc(p.label)}</b> · ${memo ? 'megjegyzés kész' : 'nincs megjegyzés'}</li>`;
+  const row = (p, memo) => `<li style="--k:var(--c)"><b>${esc(p.label)}</b> · ${memo?.text ? 'megjegyzés kész' : 'nincs megjegyzés'}</li>`;
   hwFill('rep', `<p class="hw-lead">Összefoglaló a főnöknek – PDF-ben.</p>
     <ul class="hw-legend" style="margin-top:8px">${row(w, mw)}${row(m, mm)}</ul>
     <p class="hw-mini">Munkanapló, gyártás, robot, Valk lap, programok – pénz nélkül.</p>`);
