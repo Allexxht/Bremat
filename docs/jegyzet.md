@@ -867,7 +867,7 @@ Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menth
 - **Csak a szükséges** (Alex, 2026-12-14): magyarázó apró szövegek és címsor-alcímek KI; Robotból Bekapcsolva, Gyártási nap,
   GI oszlop KI; Valk és Robot programok tábla marad. Felül „A hét/hónap lényege” (`repHighlights`: bal = gond/figyelni piros-sárga,
   jobb = ami jól ment, zöld); gond pirossal a táblákban (MEO „nem”, Javítani > 0, hiányzó Valk sor); nagy számoknál ▲▼ színes
-  (túlóra fordítva: több = piros, munkaidő semleges). Új 4 makett (A–D) elvetve: „gyatrák”.
+  (túlóra: több = zöld, kevesebb = piros – Alex 12-17; munkaidő semleges). Új 4 makett (A–D) elvetve: „gyatrák”.
 - **A főnök nyelvén** (Alex, 2026-12-17: „a főnök nem érti, pl. mi az a vs”): Munkanapló VÁLTOZATLAN (Alex: tökéletes).
   Rövidítés, szakszó nélkül; nyíl mellett csak „▲ 57 db több”, a KPI sor alatt egyszer: „az előző héthez képest”; előző 0 → nincs nyíl.
   Gyártás: Termék, Darab, Idő összesen, 1 darab, Ellenőrzésen (elsőre jó / javítás után jó / még tart).
