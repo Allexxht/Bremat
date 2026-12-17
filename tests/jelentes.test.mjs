@@ -137,12 +137,41 @@ test('repHighlights: gond előre (piros), jó utána (zöld), üresnél semmi', 
     pt: { newV: 2, tests: 3, rows: [{ sku: '2950.7510', fix: 2, newV: 2, tests: 2, ps: 'test' }, { sku: '3100.0611', fix: 0, newV: 0, tests: 1, ps: 'auto' }, { sku: '2523.0140', fix: 0, newV: 0, tests: 0, ps: 'auto' }] },
     rb: { has: true, stops: 3 },
   });
-  assert.deepEqual(out.map((x) => x.lv), ['no', 'no', 'no', 'wa', 'wa', 'ok', 'ok', 'ok']);
+  assert.deepEqual(out.map((x) => x.lv), ['no', 'no', 'no', 'wa', 'ok', 'ok', 'ok']);   // robot hibakód nem kell (Alex, 12-17)
   assert.match(out[0].t, /46\. hét/);
-  assert.match(out[1].t, /2 programrész \(2950\.7510\)/);
-  assert.match(out[2].t, /1 gyártás/);
-  assert.match(out[7].t, /3100\.0611$/);   // csak ami mozdult; a 2523.0140 nem
+  assert.match(out[1].t, /javításra vár: 2950\.7510$/);
+  assert.match(out[2].t, /1 tételt/);
+  assert.match(out[6].t, /3100\.0611$/);   // csak ami mozdult; a 2523.0140 nem
   // minden rendben: Valk sor zöld
   const ok = repHighlights({ valk: { weeks: 2, approved: 2, rows: [{ week: '1', st: 'ok', date: 'x' }, { week: '2', st: 'gr' }, { week: '3', st: 'ok', date: 'y' }] } });
   assert.deepEqual(ok.map((x) => x.lv), ['ok']);
+});
+
+test('repValkLines: rendben = nincs sor; elmaradt / nem üzemelt / beavatkozás kiírva', async () => {
+  const { repValkLines } = await import('../public/jelentes.js');
+  assert.deepEqual(repValkLines(null), { ok: false, lines: [] });
+  const ok = repValkLines({ rows: [{ week: '50. hét', st: 'ok', date: '2026-12-10', action: 0, skip: 0, parts: '' }] });
+  assert.deepEqual(ok, { ok: true, lines: [] });
+  const r = repValkLines({ rows: [
+    { week: '45. hét', st: 'no' }, { week: '47. hét', st: 'gr' },
+    { week: '48. hét', st: 'ok', date: '2026-11-26', action: 2, skip: 0, parts: 'Áramátadó' },
+    { week: '49. hét', st: 'wa', date: null },
+  ] });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.lines.map((x) => x.lv), ['no', 'gr', 'ok', 'wa']);
+  assert.match(r.lines[2].t, /2 beavatkozás kellett, cserélt alkatrész: Áramátadó/);
+});
+
+test('repPtLines: egyszerű állapot-mondat termékenként', async () => {
+  const { repPtLines } = await import('../public/jelentes.js');
+  const r = repPtLines({ rows: [
+    { sku: 'A', ps: 'auto', parts: 2, ok: 2, tweak: 0, fix: 0, wait: 0, newV: 0, tests: 1 },
+    { sku: 'B', ps: 'test', parts: 3, ok: 1, tweak: 0, fix: 2, wait: 0, newV: 2, tests: 0 },
+    { sku: 'C', ps: 'test', parts: 2, ok: 1, tweak: 1, fix: 0, wait: 0, newV: 0, tests: 0 },
+  ] });
+  assert.deepEqual(r.map((x) => x.lv), ['ok', 'no', 'wa']);
+  assert.equal(r[0].t, 'Gyártható a roboton');
+  assert.match(r[1].t, /még 2 programrészt javítani kell/);
+  assert.equal(r[1].did, '2× javítottam a programon');
+  assert.equal(r[2].did, '');
 });

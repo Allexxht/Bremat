@@ -218,22 +218,54 @@ export function repHighlights({ gy, valk, pt, rb } = {}) {
   const list = (a, n = 2) => a.slice(0, n).join(', ') + (a.length > n ? ` és még ${a.length - n}` : '');
   // gondok előre
   const miss = (valk?.rows || []).filter((r) => r.st === 'no');
-  if (miss.length) out.push({ lv: 'no', t: `Valk heti lap hiányzik: ${miss.map((r) => r.week).join(', ')}` });
+  if (miss.length) out.push({ lv: 'no', t: `Elmaradt a robot heti karbantartási ellenőrzése: ${miss.map((r) => r.week).join(', ')}` });
   const fixRows = (pt?.rows || []).filter((r) => r.fix > 0);
-  if (fixRows.length) out.push({ lv: 'no', t: `Javítani kell: ${fixRows.reduce((a, r) => a + r.fix, 0)} programrész (${list(fixRows.map((r) => r.sku))})` });
+  if (fixRows.length) out.push({ lv: 'no', t: `Robotprogram javításra vár: ${list(fixRows.map((r) => r.sku))}` });
   const meoBad = gy?.closed ? gy.closed - gy.firstOk : 0;
-  if (meoBad > 0) out.push({ lv: 'no', t: `MEO: ${meoBad} gyártás csak javítás után lett jó` });
+  if (meoBad > 0) out.push({ lv: 'no', t: `Minőségellenőrzés: ${meoBad} tételt javítani kellett, mielőtt jó lett` });
   const waitV = (valk?.rows || []).filter((r) => r.st === 'wa' && r.date);
-  if (waitV.length) out.push({ lv: 'wa', t: `Valk heti lap jóváhagyásra vár: ${waitV.map((r) => r.week).join(', ')}` });
-  if (rb?.has && rb.stops > 0) out.push({ lv: 'wa', t: `A robot ${rb.stops}× állt meg hibával` });
+  if (waitV.length) out.push({ lv: 'wa', t: `Karbantartási ellenőrzés jóváhagyásra vár: ${waitV.map((r) => r.week).join(', ')}` });
   // ami jól ment
-  if (gy?.closed) out.push({ lv: 'ok', t: `${gy.closed} gyártás lezárva, ${gy.pieces} db${gy.firstOk === gy.closed ? ', mind elsőre jó a MEO-n' : ''}` });
+  if (gy?.closed) out.push({ lv: 'ok', t: `${gy.pieces} darab készült el a roboton${gy.firstOk === gy.closed ? ', mind elsőre jó lett az ellenőrzésen' : ''}` });
   const act = (pt?.rows || []).filter((r) => r.newV || r.tests);
-  if (act.length) out.push({ lv: 'ok', t: `Programozás: ${[pt.newV ? `${pt.newV} új verzió` : '', pt.tests ? `${pt.tests} teszt` : ''].filter(Boolean).join(', ')} (${list(act.map((r) => r.sku))})` });
+  if (act.length) out.push({ lv: 'ok', t: `Robotprogramozás: ${list(act.map((r) => r.sku))}` });
   const auto = (pt?.rows || []).filter((r) => r.ps === 'auto' && (r.newV || r.tests));   // csak ami ebben az időszakban mozdult
-  if (auto.length) out.push({ lv: 'ok', t: `Automatizált termék: ${list(auto.map((r) => r.sku), 3)}` });
-  if (valk && valk.weeks && !miss.length && !waitV.length && valk.approved === valk.weeks) out.push({ lv: 'ok', t: 'Valk karbantartás rendben, minden lap jóváhagyva' });
+  if (auto.length) out.push({ lv: 'ok', t: `Gyártható a roboton: ${list(auto.map((r) => r.sku), 3)}` });
+  if (valk && valk.weeks && !miss.length && !waitV.length && valk.approved === valk.weeks) out.push({ lv: 'ok', t: 'A robot karbantartása rendben' });
   return out;
+}
+
+// ---------------------------------------------------------------------
+// A főnöknek érthető mondatok (Alex, 2026-12-17: „úgy írj mindent, hogy a főnök értse”)
+// ---------------------------------------------------------------------
+/** Valk karbantartás: minden rendben → egy sor; különben hetenként, ami történt. lv: ok / wa / no / gr */
+export function repValkLines(valk) {
+  if (!valk) return { ok: false, lines: [] };
+  const lines = [];
+  for (const r of valk.rows) {
+    const extra = [r.action ? `${r.action} beavatkozás kellett` : '', r.parts ? `cserélt alkatrész: ${r.parts}` : '', r.skip ? `${r.skip} pont kimaradt` : ''].filter(Boolean);
+    if (r.st === 'no') lines.push({ lv: 'no', t: `${r.week}: az ellenőrzés elmaradt` });
+    else if (r.st === 'gr') lines.push({ lv: 'gr', t: `${r.week}: nem volt gyártás, nem kellett ellenőrizni` });
+    else if (!r.date) lines.push({ lv: 'wa', t: `${r.week}: az ellenőrzés még hátra van` });
+    else if (r.st === 'wa') lines.push({ lv: 'wa', t: `${r.week}: elkészült, jóváhagyásra vár${extra.length ? ' – ' + extra.join(', ') : ''}` });
+    else if (extra.length) lines.push({ lv: 'ok', t: `${r.week}: elkészült – ${extra.join(', ')}` });
+  }
+  const ok = !lines.some((x) => x.lv === 'no' || x.lv === 'wa') && valk.rows.some((r) => r.date);
+  return { ok, lines };
+}
+/** Robot programok termékenként egy mondatban: mit lehet vele most (gyártható / tesztelés alatt …) + mi volt vele az időszakban. */
+export function repPtLines(pt) {
+  return (pt?.rows || []).map((r) => {
+    let lv, t;
+    if (r.ps === 'auto') { lv = 'ok'; t = 'Gyártható a roboton'; }
+    else if (r.fix) { lv = 'no'; t = `Tesztelés alatt – még ${r.fix} programrészt javítani kell`; }
+    else if (r.tweak) { lv = 'wa'; t = `Majdnem kész – ${r.tweak} programrészen kis finomítás van hátra`; }
+    else if (r.wait) { lv = 'wa'; t = `Programozás alatt – ${r.wait} programrész még nem volt kipróbálva`; }
+    else if (r.ok === r.parts) { lv = 'ok'; t = 'A program kész, a próbák sikeresek'; }
+    else { lv = 'gr'; t = r.psT; }
+    const did = [r.newV ? `${r.newV}× javítottam a programon` : '', r.tests ? `${r.tests} próba a roboton` : ''].filter(Boolean).join(', ');
+    return { sku: r.sku, name: r.name, lv, t, did };
+  });
 }
 
 /** Időtartam: „41 ó 20 p”, „35 p”, „–” (0-nál a dash jelzi, hogy nincs adat, ha empty = true). */

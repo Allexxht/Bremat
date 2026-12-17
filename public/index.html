@@ -1303,11 +1303,18 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 .jl-hlc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 22px; }
 .rep-paper.rep-c .jl-hlc { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .jl-hl h3 { margin: 0 0 6px; font: 700 13.5px/1.2 'Work Sans', sans-serif; }
-.jl-hl p { display: flex; gap: 9px; align-items: baseline; margin: 0 0 4px; font-size: 13.5px; }
-.jl-hl p i { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 700 11px/1 'Work Sans', sans-serif; color: #fff !important; transform: translateY(2px); }
-.jl-hl p.ok i { background: var(--jl-green); } .jl-hl p.wa i { background: var(--jl-yel); } .jl-hl p.no i { background: var(--jl-red); }
-.jl-hl p.no { color: #8a2a1b !important; font-weight: 600; }
-.jl-bad { color: var(--jl-red) !important; font-weight: 700; }
+.jl-bad { color: var(--jl-red) !important; font-weight: 700; } .jl-mu { color: var(--jl-mut) !important; }
+.jl-kn { margin: 0 0 2px; font-size: 11.5px; color: var(--jl-mut) !important; }
+.jl-ln p, .jl-hl p { display: flex; gap: 9px; align-items: baseline; margin: 0 0 4px; font-size: 13.5px; }
+.jl-ln p i, .jl-hl p i { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 700 11px/1 'Work Sans', sans-serif; color: #fff !important; transform: translateY(2px); }
+:is(.jl-ln, .jl-hl) p.ok i { background: var(--jl-green); } :is(.jl-ln, .jl-hl) p.wa i { background: var(--jl-yel); } :is(.jl-ln, .jl-hl) p.no i { background: var(--jl-red); } :is(.jl-ln, .jl-hl) p.gr i { background: #b8c0c8; }
+:is(.jl-ln, .jl-hl) p.no { color: #8a2a1b !important; font-weight: 600; }
+.jl-st { font-weight: 600; } .jl-st.ok { color: #1c6b33 !important; } .jl-st.no { color: var(--jl-red) !important; } .jl-st.wa { color: #7a5a00 !important; } .jl-st.gr { color: var(--jl-mut) !important; }
+.jl-rb p { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.2em; gap: 8px; align-items: baseline; margin: 0 0 4px; font-size: 13.5px; }
+.jl-rb p b { white-space: nowrap; } .jl-rb p em { font-style: normal; text-align: right; color: var(--jl-mut) !important; font-size: 12px; }
+.jl-rb i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; } .jl-rb i.r, .jl-rbb .r { background: #9fc5e8; } .jl-rb i.a, .jl-rbb .a { background: var(--jl-blue); }
+.jl-rbb { height: 16px; background: var(--jl-soft); border: 1px solid var(--jl-line); border-radius: 5px; overflow: hidden; margin: 2px 0 8px; }
+.jl-rbb .r, .jl-rbb .a { height: 100%; min-width: 2px; }
 .jl-tb tr.bad td { background: #fdf1ef; }
 .jl-cm { margin: 12px 0 4px; padding: 10px 12px; border-left: 4px solid var(--jl-lime); background: var(--jl-soft); border-radius: 0 8px 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rep-paper h2 { font: 700 17px/1.2 'Work Sans', sans-serif; margin: 30px 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; break-after: avoid; }
@@ -1399,7 +1406,7 @@ import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedC
 import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice } from '/gyartas.js';
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
-import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repHighlights, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
+import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repHighlights, repValkLines, repPtLines, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -3953,23 +3960,23 @@ function repHtml(P, X) {
   const { PP, nap, napPrev, napErr, gy, gyPrev, rb, rbPrev, valk, pt, memo } = X;
   const kpi = (t, v, sub = '', cls = '') => `<div class="jl-k"><span>${esc(t)}</span><b>${esc(v)}</b><i class="${cls}">${esc(sub)}</i></div>`;
   // változás az előzőhöz: nyíl + szín; sense 1 = több a jobb, −1 = több a rosszabb (túlóra), 0 = semleges
-  const vs = (d) => (d ? `${d.startsWith('+') ? '▲ ' : d.startsWith('−') ? '▼ ' : ''}${d} vs ${PP.vsName}` : '');
+  const vsT = P.kind === 'het' ? 'az előző héthez képest' : 'az előző hónaphoz képest';
+  const vs = (d) => (!d ? '' : d === '±0' ? 'ugyanannyi' : `${d.startsWith('+') ? '▲ ' : '▼ '}${d.slice(1)} ${d.startsWith('+') ? 'több' : 'kevesebb'}`);   // mihez: a sor alatti jegyzet
   const up = (d, sense = 1) => { const s = d && d.startsWith('+') ? 1 : d && d.startsWith('−') ? -1 : 0; return !s ? '' : !sense ? 'ne' : s * sense > 0 ? 'up' : 'dn'; };
   // nagy számok
-  const wD = nap ? repDelta(nap.work, napPrev?.work) : null;
+  const wD = nap && napPrev?.work ? repDelta(nap.work, napPrev.work) : null;   // előző 0 (még nem mértünk) → nincs nyíl
   const k1 = nap ? kpi('Munkaidő', repDur(nap.work), vs(wD) || `${nap.workDays} nap`, up(wD, 0)) : kpi('Munkaidő', '–', 'nincs adat');
   const otD = nap && napPrev && !nap.otFrom ? repDelta(nap.over, napPrev.over) : null;
   const otN = nap ? nap.cols.filter((c) => c.over).length : 0;
   const k2 = nap ? kpi('Túlóra', repDur(nap.over), vs(otD) || (otN ? `${otN} napon` : ''), up(otD, -1)) : kpi('Túlóra', '–', 'nincs adat');
   const pcsRobot = rb.has, pcs = pcsRobot ? rb.done : gy.pieces;
-  const pcsD = pcsRobot ? (rbPrev.has ? repDelta(rb.done, rbPrev.done, 'db') : null) : repDelta(gy.pieces, gyPrev.pieces, 'db');
+  const pcsD = pcsRobot ? (rbPrev.has && rbPrev.done ? repDelta(rb.done, rbPrev.done, 'db') : null) : gyPrev.pieces ? repDelta(gy.pieces, gyPrev.pieces, 'db') : null;
   const k3 = kpi('Kész darab', `${pcs} db`, vs(pcsD), up(pcsD));
-  const arcD = rb.has && rbPrev.has ? repDelta(rb.arc * 1000, rbPrev.arc * 1000) : null;
-  const k4 = rb.has ? kpi('Robot ívidő', repDur(rb.arc * 1000), vs(arcD) || `futás ${repDur(rb.run * 1000)}`, up(arcD)) : kpi('Robot ívidő', '–', 'nincs robot mentés');
+  const arcD = rb.has && rbPrev.has && rbPrev.arc ? repDelta(rb.arc * 1000, rbPrev.arc * 1000) : null;
+  const k4 = rb.has ? kpi('A robot hegesztett', repDur(rb.arc * 1000), vs(arcD), up(arcD)) : kpi('A robot hegesztett', '–', 'nincs adat');
   let k5;
-  if (!valk) k5 = kpi('Valk heti lap', '–', 'nincs adat');
-  else if (P.kind === 'het') { const r = valk.rows.find((x) => x.date) || valk.rows[0]; k5 = kpi('Valk heti lap', !r ? '–' : r.st === 'ok' ? 'Kész' : r.date ? 'Beküldve' : r.st === 'gr' ? 'Nem üzemelt' : r.st === 'no' ? 'Hiányzik' : 'Még nincs', r?.st === 'ok' ? 'jóváhagyva' : r?.date ? 'jóváhagyásra vár' : '', r?.st === 'no' ? 'dn' : ''); }
-  else k5 = kpi('Valk heti lapok', `${valk.filled} / ${valk.weeks}`, valk.missing ? `${valk.missing} hiányzik` : `${valk.approved} jóváhagyva`, valk.missing ? 'dn' : '');
+  if (!valk) k5 = kpi('Robot karbantartás', '–', 'nincs adat');
+  else { const v = repValkLines(valk); k5 = kpi('Robot karbantartás', v.ok ? 'Rendben' : valk.missing ? 'Elmaradt' : v.lines.length ? 'Még hátra van' : '–', valk.missing ? `${valk.missing} hét kimaradt` : '', valk.missing ? 'dn' : v.ok ? 'up' : ''); }
   // Munkanapló
   const mx = nap ? Math.max(1, ...nap.cols.map((c) => c.work)) : 1;
   const tmax = nap?.by.length ? nap.by[0][1] : 1;
@@ -3983,45 +3990,48 @@ function repHtml(P, X) {
       ${nap.done || nap.missed.length ? `<p class="jl-small">${nap.done ? `<b>${nap.done} kész feladat:</b> ${esc(nap.doneNames.slice(0, 8).join(' · '))}${nap.doneNames.length > 8 ? ' …' : ''}` : ''}${nap.missed.length ? ` Nem volt bent: ${esc(nap.missed.map(shortDay).join(', '))}.` : ''}</p>` : ''}
     </div></div>`;
   // Gyártás
-  const yes = (v) => (v === true ? 'igen' : v === false ? '<b class="jl-bad">nem</b>' : '–');
-  const pill = (st, t) => `<span class="jl-pill ${st}">${esc(t)}</span>`;
-  const gyCls = { done: 'ok', meo: 'wa', run: 'bl', wait: 'gr' };
-  const gyHtml = !gy.rows.length ? `<p class="jl-small">${P.kind === 'het' ? 'A héten' : 'A hónapban'} nem volt gyártás.</p>` : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th class="n">Darab</th><th>Állapot</th><th class="n">Robotnál</th><th class="n">Idő/db</th><th class="n">Javítás</th><th>MEO elsőre jó</th></tr></thead><tbody>
-    ${gy.rows.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}</td><td class="n">${r.pieces}</td><td>${pill(gyCls[r.state] || 'gr', r.stateT)}</td><td class="n">${esc(repDur(r.total))}</td><td class="n">${r.perPiece ? esc(repDur(r.perPiece)) : '–'}</td><td class="n">${esc(repDur(r.jav, true))}</td><td>${r.done ? yes(r.firstOk) : '–'}</td></tr>`).join('')}
-    <tr class="sum"><td>Összesen</td><td class="n">${gy.rows.reduce((a, r) => a + r.pieces, 0)}</td><td>${gy.closed} lezárva</td><td class="n">${esc(repDur(gy.total))}</td><td class="n">${gy.perPiece ? esc(repDur(gy.perPiece)) : '–'}</td><td class="n">${esc(repDur(gy.jav, true))}</td><td>${gy.closed ? `<span class="${gy.firstOk < gy.closed ? 'jl-bad' : ''}">${gy.firstOk} / ${gy.closed}</span>` : '–'}</td></tr></tbody></table>`;
-  // Robot
+  // Gyártás: mennyi készült, mennyi idő ment rá (Alex, 12-17: „megéri-e a roboton”)
+  const okT = (r) => (!r.done ? '<span class="jl-mu">még tart</span>' : r.firstOk ? 'elsőre jó' : '<b class="jl-bad">javítás után jó</b>');
+  const gyHtml = !gy.rows.length ? `<p class="jl-small">${P.kind === 'het' ? 'A héten' : 'A hónapban'} nem volt gyártás a roboton.</p>` : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th class="n">Darab</th><th class="n">Idő összesen</th><th class="n">1 darab</th><th>Ellenőrzésen</th></tr></thead><tbody>
+    ${gy.rows.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}</td><td class="n">${r.pieces}</td><td class="n">${esc(repDur(r.total))}</td><td class="n">${r.perPiece ? esc(repDur(r.perPiece)) : '–'}</td><td>${okT(r)}</td></tr>`).join('')}
+    ${gy.rows.length > 1 ? `<tr class="sum"><td>Összesen</td><td class="n">${gy.rows.reduce((a, r) => a + r.pieces, 0)}</td><td class="n">${esc(repDur(gy.total))}</td><td class="n">${gy.perPiece ? esc(repDur(gy.perPiece)) : '–'}</td><td>${gy.closed ? `${gy.firstOk} / ${gy.closed} elsőre jó` : ''}</td></tr>` : ''}</tbody></table>`;
+  // Robot: bekapcsolva → ebből dolgozott → ebből hegesztett (Alex, 12-17; hibakód nem kell)
   const amx = Math.max(1, ...rb.cols.map((c) => c.arc));
-  const rbHtml = !rb.has ? '<p class="jl-small">Nincs robot mentés erre az időszakra.</p>' : `<div class="jl-two"><div>
-      <table class="jl-tb"><tbody><tr><td>Futás</td><td class="n"><b>${esc(repDur(rb.run * 1000))}</b></td></tr><tr><td>Ívidő</td><td class="n"><b>${esc(repDur(rb.arc * 1000))}</b></td></tr>
-        <tr><td>Megállás (hiba + alarm)</td><td class="n"><b>${rb.stops}</b></td></tr></tbody></table>
-      <div class="jl-sub" style="margin-top:10px">Ívidő ${P.kind === 'het' ? 'naponta' : 'hetente'}</div>
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const rbHtml = !rb.has ? '<p class="jl-small">Erre az időszakra nincs adat a robotból.</p>' : `<div class="jl-two"><div>
+      <div class="jl-rb">
+        <p><span>Bekapcsolva</span><b>${esc(repDur(rb.pon * 1000))}</b><em></em></p>
+        <div class="jl-rbb"><div class="r" style="width:${pct(rb.run, rb.pon)}%"><div class="a" style="width:${pct(rb.arc, rb.run)}%"></div></div></div>
+        <p><span><i class="r"></i>Ebből dolgozott (mozgott)</span><b>${esc(repDur(rb.run * 1000))}</b><em>${pct(rb.run, rb.pon)}%</em></p>
+        <p><span><i class="a"></i>Ebből hegesztett</span><b>${esc(repDur(rb.arc * 1000))}</b><em>${pct(rb.arc, rb.pon)}%</em></p>
+      </div>
+      ${rb.done ? `<p class="jl-small">A robot számlálója szerint <b>${rb.done} darab</b> készült el.</p>` : ''}
+    </div><div>
+      <div class="jl-sub">Hegesztés ${P.kind === 'het' ? 'naponta' : 'hetente'}</div>
       <div class="jl-cols sm">${rb.cols.map((c) => `<div class="jl-col"><span class="jl-v">${c.arc >= 60 ? esc(repDur(c.arc * 1000)) : ''}</span><div class="jl-bar" style="height:${(c.arc / amx) * 72}%"><div style="flex:1;background:var(--jl-blue)"></div></div></div>`).join('')}</div>
       <div class="jl-lbl">${rb.cols.map((c) => `<span>${esc(c.l)}</span>`).join('')}</div>
-    </div><div>
-      ${rb.pieces.length ? `<table class="jl-tb"><thead><tr><th>Kész darab termékenként</th><th class="n">Darab</th></tr></thead><tbody>
-        ${rb.pieces.map((g) => `<tr><td><b>${esc(g.name)}</b>${g.vars ? `<small>${g.vars.map((v) => `${esc(v.label)}: ${v.count}`).join(' · ')}</small>` : ''}</td><td class="n">${g.done}</td></tr>`).join('')}
-        <tr class="sum"><td>Összesen</td><td class="n">${rb.done}</td></tr></tbody></table>` : '<p class="jl-small">Nincs darabszám.</p>'}
     </div></div>`;
-  // Valk
-  const valkHtml = !valk ? '<p class="jl-small">A Valk heti lapok nem töltődtek be.</p>' : `<table class="jl-tb jl-stack"><thead><tr><th>Hét</th><th>Dátum</th><th>Kitöltötte</th><th>Állapot</th><th class="n">Beavatkozás</th><th class="n">Elmaradt</th><th>Alkatrész</th></tr></thead><tbody>
-    ${valk.rows.map((r) => `<tr${r.st === 'no' ? ' class="bad"' : ''}><td class="nw">${esc(r.week)}</td><td class="nw">${r.date ? esc(shortDay(r.date)) : ''}</td><td>${esc(r.who)}</td><td>${pill(r.st, r.stT)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td><td class="n">${r.action ?? ''}</td><td class="n">${r.skip ?? ''}</td><td>${esc(r.parts)}</td></tr>`).join('')}</tbody></table>`;
-  // Programok
-  const ptc = [['ok', 'var(--jl-green)'], ['tweak', 'var(--jl-yel)'], ['fix', 'var(--jl-red)'], ['wait', '#b8c0c8']];
-  const chg = (r) => [r.newV ? `${r.newV} új verzió` : '', r.tests ? `${r.tests} teszt` : ''].filter(Boolean).join(' · ') || '–';
+  // Valk: rendben → egy sor; ha volt valami, hetenként
+  const line = (x) => `<p class="${x.lv}"><i>${x.lv === 'ok' ? '✓' : x.lv === 'gr' ? '–' : '!'}</i>${esc(x.t)}</p>`;
+  const vl = repValkLines(valk);
+  const valkHtml = !valk ? '<p class="jl-small">Nincs adat.</p>' : `<div class="jl-ln">${vl.ok ? line({ lv: 'ok', t: valk.filled > 1 ? 'Rendben – a heti ellenőrzések elkészültek, jóvá vannak hagyva.' : 'Rendben – a heti ellenőrzés elkészült, jóvá van hagyva.' }) : ''}${vl.lines.map(line).join('')}</div>`;
+  // Programok: termékenként egy mondat
+  const ptl = repPtLines(pt);
+  const ptHtml = !ptl.length ? '<p class="jl-small">Nincs mozgás a robotprogramokban.</p>' : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th>Hol tart</th><th>${P.kind === 'het' ? 'A héten' : 'A hónapban'}</th></tr></thead><tbody>
+    ${ptl.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}</td><td><span class="jl-st ${r.lv}">${esc(r.t)}</span></td><td>${esc(r.did || '–')}</td></tr>`).join('')}</tbody></table>`;
   const hl = repHighlights({ gy, valk, pt, rb });   // bal oszlop: gond / figyelni, jobb: ami jól ment
-  const hlCol = (a) => (a.length ? `<div>${a.map((x) => `<p class="${x.lv}"><i>${x.lv === 'ok' ? '✓' : '!'}</i>${esc(x.t)}</p>`).join('')}</div>` : '');
-  const ptHtml = !pt.rows.length ? '<p class="jl-small">Nincs termék a Robot programokban.</p>' : `<table class="jl-tb jl-stack"><thead><tr><th>Termék</th><th>Részek</th><th class="n">Kész</th><th class="n">Finomítás</th><th class="n">Javítani</th><th class="n">Tesztre vár</th><th>${P.kind === 'het' ? 'A héten' : 'A hónapban'}</th></tr></thead><tbody>
-    ${pt.rows.map((r) => `<tr><td><b>${esc(r.sku)}</b>${r.name ? ` ${esc(r.name)}` : ''}<small>${esc(r.psT)}</small></td><td><div class="jl-pb">${ptc.map(([k, c]) => (r[k] ? `<div style="width:${(r[k] / r.parts) * 100}%;background:${c}"></div>` : '')).join('')}</div></td>${ptc.map(([k]) => `<td class="n">${k === 'fix' && r[k] ? `<b class="jl-bad">${r[k]}</b>` : r[k]}</td>`).join('')}<td>${esc(chg(r))}</td></tr>`).join('')}</tbody></table>`;
+  const hlCol = (a) => (a.length ? `<div>${a.map(line).join('')}</div>` : '');
   return `<header class="jl-ph"><div><div class="jl-bm">BREMAT</div><h1>${esc(P.title)}</h1></div>
       <div class="jl-meta">${esc(P.range)}<br>Készítette: ${esc(repName())}<br>Készült: ${esc(repNow())}</div></header>
     <div class="jl-kpi">${k1}${k2}${k3}${k4}${k5}</div>
+    <p class="jl-kn">A ▲▼ nyilak ${vsT} mutatják a változást.</p>
     ${hl.length ? `<section class="jl-hl"><h3>${P.kind === 'het' ? 'A hét lényege' : 'A hónap lényege'}</h3><div class="jl-hlc">${hlCol(hl.filter((x) => x.lv !== 'ok'))}${hlCol(hl.filter((x) => x.lv === 'ok'))}</div></section>` : ''}
     ${memo?.text ? `<div class="jl-cm">${esc(memo.text)}</div>` : ''}
     <h2>Munkanapló</h2>${napHtml}
-    <h2>Gyártás kísérő</h2>${gyHtml}
-    <h2>Robot</h2>${rbHtml}
-    <h2>Valk karbantartás</h2>${valkHtml}
-    <h2>Robot programok</h2>${ptHtml}
+    <h2>Gyártás a roboton</h2>${gyHtml}
+    <h2>A robot ideje</h2>${rbHtml}
+    <h2>A robot karbantartása</h2>${valkHtml}
+    <h2>Robotprogramok (új termékek betanítása)</h2>${ptHtml}
     <footer class="jl-foot"><span>BREMAT Központ</span><span>${esc(P.key)}</span></footer>`;
 }
 
