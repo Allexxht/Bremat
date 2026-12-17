@@ -43,8 +43,8 @@
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '/#/projektek' },
     { t: 'Beállítások', s: 'Megjelenés, név, belépés', k: 'settings', u: '/#/beallitasok' },
   ].map((p) => ({ ...p, u: HELYI ? WEB + p.u : DEMO ? p.u.replace(/^\/(#|$)/, '/?demo$1').replace(/^\/(naplo|valk)\/$/, '/$1/?demo') : p.u }));
-  const COLOR = { naplo: '#0a9bb0', valk: '#e0244a', pt: '#3366ff', gy: '#0e8ea3', rb: '#2f9e44', ae: '#ff6a3d', idea: '#e39400', proj: '#8a4dff', settings: '#7b3fe4', files: '#e0244a' };
-  const ICON = { naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', gy: 'precision_manufacturing', rb: 'monitoring', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', settings: 'settings', files: 'folder_supervised', box: 'package_2', page: 'description' };
+  const COLOR = { naplo: '#0a9bb0', valk: '#e0244a', pt: '#3366ff', gy: '#0e8ea3', rb: '#2f9e44', ae: '#ff6a3d', idea: '#e39400', proj: '#8a4dff', settings: '#7b3fe4', files: '#e0244a', tk: '#6f8a12' };
+  const ICON = { naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', gy: 'precision_manufacturing', rb: 'monitoring', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', settings: 'settings', files: 'folder_supervised', box: 'package_2', page: 'description', tk: 'inventory_2' };
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

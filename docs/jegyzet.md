@@ -881,6 +881,20 @@ Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menth
   másolatot 186 mm szélesen megmér, és felezéssel megkeresi a legnagyobb zoomot (`--rep-z`, min. 50%), amivel 1 A4-re fér.
   Demóban: heti 100%, havi ~79%. A Ctrl+P nem kicsinyít, csak a gomb.
 
+## Termék adatlap (2026. december 17., Alex kérése)
+- Makett: https://claude.ai/artifact/KNPmMoXDdJsDsE8dGkrvoR (Alex: „ez szuper, csináld is meg”).
+- `#/termek` (az utoljára nézett vagy az első termék), `#/termek/<id>`. Bal sáv / dokk: „Termékek”; kezdőlap widget `tk`; a kereső
+  „<cikkszám> adatlap” sort ad. Új adatfelvétel nincs, minden a meglévőből: Robot programok (`pt_list`), Gyártás (`gy_list`),
+  Robot napló (`rb_list`). Logika: `public/termek.js` (`tkSheet`, `tkOrder`, `tkBadge`, `tkName`), teszt: `tests/termek.test.mjs`.
+- Bal oldalt a termékek (ami most megy, elöl: Gyártás megy → Teszt megy → Tesztelés alatt → Automatizált → Áll → Munkán kívül),
+  jobbra: „Most” sáv (futó gyártás / teszt), 4 szám (kész darab a lezárt gyártásokból + a robot számlálója, ha már számolt;
+  idő / darab a robotnál és a változás az első gyártáshoz; MEO elsőre jó; kézi perc / darab), Útja eddig (programozás → tesztek →
+  automatizált → gyártás), Programok, Darab és idő gyártásonként (kapszula oszlopok, utolsó 6), Gyártások tábla.
+- Termékcsoport (egy mappa, több termék): felül Mindkettő / termékenként. A gyártás darabja a tétel `key`-e (a program kulcsa)
+  szerint, a programok a termékéi + a közösek; az idő / darab a teljes gyártásból (a szakaszok nem bonthatók termékre).
+- Kézi perc / darab: Robot programok művelet `hand { sub, min }` → `p.hand[sub | '_']` (olvasó nem írja). Spórolás =
+  (kézi − robot perc / darab) × kész darab. A „+ Új gyártás” gomb a Gyártás oldal űrlapját a termékkel nyitja (`sessionStorage gy-uj`).
+
 ## ARC-EYE edző (`/arceye/`)
 - Önálló, egyfájlos oldal: `public/arceye/index.html` (2026-11-19-i edző, 2026-11-26-án került a Központba).
   Küldetések, Beállítás-iskola, Éles feladat, Képernyő, Hibakereső, Gyorskérdések, Programrakó.

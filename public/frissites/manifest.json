@@ -1,5 +1,5 @@
 {
-  "version": "c05e668a48f2",
+  "version": "572f028f8e16",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
@@ -57,9 +57,9 @@
     },
     {
       "p": "BrematKozpont/web/fejlec.js",
-      "sha256": "ed725fec26e1b951bf88836077f7361c8254a33d27bc16325274fdeb76a9d69d",
-      "size": 7000,
-      "u": "f/ed725fec26e1b951bf88836077f7361c8254a33d27bc16325274fdeb76a9d69d"
+      "sha256": "d461a756dfda55c56fa1bcace3a86b617993c74c7fe687730b20924dbf4cabf0",
+      "size": 7034,
+      "u": "f/d461a756dfda55c56fa1bcace3a86b617993c74c7fe687730b20924dbf4cabf0"
     }
   ]
 }
