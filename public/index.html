@@ -889,6 +889,7 @@ html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"
 html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { display: none !important; }   /* teszt indítás / szakasz / vége (dec. 7.) */
 /* ---------- Robot napló (#/robot, 2026. dec. 9.) ---------- */
 .hw-c-rb, .hw-rb { --c: #2f9e44; }
+.hw-c-tk, .hw-tk { --c: #6f8a12; }
 .hw-c-rep, .hw-rep { --c: #7a8f12; }
 .rb-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 .rb-cal .h { font-size: 12px; color: var(--muted); text-align: center; font-weight: 700; }
@@ -1001,6 +1002,72 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .gy-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin: 8px 0; }
 .gy-legend i, .gy-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .gy-scroll { overflow-x: auto; }
+/* Termék adatlap (#/termek, 2026. dec. 17.): bal oldalt a termékek, jobbra egy termék minden adata */
+.tk-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
+.tk-list h2 { margin: 2px 4px 10px; font: 600 21px var(--display); }
+.tk-list nav { display: flex; flex-direction: column; gap: 8px; }
+.tk-li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--hover); color: var(--text); text-decoration: none; border: 1px solid transparent; transition: background .2s; }
+.tk-li:hover { background: var(--active, var(--hover)); }
+.tk-li.on { background: var(--glass-strong); border-color: var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+html.tabla .tk-li { background: var(--tb-panel); } html.tabla .tk-li:hover { background: var(--tb-panel-hover); } html.tabla .tk-li.on { background: rgba(255, 255, 255, .18); border-color: transparent; }
+.tk-li b { font-size: 15px; line-height: 1.25; } .tk-li small { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+.tk-b { --c: var(--muted); display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.tk-b.b-gy { color: var(--tb-lime-ink, #fff); background: var(--tb-lime, var(--st-ok)); }
+.tk-b.b-run, .tk-b.b-test { --c: var(--st-wait); } .tk-b.b-auto { --c: var(--st-auto); } .tk-b.b-done { --c: var(--st-ok); }
+html.tabla .tk-b.b-run, html.tabla .tk-b.b-test { color: #06263a; background: var(--tb-blue); } html.tabla .tk-b.b-auto { --c: #e3ef6a; } html.tabla .tk-b.b-done { --c: #9be07a; }
+.tk-sheet { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tk-head { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; justify-content: space-between; }
+.tk-ttl small { color: var(--muted); font-size: 14px; }
+.tk-ttl h1 { margin: 2px 0 10px; font: 600 clamp(30px, 4vw, 42px)/1.05 var(--display); letter-spacing: -.01em; }
+.tk-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-pill { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--hover); color: var(--text); font: 600 14.5px var(--body); cursor: pointer; }
+.tk-pill.on { background: var(--text); color: var(--bg, #fff); border-color: transparent; }
+html.tabla .tk-pill { background: var(--tb-chip); border-color: transparent; } html.tabla .tk-pill.on { background: #fff; color: #1b2a38; }
+.tk-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-now { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; color: var(--text); text-decoration: none;
+  background: color-mix(in srgb, var(--tb-lime, var(--st-ok)) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tb-lime, var(--st-ok)) 40%, transparent); }
+.tk-now .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--tb-lime, var(--st-ok)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tb-lime, var(--st-ok)) 25%, transparent); }
+.tk-now span { flex: 1; display: flex; flex-direction: column; } .tk-now small { color: var(--muted); font-size: 13.5px; }
+.tk-now em { font-style: normal; font-weight: 700; color: var(--tb-lime, var(--st-ok)); text-decoration: underline; }
+.tk-note { display: flex; gap: 8px; align-items: flex-start; margin: -6px 4px 0; color: var(--muted); font-size: 14px; } .tk-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.tk-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tk-k { padding: 16px 18px; border-radius: 22px; display: flex; flex-direction: column; gap: 2px; }
+.tk-k > span { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.tk-k > b { font: 600 34px/1.15 var(--display); letter-spacing: -.02em; white-space: nowrap; }
+.tk-k small { color: var(--muted); font-size: 12.5px; } .tk-k em, .tk-box em { font-style: normal; }
+.tk-k .up, .tk-box .up { color: var(--st-ok); } .tk-k .dn { color: var(--st-fix); }
+html.tabla .tk-k .up { color: #9be07a; } html.tabla .tk-k .dn { color: #ffb08a; }
+.tk-hand { border: 1px dashed var(--line); }
+.tk-in { display: flex; align-items: center; gap: 8px; margin: 4px 0 4px; font-weight: 600; }
+.tk-in input { width: 84px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--hover); color: var(--text); font: 600 20px var(--display); text-align: center; }
+.tk-box { padding: 16px 20px; border-radius: 22px; min-width: 0; }
+.tk-box h2 { margin: 0 0 10px; font: 600 17px var(--display); }
+.tk-sm { margin: -6px 0 10px; font-size: 12.5px; }
+.tk-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tk-path li { display: flex; flex-direction: column; gap: 1px; color: var(--muted); }
+.tk-path i { height: 10px; border-radius: 999px; background: var(--line); margin-bottom: 7px; }
+.tk-path li.on { color: var(--text); } .tk-path li.on.p-prog i { background: var(--pt, #8fb4ff); } .tk-path li.on.p-test i { background: var(--st-wait); }
+.tk-path li.on.p-auto i, .tk-path li.on.p-gy i { background: var(--tb-lime, var(--st-auto)); }
+.tk-path small { font-size: 12.5px; color: var(--muted); }
+.tk-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.tk-two > .tk-box:only-child { grid-column: 1 / -1; }
+.tk-tb td a { color: inherit; text-decoration: none; } .tk-tb td a:hover { text-decoration: underline; }
+.tk-tb tr.tk-dim td { opacity: .62; } .tk-tb tfoot td { font-weight: 700; border-bottom: 0; } .tk-bad { color: var(--st-fix); font-weight: 600; }
+html.tabla .tk-bad { color: #ffb08a; }
+.tk-cols { display: flex; align-items: flex-end; justify-content: space-around; gap: 10px; height: 200px; }
+.tk-col span { white-space: nowrap; }
+.tk-col { flex: 0 1 64px; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; color: var(--text); text-decoration: none; font-size: 12.5px; }
+.tk-col b { font-size: 15px; } .tk-col i { width: 42px; max-width: 100%; border-radius: 999px; background: color-mix(in srgb, var(--text) 22%, transparent); }
+.tk-col.live i { background: repeating-linear-gradient(135deg, var(--tb-lime, var(--st-ok)) 0 8px, color-mix(in srgb, var(--tb-lime, var(--st-ok)) 80%, #000) 8px 16px); }
+.tk-col small { color: var(--muted); } .tk-col.live small { color: var(--tb-lime, var(--st-ok)); font-weight: 700; }
+.tk-hw li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+@media (max-width: 900px) {
+  .tk-wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .tk-list nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; } .tk-list nav::-webkit-scrollbar { display: none; }
+  .tk-li { flex: none; width: 190px; }
+  .tk-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) { .tk-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .tk-k { padding: 14px; } .tk-path { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } .tk-k > b { font-size: 28px; } }
 .gy-tb { width: 100%; border-collapse: collapse; font-size: 14px; }
 .gy-tb th { text-align: left; font-size: 12.5px; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); }
 .gy-tb td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -1413,6 +1480,7 @@ import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, 
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
 import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repPtHide, repHighlights, repValkLines, repPtLines, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
+import { tkSheet, tkOrder, tkBadge, tkName } from '/termek.js';
 /* =====================================================================
    0. Régi címek: a heti lap a /valk/ címre költözött (régi könyvjelzők).
    ===================================================================== */
@@ -1755,6 +1823,18 @@ function demoGy(pts) {
       [t(3.1), { type: 'meo', ok: true }]]);
     list.push(g);
   }
+  // termékcsoport (Termék adatlap, dec. 17.): a konténer csőből 2 lezárt gyártás – jobbos + balos darab
+  const cp = pts.find((x) => (groupOf(x)?.subs.length || 0) > 1);
+  if (cp) {
+    const cg = groupOf(cp), cit = (n) => cg.subs.map((y) => y.parts[0] && { key: y.parts[0].key, label: y.tag || y.parts[0].name, n }).filter(Boolean);
+    [[9, 5, 4.4, false], [4, 4, 2.9, true]].forEach(([d, n, hh, ok], i) => {
+      const b = now - d * day, t = (h) => now - (b + h * H);
+      let g = gyNew(cp, { items: cit(n), info: '' }, { now: new Date(b - H), newId: () => `dg-cso-${i}` });
+      g = run(g, [[t(0), { type: 'phase', k: 'ele' }], [t(0.5), { type: 'phase', k: 'heg' }], [t(hh - 0.9), { type: 'phase', k: 'uto' }], [t(hh - 0.5), { type: 'phase', k: 'meo' }],
+        ...(ok ? [] : [[t(hh - 0.3), { type: 'meo', ok: false, text: '1 db varrat vége beégett' }], [t(hh - 0.2), { type: 'phase', k: 'jav' }], [t(hh), { type: 'phase', k: 'meo' }]]), [t(hh + 0.2), { type: 'meo', ok: true }]]);
+      list.push(g);
+    });
+  }
   let r = mk('dg-run', 3 * H, 5, 'a lakatos reggel szólt');
   r = run(r, [[95 * M, { type: 'phase', k: 'ele', info: 'köszörülés, anyag hozás' }], [70 * M, { type: 'phase', k: 'heg' }]]);
   list.push(r, mk('dg-wait', 40 * M, 6, 'holnap délelőtt'));
@@ -1809,7 +1889,7 @@ async function guarded(fn) {
    kereső, nagy óra + a műszakból hátralévő idő, színezett widgetek, alul dokk.
    A Widgetek panelen ki-be kapcsolható, mi látszik (csak ezen az eszközön).
    ===================================================================== */
-const MSYM = { home: 'home', rb: 'monitoring', rep: 'summarize', gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt' };
+const MSYM = { home: 'home', rb: 'monitoring', rep: 'summarize', gy: 'precision_manufacturing', naplo: 'edit_note', valk: 'assignment_turned_in', pt: 'smart_toy', ae: 'center_focus_strong', idea: 'lightbulb', proj: 'view_kanban', files: 'folder_supervised', settings: 'settings', search: 'search', tune: 'tune', shift: 'schedule', box: 'package_2', page: 'description', lock: 'lock', close: 'close', star: 'star', timer: 'timer', check: 'task_alt', tk: 'inventory_2' };
 const ms = (k, cls = '') => `<span class="ms ${cls}" aria-hidden="true">${MSYM[k] || k}</span>`;
 const HW_DEF = [
   ['shift', 'Műszak', 'Mennyi van hátra, következő szünet', 'shift', 'naplo'],
@@ -1818,6 +1898,7 @@ const HW_DEF = [
   ['gy', 'Gyártás', 'Mi megy most, MEO, havi darab', 'gy', 'gy'],
   ['rb', 'Robot napló', 'E heti futás, darab, megállás', 'rb', 'rb'],
   ['rep', 'Jelentés', 'Heti / havi összefoglaló a főnöknek (PDF)', 'rep', 'rep'],
+  ['tk', 'Termékek', 'Termékenként: programok, gyártás, darab', 'tk', 'tk'],
   ['valk', 'Valk heti lap', 'E heti lap, jóváhagyás', 'valk', 'valk'],
   ['files', 'Valk fájlok', 'Cellák, jigek, termékek – csak ezen a gépen', 'files', 'files'],
   ['ae', 'ARC-EYE edző', 'Szint és XP', 'ae', 'ae'],
@@ -1835,7 +1916,7 @@ function hwSet(k, on) { hwVis[k] = on; if (k === 'files' && on) store.set('kozpo
 
 // Dokk (2026. dec. 8.): a fő ikonok sorrendje és az elrejtett ikonok a Beállításokban (kozpont-dokk: { sor: [...], rejt: [...] }).
 // A Valk fájlok és a Beállítások ikon mindig a végén, elválasztó után.
-const DOCK_MAIN = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['rb', '#/robot', 'Robot napló'], ['rep', '#/jelentes', 'Jelentés'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek']];
+const DOCK_MAIN = [['naplo', '/naplo/', 'Munkanapló'], ['valk', '/valk/', 'Valk heti lap'], ['pt', '#/teszt', 'Robot programok'], ['gy', '#/gyartas', 'Gyártás'], ['rb', '#/robot', 'Robot napló'], ['rep', '#/jelentes', 'Jelentés'], ['tk', '#/termek', 'Termékek'], ['ae', '/arceye/', 'ARC-EYE edző'], ['idea', '#/otletek', 'Ötletek'], ['proj', '#/projektek', 'Projektek']];
 const dockTail = () => [...(helyiOn() ? [['files', HELYI_URL, 'Valk fájlok']] : []), ['settings', '#/beallitasok', 'Beállítások']];
 function dockPref() {
   try { const v = JSON.parse(store.get('kozpont-dokk') || '{}'); return { sor: Array.isArray(v.sor) ? v.sor : [], rejt: Array.isArray(v.rejt) ? v.rejt : [] }; }
@@ -1887,6 +1968,7 @@ const HW_SHELL = {
   gy: ['wide', '#/gyartas', 'Gyártás'],
   rb: ['wide', '#/robot', 'Robot napló'],
   rep: ['wide', '#/jelentes', 'Jelentés'],
+  tk: ['wide', '#/termek', 'Termékek'],
   valk: ['', '/valk/', 'Valk heti lap'],
   files: ['', HELYI_URL, 'Valk fájlok'],
   ae: ['', '/arceye/', 'ARC-EYE edző'],
@@ -1930,6 +2012,7 @@ const hwBase = () => [
     { t: 'Gyártás', s: 'Automatizált termékek: szakaszok, MEO, idő', k: 'gy', u: '#/gyartas' },
     { t: 'Robot napló', s: 'Mennyit ment a robot, darab, megállások', k: 'rb', u: '#/robot' },
     { t: 'Jelentés', s: 'Heti / havi összefoglaló a főnöknek, PDF', k: 'rep', u: '#/jelentes' },
+    { t: 'Termékek', s: 'Termék adatlap: programok, gyártás, darab', k: 'tk', u: '#/termek' },
     { t: 'ARC-EYE edző', s: 'Szenzorbeállítás gyakorlás', k: 'ae', u: '/arceye/' },
     { t: 'Ötletek', s: 'Amit meg akarok csinálni', k: 'idea', u: '#/otletek' },
     { t: 'Projektek', s: 'Tervek, rajzok, 3D oldalak', k: 'proj', u: '#/projektek' },
@@ -2007,6 +2090,7 @@ function renderHome() {
   if (hwVis.gy) loadGyIsland().catch((e) => hwErr('gy', e));
   if (hwVis.rb) loadRbIsland().catch((e) => hwErr('rb', e));
   if (hwVis.rep) loadRepIsland().catch((e) => hwErr('rep', e));
+  if (hwVis.tk) loadTkIsland().catch((e) => hwErr('tk', e));
   if (hwVis.proj && !roHidden('proj')) loadProjIsland().catch((e) => hwErr('proj', e));
   if (hwVis.ae) loadAeIsland();
   if (hwOn('files')) loadFilesIsland();
@@ -2455,6 +2539,7 @@ async function loadPtIsland() {
   for (const p of products) {
     const s = summary(p);
     hwIndex.push({ t: p.sku, s: `${p.name} · ${PSTATES[pstateOf(p)].t} · ${s.wait} tesztre vár · ${s.fix} javítani`, k: 'pt', u: `#/teszt/${p.id}` });
+    hwIndex.push({ t: `${p.sku} adatlap`, s: `${tkName(p) || p.sku} · programok, gyártás, darab egy helyen`, k: 'tk', u: `#/termek/${p.id}` });
     visibleParts(p).forEach((x) => hwIndex.push({ t: x.name, s: `${p.sku} · ${latestOf(x).v} · ${stateOf(x).t}`, k: 'pt', icon: 'box', u: `#/teszt/${p.id}` }));
   }
   const t = { wait: 0, fix: 0, tweak: 0, ok: 0, auto: 0 }, cm = new Map();
@@ -3258,7 +3343,7 @@ async function renderProjects() {
    7. Beállítások
    ===================================================================== */
 // Kezdőoldal: a Központ címének megnyitásakor ide ugrik (fülenként egyszer). '' = a kezdőlap.
-const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/jelentes', 'Jelentés'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
+const START_PAGES = [['', 'Kezdőlap'], ['#/gyartas', 'Gyártás'], ['#/robot', 'Robot napló'], ['#/jelentes', 'Jelentés'], ['#/termek', 'Termékek'], ['#/teszt', 'Robot programok'], ['/naplo/', 'Munkanapló'], ['/valk/', 'Valk heti lap'], ['/arceye/', 'ARC-EYE edző'], ['#/otletek', 'Ötletek', 'idea'], ['#/projektek', 'Projektek', 'proj']];
 // a megjelenés kulcsai (az Alaphelyzet ezeket törli; a belépés, a név és a Valk fájlok kapcsoló marad)
 const LOOK_KEYS = ['kozpont-tema', 'kozpont-hatter', 'kozpont-betu', 'kozpont-meret', 'kozpont-ablak', 'kozpont-mozgas', 'kozpont-jelveny', 'kozpont-kompakt', 'kozpont-kezdo', 'kozpont-dokk', 'kozpont-widgetek'];
 
@@ -3431,6 +3516,8 @@ async function renderGyList() {
   icons();
   const [{ items }, { products }] = await Promise.all([gyLoad(), guarded(() => api.ptList())]);
   let list = items, newOpen = false, pick = '';
+  // Termék adatlap „+ Új gyártás” gombja: a termék már ki van választva (2026. dec. 17.)
+  try { const u = sessionStorage.getItem('gy-uj'); sessionStorage.removeItem('gy-uj'); if (u && products.some((x) => x.id === u)) { newOpen = true; pick = u; } } catch { /* nincs */ }
   const autos = products.filter((p) => pstateOf(p) === 'auto' || countedParts(p).some((x) => x.status === 'auto'));
   const others = products.filter((p) => !autos.includes(p));
   const partsOf = (p) => { const ps = countedParts(p); const a = ps.filter((x) => x.status === 'auto'); return a.length ? a : ps; };
@@ -4156,11 +4243,170 @@ async function loadRepIsland() {
     <p class="hw-mini">Munkanapló, gyártás, robot, Valk lap, programok – pénz nélkül.</p>`);
 }
 
-const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats, '#/robot': renderRobot, '#/jelentes': () => renderReport('het'), '#/jelentes/honap': () => renderReport('honap') };
+/* =====================================================================
+   5g. Termék adatlap (#/termek, #/termek/<id>) – 2026. dec. 17., Alex („ez szuper, csináld is meg”)
+   Egy lapon minden egy termékről: mi megy most, kész darab (+ a robot számlálója), idő / darab, MEO,
+   kézi perc / darab → mennyit spórolt a robot, az útja (programozás → tesztek → automatizált → gyártás),
+   programok, gyártások. Termékcsoportnál (0611 jobbos / 0610 balos) termékenként is. A számolás a /termek.js-ben.
+   ===================================================================== */
+let tkSrc = null;      // { at, products, pctime, gy, rb } – a termékek között lapozva nem töltjük újra (nincs villogás)
+const tkSub = {};      // termék id → a kiválasztott termék a csoportban (megmarad, amíg az oldal nyitva)
+async function tkLoad(force = false) {
+  if (tkSrc && !force && Date.now() - tkSrc.at < 60000) return tkSrc;
+  const [pl, gy, rb] = await Promise.all([guarded(() => api.ptList()), api.gyList().catch(() => null), rbLoad(true).catch(() => null)]);
+  if (gy) gyCache = gy;
+  const products = pl?.products || [];
+  if (rb && products.length) rb.settings = { ...rb.settings, gi: giAuto(products, rb.settings.gi || {}) };
+  tkSrc = { at: Date.now(), products, pctime: pl?.pctime || [], gy: gy || { items: [], office: {} }, rb };
+  return tkSrc;
+}
+// A robot számlálója a termékre (az összes mentésből + a kézi javítások); csoportnál termékenként is
+function tkRobot(rb, p) {
+  if (!rb?.backups?.length) return { robot: null, fin: new Set() };
+  const gi = rb.settings?.gi || {}, tot = {};
+  for (const x of rb.periods || []) for (const [n, v] of Object.entries(x.gi || {})) tot[n] = (tot[n] || 0) + v;
+  for (const a of rb.settings?.adj || []) tot[a.n] = (tot[a.n] || 0) + (a.v || 0);
+  const g = rbPieces(tot, gi).find((x) => x.pid === p.id);
+  const fin = new Set(Object.values(gi).filter((x) => x.pid === p.id && x.fin && x.label).map((x) => x.label.trim().toLowerCase()));
+  if (!g) return { robot: null, fin };
+  const grp = groupOf(p), subs = {};
+  if (grp) {
+    const subOf = (st) => {
+      const o = gi[st.n]?.sub;
+      if (o && (o === 'common' || grp.subs.some((y) => y.id === o))) return o;
+      const t = String(gi[st.n]?.label || st.label || '').trim().toLowerCase();
+      return grp.subs.find((y) => y.parts.some((z) => z.name.trim().toLowerCase() === t))?.id || null;
+    };
+    for (const y of grp.subs) { const f = g.steps.filter((st) => st.fin && subOf(st) === y.id); if (f.length) subs[y.id] = f.reduce((a, st) => a + st.count, 0); }
+  }
+  // még nem számolt semmit (pl. az ADD még nincs a programban): ne írjunk ki 0-t a kész darab mellé
+  return { robot: g.done > 0 ? { done: g.done, subs } : null, fin };
+}
+const tkDay = (t) => (t ? shortDay(ymdOf(t)) : '');
+const tkBadgeHtml = (b) => `<span class="tk-b b-${b.k}">${esc(b.t)}</span>`;
+
+async function renderTermek(id) {
+  if (!tkSrc || Date.now() - tkSrc.at > 60000) {
+    $('#app').innerHTML = `<div class="page tk-page" style="max-width:1240px;width:min(1240px,100%)"><div class="tk-wrap"><aside class="tk-list"><h2>Termékek</h2><div class="card glass"><div class="skeleton" style="width:70%"></div></div></aside>
+      <section class="tk-sheet"><div class="card glass"><div class="skeleton" style="width:50%"></div><div class="skeleton" style="width:30%"></div></div></section></div></div>`;
+  }
+  const src = await tkLoad();
+  const list = tkOrder(src.products, src.gy.items);
+  if (!list.length) { $('#app').innerHTML = `<div class="page tk-page" style="max-width:1240px;width:min(1240px,100%)"><div class="greet"><h1>Termékek</h1><p>Még nincs termék. A termékek a DTPS mappából jönnek (Teendőim, percenként).</p></div></div>`; return; }
+  let p = list.find((x) => x.id === id);
+  if (!p) { const last = store.get('tk-utolso'); p = list.find((x) => x.id === last) || list[0]; history.replaceState(null, '', `${location.pathname}${location.search}#/termek/${p.id}`); }
+  store.set('tk-utolso', p.id);
+  document.title = `${p.sku} – Termék adatlap · BREMAT`;
+  $('#app').innerHTML = `<div class="page tk-page" style="max-width:1240px;width:min(1240px,100%)"><div class="tk-wrap">
+    <aside class="tk-list" aria-label="Termékek"><h2>Termékek</h2><nav id="tkList">${list.map((x) => `<a class="tk-li${x.id === p.id ? ' on' : ''}" href="#/termek/${esc(x.id)}"${x.id === p.id ? ' aria-current="page"' : ''}><b>${esc(tkName(x) || x.sku)}</b><small>${esc(x.sku)}</small>${tkBadgeHtml(tkBadge(x, src.gy.items))}</a>`).join('')}</nav></aside>
+    <section class="tk-sheet" id="tkSheet"></section></div></div>`;
+  const draw = () => { $('#tkSheet').innerHTML = tkSheetHtml(p, src); icons(); };
+  draw();
+  $('#tkList .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const sheet = $('#tkSheet');
+  sheet.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sub]');
+    if (b) { tkSub[p.id] = b.dataset.sub || null; draw(); return; }
+    if (e.target.closest('[data-a="gy-new"]')) { try { sessionStorage.setItem('gy-uj', p.id); } catch { /* nincs */ } }
+  });
+  sheet.addEventListener('change', async (e) => {
+    const inp = e.target.closest('#tkHand'); if (!inp) return;
+    const v = inp.value.trim().replace(',', '.'), min = v === '' ? null : Number(v);
+    if (min !== null && !(min > 0 && min <= 100000)) { toast('A kézi idő 0-nál nagyobb perc legyen.'); return; }
+    try {
+      const n = await guarded(() => api.ptOp(p.id, { type: 'hand', sub: tkSub[p.id] || '', min }));
+      p = n; src.products = src.products.map((x) => (x.id === n.id ? n : x)); draw(); toast(min === null ? 'Törölve.' : 'Elmentve.');
+    } catch (err) { if (!(err instanceof AccessError)) toast(err.message); }
+  });
+  // a futó gyártás / teszt ideje frissül (fél percenként, csak ha nem ír a mezőbe)
+  const poll = setInterval(async () => {
+    if (document.hidden || document.activeElement?.id === 'tkHand') return;
+    try { const s = await tkLoad(true); const n = s.products.find((x) => x.id === p.id); if (n) { p = n; draw(); } } catch { /* később */ }
+  }, 30000);
+  window.addEventListener('hashchange', () => clearInterval(poll), { once: true });
+}
+
+function tkSheetHtml(p, src) {
+  const now = Date.now(), ro = isRO();
+  const { robot, fin } = tkRobot(src.rb, p);
+  let sub = tkSub[p.id] || null;
+  const S = tkSheet(p, { pc: src.pctime, gyItems: src.gy.items, officeOf: (gid) => (src.gy.office || {})[gid] || [], robot, finLabels: fin, sub, now });
+  sub = S.sub;
+  const grp = S.grp, k = S.k, isAuto = S.path[2].on;
+  const subName = (y) => y.tag || y.sku;
+  const subs = grp && S.subs.length > 1 ? `<div class="tk-subs" role="group" aria-label="Melyik termék">${[{ id: '', l: S.subs.length === 2 ? 'Mindkettő' : 'Mind' }, ...S.subs.map((y) => ({ id: y.id, l: subName(y) }))]
+    .map((x) => `<button type="button" class="tk-pill${(sub || '') === x.id ? ' on' : ''}" data-sub="${esc(x.id)}" aria-pressed="${(sub || '') === x.id}">${esc(x.l)}</button>`).join('')}</div>` : '';
+  const head = `<div class="tk-head"><div class="tk-ttl"><small>${esc(p.sku)}${grp && S.subs.length > 1 ? ` · egy mappában ${S.subs.length} termék` : ''}</small><h1>${esc(tkName(p) || p.sku)}</h1>${subs}</div>
+    <div class="tk-act"><a class="btn" href="#/teszt/${esc(p.id)}"><i data-lucide="bot"></i>Robot programok</a>${!ro && isAuto ? `<a class="btn primary" href="#/gyartas" data-a="gy-new"><i data-lucide="plus"></i>Új gyártás</a>` : ''}</div></div>`;
+  // Most
+  let nowHtml = '';
+  if (S.now?.k === 'gy') {
+    const g = S.now.g, ph = g.phase;
+    nowHtml = `<a class="tk-now" href="#/gyartas/${esc(g.id)}"><i class="dot"></i><span><b>Most: ${g.state === 'meo' ? 'MEO-nál' : `gyártás megy – ${esc(ph?.t || '')}`}${ph ? `, ${esc(gyMin(now - ph.at))} óta` : ''}</b>
+      <small>${g.pieces} darab${g.items.length > 1 ? ` (${esc(g.items.map((x) => `${x.n} ${x.label}`).join(' + '))})` : ''} · eddig ${esc(gyMin(g.total))} a robotnál</small></span><em>Megnyit</em></a>`;
+  } else if (S.now?.k === 'test') {
+    nowHtml = `<a class="tk-now" href="#/teszt/${esc(p.id)}"><i class="dot"></i><span><b>Most: teszt megy – ${esc(S.now.name)}</b><small>${esc(gyMin(now - S.now.at))} óta</small></span><em>Megnyit</em></a>`;
+  }
+  if (p.note?.text) nowHtml += `<p class="tk-note"><i data-lucide="message-square-text"></i><span>${esc(p.note.text)}</span></p>`;
+  // Számok
+  const kpi = (t, v, s, cls = '') => `<div class="tk-k glass${cls}"><span>${t}</span><b>${v}</b><small>${s}</small></div>`;
+  const noGy = !S.gy.length;
+  const k1 = kpi('Kész darab', noGy && k.robot === null ? '–' : String(k.done), [k.making ? `+${k.making} most készül` : '', k.robot !== null ? `a robot számlálója: ${k.robot}` : '', noGy ? 'még nem volt gyártás' : ''].filter(Boolean).map(esc).join(' · ') || 'lezárt gyártásokból');
+  const dPer = k.perFirst && k.perLast ? k.perLast - k.perFirst : 0;
+  const k2 = kpi('Egy darab a robotnál', k.perPiece ? esc(gyMin(k.perPiece)) : '–', !k.perPiece ? 'lezárt gyártás kell hozzá'
+    : Math.abs(dPer) >= 60000 ? `<em class="${dPer < 0 ? 'up' : 'dn'}">${dPer < 0 ? '▼' : '▲'} ${esc(gyMin(Math.abs(dPer)))}-cel ${dPer < 0 ? 'gyorsabb' : 'lassabb'}, mint az első gyártás</em>` : `${k.meoN} lezárt gyártás átlaga`);
+  const k3 = kpi('MEO elsőre jó', k.meoN ? `${k.meoOk} / ${k.meoN}` : '–', k.meoN ? (k.meoOk === k.meoN ? 'mind elsőre jó volt' : `${k.meoN - k.meoOk}× javítás kellett`) : 'lezárt gyártás kell hozzá');
+  const savedTxt = k.saved === null ? '' : k.saved >= 0 ? `<em class="up">A robot eddig ${esc(gyMin(k.saved))}-t spórolt (${k.done} darabon).</em>` : `<em class="dn">A robottal eddig ${esc(gyMin(-k.saved))}-cel több idő ment el.</em>`;
+  const k4 = `<div class="tk-k glass tk-hand"><span>Kézzel egy darab</span>
+    ${ro ? `<b>${k.hand ? `${esc(String(k.hand).replace('.', ','))} perc` : '–'}</b>` : `<label class="tk-in"><input id="tkHand" type="text" inputmode="decimal" value="${k.hand ? esc(String(k.hand).replace('.', ',')) : ''}" placeholder="?" aria-label="Kézi hegesztési idő egy darabra, percben"> perc</label>`}
+    <small>${savedTxt || (k.hand ? 'lezárt gyártás kell hozzá' : 'beírod → kiírja, mennyi időt spórolt a robot')}</small></div>`;
+  // Útja eddig
+  const pathSub = (x) => {
+    if (x.k === 'prog') return x.on ? [x.at ? `${tkDay(x.at)}-tól` : '', x.ms ? durTxt(x.ms) : ''].filter(Boolean).join(' · ') : 'még nem kezdődött';
+    if (x.k === 'test') return x.on ? [`${x.n} teszt`, x.ms ? durTxt(x.ms) : ''].filter(Boolean).join(' · ') : 'még nem volt';
+    if (x.k === 'auto') return x.on ? (x.at ? tkDay(x.at) : 'igen') : 'még nem';
+    return x.on ? `${tkDay(x.at)} óta · ${x.n} gyártás` : 'még nem volt';
+  };
+  const path = `<div class="tk-box glass"><h2>Útja eddig</h2><ol class="tk-path">${S.path.map((x) => `<li class="${x.on ? 'on' : ''} p-${x.k}"><i></i><b>${x.t}</b><small>${esc(pathSub(x))}</small></li>`).join('')}</ol></div>`;
+  // Programok
+  const subOfRow = (r) => (grp ? grp.subs.findIndex((y) => y.parts.some((z) => z.id === r.id)) : -1);
+  const progs = !S.parts.length ? '<p class="muted">Még nincs program a DTPS mappában.</p>' : `<div class="gy-scroll"><table class="gy-tb tk-tb"><thead><tr><th>Program</th><th>Legfrissebb</th><th>Állapot</th><th class="r">Tesztek</th></tr></thead><tbody>
+    ${S.parts.map((r) => { const si = subOfRow(r), y = si >= 0 ? grp.subs[si] : null; return `<tr class="${r.mark?.k === 'strike' || r.other ? 'tk-dim' : ''}"><td><a href="#/teszt/${esc(p.id)}"><b>${esc(r.name)}</b></a>${r.mark ? `<span class="rp-mk" style="--mk:${MARKS[r.mark.k]?.hex || '#8a8f98'}">${esc(r.mark.t)}</span>` : ''}${!sub && y && S.subs.length > 1 ? subTag(subName(y), subHex(y, si)) : ''}
+      ${r.common || r.fin ? `<small>${[r.common ? (grp.commonTag || 'közös') : '', r.fin ? 'ez számolja a kész darabot' : ''].filter(Boolean).map(esc).join(' · ')}</small>` : ''}</td>
+      <td class="n">${esc(r.v)}${r.m ? `<small>${esc(tkDay(r.m))}</small>` : ''}</td><td><span class="rb-st" style="--c:${r.st.color}">${esc(r.st.t)}</span></td><td class="r n">${r.tests || '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  // Darab és idő gyártásonként (kapszula oszlopok)
+  const mx = Math.max(1, ...S.chart.map((c) => c.n));
+  const chart = S.chart.length ? `<div class="tk-box glass"><h2>Darab és idő gyártásonként</h2><p class="muted tk-sm">oszlop = darab · alatta: perc / darab</p>
+    <div class="tk-cols">${S.chart.map((c) => `<a class="tk-col${c.live ? ' live' : ''}" href="#/gyartas/${esc(c.id)}"><b>${c.n}</b><i style="height:${Math.max(8, (c.n / mx) * 100)}%"></i><span>${esc(tkDay(c.at))}</span><small>${c.live ? 'most' : c.per ? esc(gyMin(c.per)) : '–'}</small></a>`).join('')}</div></div>` : '';
+  // Gyártások
+  const meoT = (g) => (g.state !== 'done' ? '–' : g.firstOk ? 'elsőre jó' : `<span class="tk-bad">${g.javRounds ? `${g.meoRounds - 1} javítás után` : 'javítás után'}</span>`);
+  const stT = (g) => (g.state === 'done' ? '<span class="tk-b b-done">Lezárva</span>' : g.state === 'wait' ? '<span class="tk-b b-idle">Vár</span>' : `<span class="tk-b b-gy">${esc(g.state === 'meo' ? 'MEO-nál' : g.phase?.t || 'Folyamatban')}</span>`);
+  const itemsT = (g) => (g.items.length > 1 ? ` <span class="muted">(${esc(g.items.map((x) => x.n).join(' + '))})</span>` : '');
+  const cl = S.gy.filter((g) => g.state === 'done');
+  const gyTbl = !S.gy.length ? `<div class="tk-box glass"><h2>Gyártások</h2><p class="muted" style="margin:0">Ebből a termékből még nem volt gyártás.${isAuto && !ro ? ' Az <b>Új gyártás</b> gombbal indíthatod.' : ''}</p></div>`
+    : `<div class="tk-box glass"><h2>Gyártások</h2><div class="gy-scroll"><table class="gy-tb tk-tb"><thead><tr><th>Kezdés</th><th class="r">Darab</th><th class="r">Robotnál</th><th class="r">Egy darab</th><th>MEO</th><th>Állapot</th></tr></thead><tbody>
+      ${S.gy.map((g) => `<tr><td class="n"><a href="#/gyartas/${esc(g.id)}">${esc(g.from ? tkDay(g.from) : '–')}</a></td><td class="r n">${g.pieces}${itemsT(g)}</td><td class="r n">${g.total ? esc(gyMin(g.total)) : '–'}</td><td class="r n">${g.state === 'done' && g.perPiece ? esc(gyMin(g.perPiece)) : '–'}</td><td>${meoT(g)}</td><td>${stT(g)}</td></tr>`).join('')}</tbody>
+      ${S.gy.length > 1 ? `<tfoot><tr><td>Összesen</td><td class="r n">${S.gy.reduce((a, g) => a + g.pieces, 0)}${k.done !== S.gy.reduce((a, g) => a + g.pieces, 0) ? ` <span class="muted">(${k.done} kész)</span>` : ''}</td><td class="r n">${esc(gyMin(S.gy.reduce((a, g) => a + g.total, 0)))}</td><td class="r n">${k.perPiece ? esc(gyMin(k.perPiece)) : '–'}</td><td>${cl.length ? `${k.meoOk} / ${k.meoN} jó` : ''}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
+  return `${head}${nowHtml}<div class="tk-kpi">${k1}${k2}${k3}${k4}</div>${path}
+    <div class="tk-two"><div class="tk-box glass"><h2>Programok</h2>${progs}</div>${chart}</div>${gyTbl}`;
+}
+
+// --- Termékek widget (2026. dec. 17.): mi megy most, és hány termék hol tart ---
+async function loadTkIsland() {
+  const [{ products }, gy] = await Promise.all([api.ptList(), gyCache ? Promise.resolve(gyCache) : api.gyList().catch(() => ({ items: [] }))]);
+  const items = gy?.items || [], list = tkOrder(products, items);
+  if (!list.length) { hwFill('tk', '<p class="hw-lead">Még nincs termék.</p>'); return; }
+  const cnt = (k) => list.filter((p) => pstateOf(p) === k).length;
+  const top = list.slice(0, 3).map((p) => `<li><b>${esc(tkName(p) || p.sku)}</b> ${tkBadgeHtml(tkBadge(p, items))}</li>`).join('');
+  hwFill('tk', `<ul class="hw-list tk-hw">${top}</ul><ul class="hw-legend">${[['Tesztelés alatt', 'var(--st-wait)', cnt('test')], ['Automatizált', 'var(--st-auto)', cnt('auto')], ['Összesen', 'var(--muted)', list.length]].map(([t, c, n]) => `<li style="--k:${c}"><b class="tab">${n}</b> ${t}</li>`).join('')}</ul>`);
+}
+
+const VIEWS = { '#/otletek': renderIdeas, '#/projektek': renderProjects, '#/beallitasok': renderSettings, '#/teszt': renderPtList, '#/teszt/stat': renderPtStats, '#/gyartas': renderGyList, '#/gyartas/stat': renderGyStats, '#/robot': renderRobot, '#/jelentes': () => renderReport('het'), '#/jelentes/honap': () => renderReport('honap'), '#/termek': () => renderTermek(null) };
 const GY_ROUTE = /^#\/gyartas\/([\w-]+)$/;
 // Fejléc alcíme: melyik aloldalon vagy (egységes fejléc, 2026. dec. 8.)
 
 const PT_ROUTE = /^#\/teszt\/([\w-]+)$/;
+const TK_ROUTE = /^#\/termek\/([\w-]+)$/;
 /* ---------- Üveg tábla keret (2026. dec. 10., Alex: „maradjunk egy oldalon, a bal oldali menüvel lépkedjünk”) ----------
    Üveg táblában a Központ egy oldalas keret: bal oldalt mindig ott a lebegő ikonsáv (#tbRail), a tartalom a nagy
    üvegtáblán belül cserélődik. A Munkanapló, a Valk heti lap és az ARC-EYE külön oldal maradt, ezek a táblán belül,
@@ -4371,11 +4617,12 @@ function route() {
   document.title = 'BREMAT Központ';
   const ptm = !VIEWS[location.hash] && location.hash.match(PT_ROUTE);
   const gym = !VIEWS[location.hash] && location.hash.match(GY_ROUTE);
-  const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : '#/';
+  const tkm = !VIEWS[location.hash] && location.hash.match(TK_ROUTE);
+  const key = VIEWS[location.hash] ? location.hash : ptm ? '#/teszt/*' : gym ? '#/gyartas/*' : tkm ? '#/termek/*' : '#/';
   // Aloldalak: ugyanaz a „Színes üveg” kinézet, mint a kezdőlapon (2026. dec. 2.); a selyem-háttér áll
   if (key !== '#/') { document.documentElement.classList.add('sg-on'); }
   clearInterval(tickTimer); clearInterval(hwTimer); clearInterval(ptTick); $('#hwLayer')?.remove(); window.scrollTo(0, 0); $('#app').scrollTop = 0;
-  Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : gym ? () => renderGyOne(gym[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
+  Promise.resolve().then(ptm ? () => renderPtProduct(ptm[1]) : gym ? () => renderGyOne(gym[1]) : tkm ? () => renderTermek(tkm[1]) : VIEWS[key] || renderHome).catch((e) => { if (!(e instanceof AccessError)) console.error(e); });
 }
 $('#demo').hidden = !DEMO;
 icons();

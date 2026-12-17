@@ -237,6 +237,7 @@ export function markGone(src, now = new Date()) {
  *   status       { part, status }    – kézi állapot (Tesztre vár / Javítani kell / Kis finomítás / Kész)
  *   pstate       { pstate }          – a TERMÉK állapota (nem kell part): test | idle | auto | off
  *   pnote        { text }            – a TERMÉK infója („mi újság vele”); üres = törlés
+ *   hand         { sub, min }        – kézi hegesztési perc / darab (Termék adatlap); sub '' = az egész, min null = törlés
  *   mark         { part, mark }      – jelölés: 'strike' | 'test' | 'temp' | null (nincs)
  *   status_custom { part, text, color } – saját állapot: bármilyen szöveg (max. 40 betű) + szín (COLORS kulcsa)
  *   note_add     { part, text }      – infó a legfrissebb verzióhoz (a verzióval együtt megmarad)
@@ -272,6 +273,22 @@ export function applyOp(src, op, { now = new Date(), newId }) {
     if ((src.note?.text || '') === text) return src;
     if (src.note?.text) { p.note_hist = [...(src.note_hist || []), src.note].slice(-30); }
     p.note = text ? { text, at: ts } : null;
+    p.updated_at = ts; p.rev = (src.rev || 0) + 1;
+    return p;
+  }
+  if (op.type === 'hand') {
+    // kézi hegesztési idő / darab (Termék adatlap, Alex, 2026. dec. 17.): ennyi perc lenne robot nélkül.
+    // sub: a csoport egy termékének id-je (pl. „n0611”), '' = az egész mappa. min: null / '' = törlés.
+    const sub = op.sub == null || op.sub === '' ? '_' : String(op.sub);
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(sub)) fail('Érvénytelen termék');
+    const raw = op.min === null || op.min === '' || op.min === undefined ? null : Number(op.min);
+    if (raw !== null && !(Number.isFinite(raw) && raw > 0 && raw <= 100000)) fail('A kézi idő 0-nál nagyobb perc legyen');
+    const min = raw === null ? null : Math.round(raw * 10) / 10;
+    if ((src.hand?.[sub] ?? null) === min) return src;
+    const hand = { ...(src.hand || {}) };
+    if (min !== null && !(sub in hand) && Object.keys(hand).length >= 40) fail('Túl sok');
+    if (min === null) delete hand[sub]; else hand[sub] = min;
+    p.hand = hand;
     p.updated_at = ts; p.rev = (src.rev || 0) + 1;
     return p;
   }
