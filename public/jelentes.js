@@ -209,6 +209,33 @@ export function repPt(p, products = []) {
   return { rows, newV: rows.reduce((a, r) => a + r.newV, 0), tests: rows.reduce((a, r) => a + r.tests, 0) };
 }
 
+// ---------------------------------------------------------------------
+// „A hét lényege”: pár sor a fontosról, magától. lv: ok (zöld pipa) / wa (sárga) / no (piros, gond).
+// Ami a nagy számokban már ott van (munkaidő, darab, ívidő), az ide nem kerül.
+// ---------------------------------------------------------------------
+export function repHighlights({ gy, valk, pt, rb } = {}) {
+  const out = [];
+  const list = (a, n = 2) => a.slice(0, n).join(', ') + (a.length > n ? ` és még ${a.length - n}` : '');
+  // gondok előre
+  const miss = (valk?.rows || []).filter((r) => r.st === 'no');
+  if (miss.length) out.push({ lv: 'no', t: `Valk heti lap hiányzik: ${miss.map((r) => r.week).join(', ')}` });
+  const fixRows = (pt?.rows || []).filter((r) => r.fix > 0);
+  if (fixRows.length) out.push({ lv: 'no', t: `Javítani kell: ${fixRows.reduce((a, r) => a + r.fix, 0)} programrész (${list(fixRows.map((r) => r.sku))})` });
+  const meoBad = gy?.closed ? gy.closed - gy.firstOk : 0;
+  if (meoBad > 0) out.push({ lv: 'no', t: `MEO: ${meoBad} gyártás csak javítás után lett jó` });
+  const waitV = (valk?.rows || []).filter((r) => r.st === 'wa' && r.date);
+  if (waitV.length) out.push({ lv: 'wa', t: `Valk heti lap jóváhagyásra vár: ${waitV.map((r) => r.week).join(', ')}` });
+  if (rb?.has && rb.stops > 0) out.push({ lv: 'wa', t: `A robot ${rb.stops}× állt meg hibával` });
+  // ami jól ment
+  if (gy?.closed) out.push({ lv: 'ok', t: `${gy.closed} gyártás lezárva, ${gy.pieces} db${gy.firstOk === gy.closed ? ', mind elsőre jó a MEO-n' : ''}` });
+  const act = (pt?.rows || []).filter((r) => r.newV || r.tests);
+  if (act.length) out.push({ lv: 'ok', t: `Programozás: ${[pt.newV ? `${pt.newV} új verzió` : '', pt.tests ? `${pt.tests} teszt` : ''].filter(Boolean).join(', ')} (${list(act.map((r) => r.sku))})` });
+  const auto = (pt?.rows || []).filter((r) => r.ps === 'auto' && (r.newV || r.tests));   // csak ami ebben az időszakban mozdult
+  if (auto.length) out.push({ lv: 'ok', t: `Automatizált termék: ${list(auto.map((r) => r.sku), 3)}` });
+  if (valk && valk.weeks && !miss.length && !waitV.length && valk.approved === valk.weeks) out.push({ lv: 'ok', t: 'Valk karbantartás rendben, minden lap jóváhagyva' });
+  return out;
+}
+
 /** Időtartam: „41 ó 20 p”, „35 p”, „–” (0-nál a dash jelzi, hogy nincs adat, ha empty = true). */
 export function repDur(ms, empty = false) {
   if (empty && !ms) return '–';

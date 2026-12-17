@@ -127,3 +127,22 @@ test('szerver: megjegyzés mentése, olvasó csak nézi', async () => {
   assert.equal(await call({ action: 'rep_set', key: '2026-W50', text: '' }), null);
   assert.equal(await call({ action: 'rep_get', key: '2026-W50' }), null);
 });
+
+test('repHighlights: gond előre (piros), jó utána (zöld), üresnél semmi', async () => {
+  const { repHighlights } = await import('../public/jelentes.js');
+  assert.deepEqual(repHighlights({}), []);
+  const out = repHighlights({
+    gy: { closed: 4, firstOk: 3, pieces: 30 },
+    valk: { weeks: 3, approved: 1, rows: [{ week: '46. hét', st: 'no' }, { week: '47. hét', st: 'wa', date: '2026-11-20' }, { week: '48. hét', st: 'ok', date: '2026-11-27' }] },
+    pt: { newV: 2, tests: 3, rows: [{ sku: '2950.7510', fix: 2, newV: 2, tests: 2, ps: 'test' }, { sku: '3100.0611', fix: 0, newV: 0, tests: 1, ps: 'auto' }, { sku: '2523.0140', fix: 0, newV: 0, tests: 0, ps: 'auto' }] },
+    rb: { has: true, stops: 3 },
+  });
+  assert.deepEqual(out.map((x) => x.lv), ['no', 'no', 'no', 'wa', 'wa', 'ok', 'ok', 'ok']);
+  assert.match(out[0].t, /46\. hét/);
+  assert.match(out[1].t, /2 programrész \(2950\.7510\)/);
+  assert.match(out[2].t, /1 gyártás/);
+  assert.match(out[7].t, /3100\.0611$/);   // csak ami mozdult; a 2523.0140 nem
+  // minden rendben: Valk sor zöld
+  const ok = repHighlights({ valk: { weeks: 2, approved: 2, rows: [{ week: '1', st: 'ok', date: 'x' }, { week: '2', st: 'gr' }, { week: '3', st: 'ok', date: 'y' }] } });
+  assert.deepEqual(ok.map((x) => x.lv), ['ok']);
+});
