@@ -36,6 +36,9 @@ export const shortDay = (ymd) => `${MON_SHORT[Number(ymd.slice(5, 7)) - 1]} ${Nu
 // A megjegyzés kulcsa: heti „2026-W50”, havi „2026-12” (a szerver ezzel menti: rep/<kulcs>)
 export const REP_KEY_RE = /^\d{4}-(W(0[1-9]|[1-4]\d|5[0-3])|(0[1-9]|1[0-2]))$/;
 export const REP_TEXT_MAX = 2000;
+/** A jelentésből kihagyható sor kulcsa (Alex, 12-17: „ezt is lehessen változtatni”): pt:<termék id> */
+export const REP_HIDE_RE = /^pt:[\w.-]{1,80}$/;
+export const REP_HIDE_MAX = 100;
 
 /**
  * Az időszak: kind = 'het' | 'honap', off = 0 (ez a hét / hónap), −1 (előző) …
@@ -200,13 +203,22 @@ export function repPt(p, products = []) {
     const newV = parts.reduce((a, y) => a + (y.versions || []).filter((v) => inR(v.m)).length, 0);
     const tests = (x.runs || []).filter((r) => inR(r.from)).length;
     const ps = pstateOf(x);
-    if (ps === 'off' && !newV && !tests) continue;
+    const autoNow = ps === 'auto' && inR(x.pstate_at);   // ebben az időszakban lett automatizált
+    // Alex (12-17): csak az kerül a lapra, amivel történt valami – teszt, új program/verzió, automatizálás
+    if (!newV && !tests && !autoNow) continue;
     if (!c.parts) continue;
-    rows.push({ sku: x.sku, name: cleanName(x.name), ps, psT: PSTATES[ps].t, parts: c.parts,
-      ok: c.ok + c.auto, tweak: c.tweak, fix: c.fix + c.custom, wait: c.wait, newV, tests });
+    rows.push({ id: x.id, sku: x.sku, name: cleanName(x.name), ps, psT: PSTATES[ps].t, parts: c.parts,
+      ok: c.ok + c.auto, tweak: c.tweak, fix: c.fix + c.custom, wait: c.wait, newV, tests, autoNow });
   }
   rows.sort((a, b) => (b.newV + b.tests) - (a.newV + a.tests) || PSTATES[a.ps].order - PSTATES[b.ps].order || a.sku.localeCompare(b.sku));
   return { rows, newV: rows.reduce((a, r) => a + r.newV, 0), tests: rows.reduce((a, r) => a + r.tests, 0) };
+}
+/** Alex kézzel kihagyott sorai (pl. más nyúlt a géphez, nem volt valódi javítás): ezek nem kerülnek a lapra és a „lényegébe”. */
+export function repPtHide(pt, hide = []) {
+  const h = new Set(hide || []);
+  const rows = (pt?.rows || []).filter((r) => !h.has(`pt:${r.id}`));
+  return { rows, hidden: (pt?.rows || []).filter((r) => h.has(`pt:${r.id}`)),
+    newV: rows.reduce((a, r) => a + r.newV, 0), tests: rows.reduce((a, r) => a + r.tests, 0) };
 }
 
 // ---------------------------------------------------------------------
@@ -229,8 +241,8 @@ export function repHighlights({ gy, valk, pt, rb } = {}) {
   if (gy?.closed) out.push({ lv: 'ok', t: `${gy.pieces} darab készült el a roboton${gy.firstOk === gy.closed ? ', mind elsőre jó lett az ellenőrzésen' : ''}` });
   const act = (pt?.rows || []).filter((r) => r.newV || r.tests);
   if (act.length) out.push({ lv: 'ok', t: `Robotprogramozás: ${list(act.map((r) => r.sku))}` });
-  const auto = (pt?.rows || []).filter((r) => r.ps === 'auto' && (r.newV || r.tests));   // csak ami ebben az időszakban mozdult
-  if (auto.length) out.push({ lv: 'ok', t: `Gyártható a roboton: ${list(auto.map((r) => r.sku), 3)}` });
+  const auto = (pt?.rows || []).filter((r) => r.autoNow);   // ebben az időszakban lett automatizált
+  if (auto.length) out.push({ lv: 'ok', t: `Új termék gyártható a roboton: ${list(auto.map((r) => r.sku), 3)}` });
   if (valk && valk.weeks && !miss.length && !waitV.length && valk.approved === valk.weeks) out.push({ lv: 'ok', t: 'A robot karbantartása rendben' });
   return out;
 }
@@ -257,14 +269,15 @@ export function repValkLines(valk) {
 export function repPtLines(pt) {
   return (pt?.rows || []).map((r) => {
     let lv, t;
-    if (r.ps === 'auto') { lv = 'ok'; t = 'Gyártható a roboton'; }
+    if (r.autoNow) { lv = 'ok'; t = 'Elkészült – mostantól gyártható a roboton'; }
+    else if (r.ps === 'auto') { lv = 'ok'; t = 'Gyártható a roboton'; }
     else if (r.fix) { lv = 'no'; t = `Tesztelés alatt – még ${r.fix} programrészt javítani kell`; }
     else if (r.tweak) { lv = 'wa'; t = `Majdnem kész – ${r.tweak} programrészen kis finomítás van hátra`; }
     else if (r.wait) { lv = 'wa'; t = `Programozás alatt – ${r.wait} programrész még nem volt kipróbálva`; }
     else if (r.ok === r.parts) { lv = 'ok'; t = 'A program kész, a próbák sikeresek'; }
     else { lv = 'gr'; t = r.psT; }
     const did = [r.newV ? `${r.newV}× javítottam a programon` : '', r.tests ? `${r.tests} próba a roboton` : ''].filter(Boolean).join(', ');
-    return { sku: r.sku, name: r.name, lv, t, did };
+    return { id: r.id, sku: r.sku, name: r.name, lv, t, did };
   });
 }
 

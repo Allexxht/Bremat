@@ -101,10 +101,13 @@ test('Robot programok: állapot + változás az időszakban', () => {
   const products = [
     { id: 'a', sku: '1', name: 'A GI-3', pstate: 'test', parts: [part('ok', '2026-12-08T08:00:00Z'), part('fix', '2026-11-01T08:00:00Z'), part('wait', '2026-12-09T08:00:00Z')], runs: [{ from: '2026-12-09T10:00:00Z' }] },
     { id: 'b', sku: '2', pstate: 'off', parts: [part('ok', '2026-10-01T08:00:00Z')] },
+    { id: 'c', sku: '3', pstate: 'auto', pstate_at: '2026-11-20T08:00:00Z', parts: [part('auto', '2026-10-01T08:00:00Z')] },   // régóta kész, nem mozdult → nincs a lapon
+    { id: 'd', sku: '4', pstate: 'auto', pstate_at: '2026-12-10T08:00:00Z', parts: [part('auto', '2026-10-01T08:00:00Z')] },   // a héten lett automatizált
   ];
   const r = repPt(p, products);
-  assert.equal(r.rows.length, 1);
-  assert.deepEqual({ ...r.rows[0] }, { sku: '1', name: 'A', ps: 'test', psT: 'Tesztelés alatt', parts: 3, ok: 1, tweak: 0, fix: 1, wait: 1, newV: 2, tests: 1 });
+  assert.deepEqual(r.rows.map((x) => x.sku), ['1', '4']);
+  assert.deepEqual({ ...r.rows[0] }, { id: 'a', sku: '1', name: 'A', ps: 'test', psT: 'Tesztelés alatt', parts: 3, ok: 1, tweak: 0, fix: 1, wait: 1, newV: 2, tests: 1, autoNow: false });
+  assert.equal(r.rows[1].autoNow, true);
 });
 
 test('formázás', () => {
@@ -134,7 +137,7 @@ test('repHighlights: gond előre (piros), jó utána (zöld), üresnél semmi', 
   const out = repHighlights({
     gy: { closed: 4, firstOk: 3, pieces: 30 },
     valk: { weeks: 3, approved: 1, rows: [{ week: '46. hét', st: 'no' }, { week: '47. hét', st: 'wa', date: '2026-11-20' }, { week: '48. hét', st: 'ok', date: '2026-11-27' }] },
-    pt: { newV: 2, tests: 3, rows: [{ sku: '2950.7510', fix: 2, newV: 2, tests: 2, ps: 'test' }, { sku: '3100.0611', fix: 0, newV: 0, tests: 1, ps: 'auto' }, { sku: '2523.0140', fix: 0, newV: 0, tests: 0, ps: 'auto' }] },
+    pt: { newV: 2, tests: 3, rows: [{ sku: '2950.7510', fix: 2, newV: 2, tests: 2, ps: 'test' }, { sku: '3100.0611', fix: 0, newV: 0, tests: 1, ps: 'auto', autoNow: true }, { sku: '2523.0140', fix: 0, newV: 0, tests: 0, ps: 'auto' }] },
     rb: { has: true, stops: 3 },
   });
   assert.deepEqual(out.map((x) => x.lv), ['no', 'no', 'no', 'wa', 'ok', 'ok', 'ok']);   // robot hibakód nem kell (Alex, 12-17)
@@ -174,4 +177,28 @@ test('repPtLines: egyszerű állapot-mondat termékenként', async () => {
   assert.match(r[1].t, /még 2 programrészt javítani kell/);
   assert.equal(r[1].did, '2× javítottam a programon');
   assert.equal(r[2].did, '');
+});
+
+test('szerver: kihagyott sorok (hide) – a szöveg megmarad, üres mindkettő = törlés', async () => {
+  const store = memoryStore();
+  const call = (o, code = CODE) => handle(JSON.stringify({ code, ...o }), { accessCode: CODE, viewerCode: VIEW, store, now: new Date('2026-12-17T06:00:00Z') });
+  await call({ action: 'rep_set', key: '2026-W51', text: 'Jó hét.' });
+  const r = await call({ action: 'rep_set', key: '2026-W51', hide: ['pt:p1', 'pt:p1'] });
+  assert.equal(r.text, 'Jó hét.'); assert.deepEqual(r.hide, ['pt:p1']);
+  const r2 = await call({ action: 'rep_set', key: '2026-W51', text: '' });   // szöveg törlése: a kihagyás marad
+  assert.equal(r2.text, ''); assert.deepEqual(r2.hide, ['pt:p1']);
+  await assert.rejects(call({ action: 'rep_set', key: '2026-W51', hide: ['<script>'] }), (e) => e.status === 400);
+  await assert.rejects(call({ action: 'rep_set', key: '2026-W51', hide: 'pt:p1' }), (e) => e.status === 400);
+  await assert.rejects(call({ action: 'rep_set', key: '2026-W51', hide: [] }, VIEW), (e) => e.status === 403);
+  assert.equal(await call({ action: 'rep_set', key: '2026-W51', hide: [] }), null);
+  assert.equal(await call({ action: 'rep_get', key: '2026-W51' }), null);
+});
+
+test('repPtHide: kihagyott sor nincs a lapon, az összegek újraszámolva', async () => {
+  const { repPtHide } = await import('../public/jelentes.js');
+  const pt = { rows: [{ id: 'a', sku: '1', newV: 2, tests: 1 }, { id: 'b', sku: '2', newV: 1, tests: 0 }], newV: 3, tests: 1 };
+  const h = repPtHide(pt, ['pt:a']);
+  assert.deepEqual(h.rows.map((r) => r.sku), ['2']); assert.deepEqual(h.hidden.map((r) => r.sku), ['1']);
+  assert.equal(h.newV, 1); assert.equal(h.tests, 0);
+  assert.equal(repPtHide(pt).rows.length, 2);
 });

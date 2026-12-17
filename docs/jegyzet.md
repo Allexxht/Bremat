@@ -874,6 +874,9 @@ Heti és havi összefoglaló **a főnöknek**, egy fehér A4 lapon, PDF-be menth
   Robot: Bekapcsolva → ebből dolgozott → ebből hegesztett (sáv + %), hegesztés naponta; hibakód NEM kell.
   Karbantartás (`repValkLines`): rendben = 1 sor; különben hetenként mi volt (elmaradt, nem volt gyártás, beavatkozás, alkatrész).
   Robotprogramok (`repPtLines`): termékenként 1 mondat („Gyártható a roboton”, „Tesztelés alatt – még N programrészt javítani kell”).
+- **Robotprogramok csak ha történt valami** (Alex, 2026-12-17): teszt, új program/verzió (DTPS fájl) vagy az időszakban lett
+  automatizált (`pstate_at`). Ha nincs ilyen, a szakasz nincs a lapon. Sor kihagyása: × gomb a sor végén (csak képernyőn) →
+  `rep/<kulcs>.hide = ['pt:<termék id>']` (`rep_set` `hide`; amit nem küld, marad); „Kihagyva … ↺” visszatesz. Ok: más nyúlt a géphez.
 - **Egy lapra** (Alex kérése, 2026-12-14): a gomb a lapra `.rep-c`-t tesz (sűrűbb nyomtatási kép), a `repFit()` egy rejtett
   másolatot 186 mm szélesen megmér, és felezéssel megkeresi a legnagyobb zoomot (`--rep-z`, min. 50%), amivel 1 A4-re fér.
   Demóban: heti 100%, havi ~79%. A Ctrl+P nem kicsinyít, csak a gomb.
