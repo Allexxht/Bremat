@@ -34,7 +34,7 @@ export const BREAKS = [[480, 495], [615, 630], [720, 750]];
 export const OFFICE_MIN = 180000;   // ennyi egyben a gépnél = iroda
 const PING_GAP = 180000;            // két jel között ennyi még ugyanaz az irodai darab
 const SEG_MAX = 12 * 3600000;       // egy elfelejtett szakasz legfeljebb 12 óra
-const MAX = { ev: 400, meo: 30, items: 30, office: 3000 };
+const MAX = { ev: 400, meo: 30, items: 200, office: 3000 };   // items: a Mixernek ~30 programja van
 
 export class GyError extends Error {}
 const fail = (m) => { throw new GyError(m); };
@@ -49,19 +49,55 @@ export function gyState(g) {
   return ev[ev.length - 1].k === 'meo' ? 'meo' : 'run';
 }
 export const gyNow = (g) => { const ev = g.ev || []; return ev.length ? ev[ev.length - 1] : null; };
-export const gyPieces = (g) => (g.items || []).reduce((a, x) => a + (x.n || 0), 0);
-export const gyItemsText = (g) => (g.items || []).map((x) => (x.label ? `${x.label} × ${x.n}` : `${x.n} db`)).join(' · ');
+// Két mód (Alex, 2026. dec. 18.):
+//   részenként (alap): minden programnak saját darabja, a darab = összeg (pl. 0610 R × 5 + 0611 L × 5 = 10);
+//   termékenként (mode 'termek'): EGY szám (pl. 5 Mixer) – minden program ennyit kap, a darab = ez a szám.
+export const gyIsTermek = (g) => g?.mode === 'termek';
+export const gyPieces = (g) => (gyIsTermek(g) ? g.n || 0 : (g.items || []).reduce((a, x) => a + (x.n || 0), 0));
+export const gyItemsText = (g) => (gyIsTermek(g) ? `${g.n} db${(g.items || []).length > 1 ? ` · mind a ${g.items.length} program` : ''}`
+  : (g.items || []).map((x) => (x.label ? `${x.label} × ${x.n}` : `${x.n} db`)).join(' · '));
+// Darabonkénti állapot (Alex, 2026. dec. 18.): egy gyártáson belül minden darab maga lép tovább
+// (pl. 9 Mixerből 1 van a robotban, 8 vár). g.pc = { <sorszám>: { k, at } }; ami nincs benne, az „Vár”.
+export const GY_PC = {
+  wait: { t: 'Vár', c: '#9aa3b2' },
+  ele: { t: GY_PHASES.ele.t, c: GY_PHASES.ele.c },
+  heg: { t: GY_PHASES.heg.t, c: GY_PHASES.heg.c },
+  uto: { t: GY_PHASES.uto.t, c: GY_PHASES.uto.c },
+  jav: { t: GY_PHASES.jav.t, c: GY_PHASES.jav.c },
+  kesz: { t: 'Kész', c: '#1e9a4e' },
+};
+const PC_MAX = 500, PCL_MAX = 3000;
+/** A darabok listája: [{ i, no, label, k, at }] – részenként a program neve + sorszám a programon belül */
+export function gyPcs(g) {
+  const out = [], pc = g.pc || {}, total = Math.min(gyPieces(g), PC_MAX);
+  const groups = gyIsTermek(g) ? [{ label: '', n: g.n || 0 }] : (g.items || []).map((x) => ({ label: x.label || '', n: x.n || 0 }));
+  for (const grp of groups) for (let j = 0; j < grp.n && out.length < total; j++) {
+    const i = out.length, cur = pc[i];
+    out.push({ i, no: j + 1, label: grp.label, k: g.done_at ? 'kesz' : cur?.k || 'wait', at: cur?.at || null });
+  }
+  return out;
+}
+const pcs = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 && n <= 10000 ? n : 0; };
+/** Darabok normalizálása. Termékenként minden program ugyanazt a számot kapja. */
+function normItems(items, mode, n) {
+  const raw = (Array.isArray(items) ? items : []).slice(0, MAX.items).map((x) => ({ key: str(x?.key, 80) || null, label: str(x?.label, 80), n: Math.round(Number(x?.n)) }));
+  if (mode === 'termek') {
+    const N = pcs(n); if (!N) fail('Add meg a darabszámot');
+    return { mode: 'termek', n: N, items: raw.filter((x) => x.key || x.label).map((x) => ({ ...x, n: N })) };
+  }
+  const list = raw.filter((x) => Number.isFinite(x.n) && x.n > 0 && x.n <= 10000);
+  if (!list.length) fail('Add meg a darabszámot');
+  return { mode: null, n: null, items: list };
+}
 export const gyName = (g) => `${g.sku}${g.name ? ' ' + g.name : ''}`;
 
-/** Új gyártás egy termékből. items: [{ key?, label, n }] */
-export function gyNew(p, { items, info }, { now = new Date(), newId }) {
+/** Új gyártás egy termékből. items: [{ key?, label, n }]; mode 'termek' + n: minden program n darab */
+export function gyNew(p, { items, info, mode, n }, { now = new Date(), newId }) {
   if (!p || !p.id) fail('Ismeretlen termék');
-  const list = (Array.isArray(items) ? items : []).slice(0, MAX.items).map((x) => ({ key: str(x?.key, 80) || null, label: str(x?.label, 80), n: Math.round(Number(x?.n)) }))
-    .filter((x) => Number.isFinite(x.n) && x.n > 0 && x.n <= 10000);
-  if (!list.length) fail('Add meg a darabszámot');
+  const it = normItems(items, mode, n);
   const ts = now.toISOString();
-  return { id: newId(), pid: p.id, sku: str(p.sku, 80), name: str(p.name, 160), folder: str(p.folder, 200), items: list, info: str(info, 1000),
-    ev: [], meo: [], created_at: ts, updated_at: ts, done_at: null };
+  return { id: newId(), pid: p.id, sku: str(p.sku, 80), name: str(p.name, 160), folder: str(p.folder, 200), items: it.items,
+    ...(it.mode ? { mode: it.mode, n: it.n } : {}), info: str(info, 1000), ev: [], meo: [], created_at: ts, updated_at: ts, done_at: null };
 }
 
 function atOf(v, now, g) {
@@ -141,11 +177,28 @@ export function gyOp(src, op, { now = new Date() } = {}) {
       break;
     }
     case 'info': g.info = str(op.text, 1000); break;
-    case 'items': {
-      const list = (Array.isArray(op.items) ? op.items : []).slice(0, MAX.items).map((x) => ({ key: str(x?.key, 80) || null, label: str(x?.label, 80), n: Math.round(Number(x?.n)) }))
-        .filter((x) => Number.isFinite(x.n) && x.n > 0 && x.n <= 10000);
-      if (!list.length) fail('Add meg a darabszámot');
-      g.items = list; break;
+    case 'pc': {   // { i: [sorszámok], k, at? } – darab(ok) új állapotba
+      open();
+      if (!GY_PC[op.k]) fail('Ismeretlen állapot');
+      const n = Math.min(gyPieces(g), PC_MAX);
+      const idx = [...new Set((Array.isArray(op.i) ? op.i : [op.i]).map(Number))].filter((i) => Number.isInteger(i) && i >= 0 && i < n);
+      if (!idx.length) fail('Válassz darabot');
+      const at = new Date(atOf(op.at, now, g)).toISOString();
+      g.pc = { ...(g.pc || {}) };
+      for (const i of idx) { if (op.k === 'wait') delete g.pc[i]; else g.pc[i] = { k: op.k, at }; }
+      // Napló a darabonkénti statisztikához (melyik darab mikor hova lépett)
+      g.pcl = [...(g.pcl || []), { i: idx, k: op.k, at }];
+      if (g.pcl.length > PCL_MAX) fail('Túl sok darab-lépés');
+      // A gyártás szakasza követi: amit most egy darabbal csinálsz, az megy (MEO-nál nem vált)
+      const last = gyNow(g), st = gyState(g);
+      if (WORK_KEYS.includes(op.k) && st !== 'meo' && (!last || last.k !== op.k) && g.ev.length < MAX.ev) insertEv(g.ev, { k: op.k, at });
+      break;
+    }
+    case 'items': {   // { items, mode?, n? }
+      const it = normItems(op.items, op.mode, op.n);
+      g.items = it.items;
+      if (it.mode) { g.mode = it.mode; g.n = it.n; } else { delete g.mode; delete g.n; }
+      break;
     }
     default: fail('Ismeretlen művelet');
   }
@@ -187,6 +240,38 @@ function cut(from, to, holes) {
     parts = next;
   }
   return parts;
+}
+
+/**
+ * Darabonkénti idő (dec. 18., Alex: „a végén legyen meg, mennyi idő volt”) a darab-naplóból (g.pcl).
+ * Egy darab ideje szakaszonként = amíg abban az állapotban volt, MÍNUSZ a műszak szünetei. A „Vár” és
+ * a „Kész” nem számít. Átfutás = az első lépéstől a „Kész”-ig. Visszaad:
+ *  pcs: [{ i, by: {ele,heg,uto,jav}, work, from, done }], avg/min/max: { ele, heg, uto, jav, work, lead }, n (kész darab)
+ */
+export function gyPcStats(g, now = Date.now()) {
+  const log = (g.pcl || []).slice().sort((a, b) => ms(a.at) - ms(b.at));
+  const end = g.done_at ? ms(g.done_at) : now;
+  const per = new Map();
+  for (const e of log) for (const i of e.i || []) { if (!per.has(i)) per.set(i, []); per.get(i).push({ k: e.k, at: ms(e.at) }); }
+  const pcs = [];
+  for (const [i, evs] of [...per.entries()].sort((a, b) => a[0] - b[0])) {
+    const by = { ele: 0, heg: 0, uto: 0, jav: 0 };
+    let done = null;
+    for (let j = 0; j < evs.length; j++) {
+      const e = evs[j], to = Math.min(j + 1 < evs.length ? evs[j + 1].at : end, e.at + SEG_MAX);
+      if (e.k === 'kesz') { done = e.at; continue; }
+      done = null;
+      if (!(e.k in by) || !(to > e.at)) continue;
+      by[e.k] += cut(e.at, to, breakWins(e.at, to)).reduce((a, [f, t]) => a + t - f, 0);
+    }
+    if (!done && g.done_at) done = end;   // a MEO lezárta: minden darab kész
+    const work = by.ele + by.heg + by.uto + by.jav;
+    if (work || done) pcs.push({ i, by, work, from: evs[0].at, done, lead: done ? done - evs[0].at : null });
+  }
+  const agg = (f) => { const v = pcs.map(f).filter((x) => x > 0); return v.length ? { avg: v.reduce((a, x) => a + x, 0) / v.length, min: Math.min(...v), max: Math.max(...v), n: v.length } : null; };
+  const keys = ['ele', 'heg', 'uto', 'jav'];
+  const sum = Object.fromEntries([...keys.map((k) => [k, agg((x) => x.by[k])]), ['work', agg((x) => x.work)], ['lead', agg((x) => x.lead || 0)]]);
+  return { pcs, sum, done: pcs.filter((x) => x.done).length };
 }
 
 /**

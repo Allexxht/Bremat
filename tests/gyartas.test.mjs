@@ -1,7 +1,7 @@
 // Gyártás kísérő tesztjei (public/gyartas.js + /api/kozpont gy_*):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError } from '../public/gyartas.js';
+import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError, gyPieces, gyItemsText, gyPcs, gyPcStats } from '../public/gyartas.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -110,4 +110,68 @@ test('szerver: felvétel, lépések, Teendőim jelek, törlés másolattal', asy
   await c({ action: 'gy_delete', id: gid }, '07:20');
   assert.equal((await c({ action: 'gy_list' }, '07:21')).items.length, 0);
   assert.ok(await store.get(`dg/${gid}`), 'törlés előtt másolat');
+});
+
+// --- Termékenként / részenként, darabonkénti állapot (Alex, 2026. dec. 18.) ---
+const MIX = { id: 'p2', sku: 'Mixer', name: 'Mixer' };
+const progs = ['P1_000_MAIN', 'P1_01', 'P1_02'].map((x) => ({ key: x, label: x, n: 0 }));
+
+test('termékenként: egy szám, minden program ennyit kap, a darab = a szám', () => {
+  const g = gyNew(MIX, { items: progs, mode: 'termek', n: 5 }, { now: T('06:00'), newId: () => 'm1' });
+  assert.equal(g.mode, 'termek');
+  assert.equal(gyPieces(g), 5);
+  assert.deepEqual(g.items.map((x) => x.n), [5, 5, 5]);
+  assert.match(gyItemsText(g), /5 db · mind a 3 program/);
+  assert.throws(() => gyNew(MIX, { items: progs, mode: 'termek', n: 0 }, { now: T('06:00'), newId: () => 'x' }), GyError);
+  // részenként (régi) változatlan: összeg
+  assert.equal(gyPieces(mk()), 10);
+  assert.equal(mk().mode, undefined);
+});
+
+test('részenként: 30-nál több program is elfér', () => {
+  const many = Array.from({ length: 45 }, (_, i) => ({ key: `k${i}`, label: `P${i}`, n: 1 }));
+  assert.equal(gyNew(MIX, { items: many }, { now: T('06:00'), newId: () => 'x' }).items.length, 45);
+});
+
+test('darabonként: egy darab lép, a gyártás szakasza követi; napló → darabonkénti idő', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 3 }, { now: T('06:00'), newId: () => 'm2' });
+  g = op(g, { type: 'pc', i: [0], k: 'heg' }, '06:00');   // 07:00 Budapest
+  assert.equal(gyState(g), 'run');
+  assert.equal(g.ev.at(-1).k, 'heg');
+  assert.deepEqual(gyPcs(g).map((x) => x.k), ['heg', 'wait', 'wait']);
+  g = op(g, { type: 'pc', i: [0], k: 'uto' }, '06:20');
+  g = op(g, { type: 'pc', i: [1], k: 'heg' }, '06:20');
+  g = op(g, { type: 'pc', i: [0], k: 'kesz' }, '06:30');
+  g = op(g, { type: 'pc', i: [1], k: 'kesz' }, '07:00');   // 07:20–08:00 Budapest, benne 8:00 szünet kezdete → nincs levonás
+  const s = gyPcStats(g, T('07:00').getTime());
+  assert.equal(s.done, 2);
+  assert.equal(s.sum.heg.min, 20 * 60000);
+  assert.equal(s.sum.heg.max, 40 * 60000);
+  assert.equal(s.sum.uto.avg, 10 * 60000);
+  assert.equal(s.sum.lead.min, 30 * 60000);
+  assert.throws(() => op(g, { type: 'pc', i: [9], k: 'heg' }, '07:00'), GyError);
+  assert.throws(() => op(g, { type: 'pc', i: [2], k: 'xx' }, '07:00'), GyError);
+  // MEO-nál a darab léptetése nem váltja a gyártás szakaszát
+  g = op(g, { type: 'phase', k: 'meo' }, '07:05');
+  g = op(g, { type: 'pc', i: [2], k: 'jav' }, '07:06');
+  assert.equal(gyState(g), 'meo');
+});
+
+test('darabonként: a szünet kiesik a darab idejéből', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 1 }, { now: T('06:00'), newId: () => 'm3' });
+  g = op(g, { type: 'pc', i: [0], k: 'heg' }, '06:50');   // 07:50 Budapest
+  g = op(g, { type: 'pc', i: [0], k: 'kesz' }, '07:30');  // 08:30 Budapest; 8:00–8:15 szünet
+  assert.equal(gyPcStats(g, T('08:00').getTime()).sum.heg.avg, 25 * 60000);
+});
+
+test('szerver: gy_add termékenként + darab léptetés', async () => {
+  const CODE = 'ABCDE-12345-FGHIJ-67890', SYNC = 'NAPLO-12345-KODKOD';
+  const store = memoryStore();
+  const pid = '11111111-1111-4111-8111-111111111111', gid = '44444444-4444-4444-8444-444444444444';
+  await store.set(`pt/${pid}`, { ...MIX, id: pid, parts: [] });
+  const c = (o, hm) => handle(JSON.stringify({ code: CODE, ...o }), { accessCode: CODE, syncCode: SYNC, store, now: T(hm), newId: () => gid });
+  const g = await c({ action: 'gy_add', pid, items: progs, mode: 'termek', n: 4 }, '06:00');
+  assert.equal(gyPieces(g), 4);
+  const g2 = await c({ action: 'gy_op', id: gid, op: { type: 'pc', i: [0, 1], k: 'heg' } }, '06:10');
+  assert.deepEqual(gyPcs(g2).map((x) => x.k), ['heg', 'heg', 'wait', 'wait']);
 });
