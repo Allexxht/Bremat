@@ -818,6 +818,13 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   voltál?” kártyán (`ShowWhere`, ≥ 5 p gép nélkül) futó gyártásnál elöl „Gyártás · Előkészület / Hegesztés / Utómunka /
   Javítás”; a választás `gy_pc away`, más gomb = `off`. Windows nélkül itt nem tesztelhető.
 - Később (Alex, 2026. dec. 3. terv): robot vs. kézi, megtérülés, heti pendant ACCUM fotó, összkép a főnöknek.
+- **Termékenként / részenként** (Alex, 2026. dec. 18.): az Új gyártásnál két gomb. *Termékenként* (alap, ha a termék
+  nem csoport): EGY szám (pl. 5 Mixer) → minden program ennyit kap (`mode: 'termek'`, `n`), a darab = `n`, nem az összeg.
+  *Részenként* (csoportnál alap, pl. 0610/0611): programonként, „Mindre” mező mindet egyszerre átírja. `MAX.items` 200.
+- **Darabonként** (dec. 18.): a futó gyártásnál minden darab külön állapotban (Vár / Előkészület / Hegesztés / Utómunka /
+  Javítás / Kész): darab(ok) kijelöl → állapot gomb. `gyOp` `pc {i: [sorszám], k}` → `g.pc[i] = {k, at}`, napló `g.pcl`.
+  Munka-állapotba léptetés a gyártás szakaszát is átváltja (MEO-nál nem). A gyártás összideje és idő/db változatlan;
+  plusz `gyPcStats`: darabonként átlag / leggyorsabb / leglassabb szakaszonként + átfutás, a szünetek nélkül.
 
 ## Robot napló (2026. december 9., Alex kérése)
 

@@ -10,7 +10,7 @@
 // Termékcsoportnál (egy DTPS mappa, több termék – pl. 0611 jobbos / 0610 balos) termékenként is szűrhető.
 // =====================================================================
 import { visibleParts, countedParts, groupOf, latestOf, stateOf, MARKS, PSTATES, pstateOf, runStats, timeOf, timeSum, testRun, runName } from './programteszt.js';
-import { gyStats, gyState, gyNow, GY_PHASES } from './gyartas.js';
+import { gyStats, gyState, gyNow, GY_PHASES, gyIsTermek } from './gyartas.js';
 
 const ms = (v) => (typeof v === 'number' ? v : Date.parse(v));
 
@@ -63,8 +63,9 @@ export function tkSheet(p, { pc = [], gyItems = [], officeOf = () => [], robot =
     const s = gyStats(g, officeOf(g.id), now), state = gyState(g), e = gyNow(g);
     const its = g.items || [];
     const mine = sb ? its.filter((x) => x.key && keys.has(x.key)) : its;
-    const pieces = mine.reduce((a, x) => a + (x.n || 0), 0);
-    return { id: g.id, from: s.from ?? ms(g.created_at), done_at: g.done_at ? ms(g.done_at) : null, state, pieces, all: s.pieces, items: mine,
+    // Termékenként felvett gyártás (dec. 18.): egy szám az egész termékre, a programok listája nem kell
+    const pieces = gyIsTermek(g) ? (mine.length || !sb ? g.n || 0 : 0) : mine.reduce((a, x) => a + (x.n || 0), 0);
+    return { id: g.id, from: s.from ?? ms(g.created_at), done_at: g.done_at ? ms(g.done_at) : null, state, pieces, all: s.pieces, items: gyIsTermek(g) ? [] : mine,
       total: s.total, perPiece: s.perPiece, firstOk: s.firstOk, meoRounds: s.meoRounds, javRounds: s.jav.length,
       phase: e ? { k: e.k, t: e.k === 'off' && e.info ? e.info : (GY_PHASES[e.k] || GY_PHASES.off).t, at: ms(e.at) } : null };
   }).filter((g) => !sb || g.pieces > 0).sort((a, b) => (b.from || 0) - (a.from || 0));
