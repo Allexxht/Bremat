@@ -2316,7 +2316,40 @@ function KozpontStart($browser) {
 # A programfájlok a gépen maradnak. Kód: a Munkanaplóé. Mappa: beallitas.json → dtpsDir.
 $kozpontApi = 'https://brematkozpont.alexbremat.workers.dev/api/kozpont'
 $script:dNext = [int64]((NowMs) + 30000); $script:dReq = $null; $script:dSent = ''; $script:dSentAt = [int64]0; $script:dStatus = ''
-function DtpsDir { if ($script:set.dtpsDir) { [string]$script:set.dtpsDir } else { 'C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex' } }
+# Melyik installáció? (Alex, 2026. dec. 18.: új installáció jött, 24-6521_261217_v_MKU_…, a régi
+# 260710-es is ott maradt, és a Teendőim azt olvasta tovább → az új termék nem jelent meg.)
+# Ha a beállításban (dtpsDir) megadott mappa megvan, az; különben a C:\robotinstallation alatti
+# LEGÚJABB installáció \Alex mappája: a névben lévő dátum (ééhhnn) dönt, egyezésnél a módosítás ideje.
+# Percenként újra megnézi, így a következő új installációt is magától követi.
+$dtpsRoot = 'C:\robotinstallation'
+$dtpsDefault = 'C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex'
+$script:dDir = $null; $script:dDirAt = [int64]0
+function DtpsFind {
+  $best = $null; $bk = ''
+  try {
+    if (-not [IO.Directory]::Exists($dtpsRoot)) { return $null }
+    foreach ($inst in (New-Object IO.DirectoryInfo $dtpsRoot).GetDirectories()) {
+      $grp = Join-Path $inst.FullName 'Alex'
+      if (-not [IO.Directory]::Exists($grp)) { continue }
+      $dm = [regex]::Match($inst.Name, '_(\d{6})_')
+      $key = $(if ($dm.Success) { $dm.Groups[1].Value } else { '000000' }) + '|' + $inst.LastWriteTimeUtc.ToString('yyyyMMddHHmmss')
+      if ([string]::CompareOrdinal($key, $bk) -gt 0) { $bk = $key; $best = $grp }
+    }
+  } catch { NaploLog "DTPS installáció keresése: $_" }
+  $best
+}
+function DtpsDir {
+  $cfg = [string]$script:set.dtpsDir
+  if ($cfg -and [IO.Directory]::Exists($cfg)) { return $cfg }
+  $now = NowMs
+  if (-not $script:dDir -or $now - $script:dDirAt -gt 60000) {
+    $found = DtpsFind
+    $script:dDir = $(if ($found) { $found } else { $dtpsDefault }); $script:dDirAt = $now
+  }
+  $script:dDir
+}
+# a menüben: melyik installációt olvassa (pl. 24-6521_261217_v_MKU_Bremat Holland_C)
+function DtpsInst { try { Split-Path (Split-Path (DtpsDir) -Parent) -Leaf } catch { '?' } }
 function DtpsScan {
   $root = DtpsDir
   if (-not [IO.Directory]::Exists($root)) { return $null }
@@ -2341,7 +2374,7 @@ function DtpsPump {
     $r = $script:dReq; $script:dReq = $null; $t = $r.task
     if ($t.IsFaulted -or $t.IsCanceled) { $script:dStatus = 'Nincs kapcsolat a Központtal – 1 perc múlva újra.'; return }
     $st = [int]$t.Result.StatusCode
-    if ($st -eq 200) { $script:dSent = $r.sig; $script:dSentAt = NowMs; $script:dStatus = "Elküldve: $(Get-Date -Format 'HH:mm')"; return }
+    if ($st -eq 200) { $script:dSent = $r.sig; $script:dSentAt = NowMs; $script:dStatus = "Elküldve: $(Get-Date -Format 'HH:mm') ($(DtpsInst))"; return }
     $err = ''; try { $err = [string](ConvertFrom-Json ($t.Result.Content.ReadAsStringAsync().Result)).error } catch {}
     $script:dStatus = "A Központ nem fogadta el ($st) $err"; NaploLog "DTPS szinkron: $st $err"
     return
