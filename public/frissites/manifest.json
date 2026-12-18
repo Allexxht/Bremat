@@ -1,11 +1,11 @@
 {
-  "version": "572f028f8e16",
+  "version": "9b5e26c0b71c",
   "files": [
     {
       "p": "Teendoim/Teendoim.ps1",
-      "sha256": "a61c0deb5b801b349725f389f565ef5a08d5001778cc86b077f0089125c8ac9a",
-      "size": 215216,
-      "u": "f/a61c0deb5b801b349725f389f565ef5a08d5001778cc86b077f0089125c8ac9a"
+      "sha256": "f42d23c63102bcb0f41c6eafd9fdea80bc31747e6677f61e391d27b2f55368bf",
+      "size": 216910,
+      "u": "f/f42d23c63102bcb0f41c6eafd9fdea80bc31747e6677f61e391d27b2f55368bf"
     },
     {
       "p": "Teendoim/Teendoim.bat",
@@ -21,9 +21,9 @@
     },
     {
       "p": "BrematKozpont/Kozpont.ps1",
-      "sha256": "53e07154c8c6136265fa17612b8adc2327d1986f84eacb095bc0446335f0c6cb",
-      "size": 25424,
-      "u": "f/53e07154c8c6136265fa17612b8adc2327d1986f84eacb095bc0446335f0c6cb"
+      "sha256": "77cee67431d8aa1cbd394cb1ad0eff640591198b5148adc5fba0bb899359c21d",
+      "size": 26504,
+      "u": "f/77cee67431d8aa1cbd394cb1ad0eff640591198b5148adc5fba0bb899359c21d"
     },
     {
       "p": "BrematKozpont/Kozpont.bat",

@@ -77,7 +77,7 @@ function LoadSettings {
   # DTPS: a csoport mappája (pl. ...\24-6521_..._C\Alex) és a program
   $d = $s.dtps
   $script:dtps = [pscustomobject]@{
-    ut   = $(if ($d -and $d.ut) { ([string]$d.ut).TrimEnd('\', '/') } else { 'C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex' })
+    ut   = $(if ($d -and $d.ut) { ([string]$d.ut).TrimEnd('\', '/') } else { $null })   # üres: a legújabb installáció (DtpsGroup)
     exe  = $(if ($d -and $d.exe) { [string]$d.exe } else { 'C:\Program Files\Panasonic Welding\PcTool\DTPS3.exe' })
     lang = $(if ($d -and $d.lang -and ([string]$d.lang) -match '^[A-Z]{3}$') { [string]$d.lang } else { 'NLD' })
   }
@@ -225,12 +225,29 @@ function SaveData($text) {
 #   DTPS3.exe "<installáció>" "<csoport>" "<termékmappa>" "<robot>" "<program>.rp4" /LANG:NLD "/C"
 # Csak a beállított DTPS mappán belüli, létező programot nyitja meg.
 $script:dtpsLast = [DateTime]::MinValue
+# A csoport mappája: a beállított (ha megvan), különben a C:\robotinstallation alatti LEGÚJABB
+# installáció \Alex mappája – ugyanúgy, mint a Teendőimben (2026. dec. 18.: új installáció jött,
+# 24-6521_261217_…). Legújabb = a névben lévő dátum (ééhhnn), egyezésnél a módosítás ideje.
+function DtpsGroup {
+  if ($script:dtps.ut -and [IO.Directory]::Exists($script:dtps.ut)) { return $script:dtps.ut }
+  $best = $null; $bk = ''
+  try {
+    foreach ($inst in (New-Object IO.DirectoryInfo 'C:\robotinstallation').GetDirectories()) {
+      $grp = Join-Path $inst.FullName 'Alex'
+      if (-not [IO.Directory]::Exists($grp)) { continue }
+      $dm = [regex]::Match($inst.Name, '_(\d{6})_')
+      $key = $(if ($dm.Success) { $dm.Groups[1].Value } else { '000000' }) + '|' + $inst.LastWriteTimeUtc.ToString('yyyyMMddHHmmss')
+      if ([string]::CompareOrdinal($key, $bk) -gt 0) { $bk = $key; $best = $grp }
+    }
+  } catch {}
+  $(if ($best) { $best } elseif ($script:dtps.ut) { $script:dtps.ut } else { 'C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex' })
+}
 function DtpsOpen($b) {
   $t = CheckName $b.t; $p = CheckName $b.p
   $mm = [regex]::Match($p, '^R(\d{1,3})_(.+\.rp4)$', 'IgnoreCase')
   if (-not $mm.Success) { throw 'BAD:Ez nem DTPS program.' }
   $robot = [int]$mm.Groups[1].Value; $file = $mm.Groups[2].Value
-  $grp = $script:dtps.ut
+  $grp = DtpsGroup
   if (-not [IO.Directory]::Exists($grp)) { throw "BAD:Nincs meg a DTPS mappa: $grp" }
   if (-not [IO.Directory]::Exists((Join-Path (Join-Path (Join-Path $grp $t) 'Teaching') $p))) { throw 'BAD:Ez a program már nincs meg a DTPS mappában.' }
   if (-not [IO.File]::Exists($script:dtps.exe)) { throw "BAD:Nincs meg a DTPS program: $($script:dtps.exe)" }

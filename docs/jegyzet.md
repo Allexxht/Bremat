@@ -660,11 +660,17 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
   Alap → V1 → V2…, és 2 hónap után nem tudja, hol tartott, melyik a legfrissebb, melyik rész jó.
 - **3. változat:** a termékek / részek / verziók **maguktól jönnek a DTPS mappából**. A Teendőim
   (`DtpsPump`, a `Tick`-ből) induláskor (+30 mp) és percenként (2026. nov. 27. óta, előtte 5 perc) beolvassa:
-  `C:\robotinstallation\24-6521_260710_v1_MKU_Bremat Holland_C\Alex\<termékmappa>\Teaching\R001_….rp4\program.rp4`
+  `C:\robotinstallation\<installáció>\Alex\<termékmappa>\Teaching\R001_….rp4\program.rp4`
   (más mappa: `%APPDATA%\Teendoim\beallitas.json` → `dtpsDir`), és ha változott (vagy 1 órája nem
   küldött) `pt_sync`-kel elküldi a **neveket és dátumokat** (fájl nem megy fel – Alex engedte). Kód: a
   Munkanaplóé (a szerver a `NAPLO_ACCESS_CODE`-ot is elfogadja, csak ehhez). Menü: BREMAT Központ →
   Robot programok / DTPS mappa beolvasása most / állapot.
+- **Installáció (2026. dec. 18.):** új installáció jött (`24-6521_261217_v_MKU_Bremat Holland_C`), a régi
+  (`…_260710_v1_…`) is ott maradt, a Teendőim a régit olvasta → az új termék (Mixer) nem jelent meg.
+  Azóta: ha a `dtpsDir` nincs megadva (vagy nincs meg), a `C:\robotinstallation` alatti **legújabb**
+  installáció `\Alex` mappája (névben lévő dátum `ééhhnn`, egyezésnél módosítás ideje), percenként újranézve
+  (`DtpsFind`/`DtpsDir`). A helyi Központ „Megnyitás DTPS-ben” ugyanígy (`DtpsGroup`, `helyi/Kozpont.ps1`).
+  A menü állapotsora mutatja, melyik installációt olvassa. A termékek mappanév szerint egyeznek → az adatok megmaradnak.
 - Névszabály (Alex): `R001_` + [verzió `V7_`, `V2_UJ_`, `V7-UJ_`; nincs = Alap; UJ = újraírt] + cikkszám
   (`2950_7510`) + `_RÉSZ NEVE` + `.rp4`. Termékmappa: „cikkszám - név”. A cikkszám nélküli program
   (pl. `R001_KIVETELES TOMPA.rp4`) is rész lesz. Rész kulcsa: nagybetű, `-`/szóköz → `_`.
