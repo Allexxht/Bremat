@@ -236,3 +236,20 @@ test('szerver: gy_add termékenként + darab léptetés', async () => {
   const g2 = await c({ action: 'gy_op', id: gid, op: { type: 'pc', i: [0, 1], k: 'heg' } }, '06:10');
   assert.deepEqual(gyPcs(g2).map((x) => x.k), ['heg', 'heg', 'wait', 'wait']);
 });
+
+test('utólag beírt darab idő: felülírja a mértet, üres = vissza', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 2 }, { now: T('06:00'), newId: () => 'm8' });
+  g = op(g, { type: 'pc', i: [0], k: 'kesz' }, '06:00');   // nem mérte: rögtön kész
+  g = op(g, { type: 'pc', i: [1], k: 'heg' }, '06:00');
+  g = op(g, { type: 'pc', i: [1], k: 'kesz' }, '06:20');
+  assert.equal(gyPcStats(g, T('06:20').getTime()).per, 20 * 60000);   // a nem mért (0 p) darab nem számít az átlagba
+  g = op(g, { type: 'pc_time', i: 0, by: { heg: 25, uto: 5 } }, '06:30');
+  const s = gyPcStats(g, T('06:30').getTime());
+  assert.equal(s.pcs[0].work, 30 * 60000);
+  assert.equal(s.pcs[0].kezi, true);
+  assert.equal(s.per, 25 * 60000);
+  assert.throws(() => op(g, { type: 'pc_time', i: 0, by: { heg: -1 } }, '06:30'), GyError);
+  assert.throws(() => op(g, { type: 'pc_time', i: 5, by: { heg: 1 } }, '06:30'), GyError);
+  g = op(g, { type: 'pc_time', i: 0, by: {} }, '06:31');
+  assert.equal(g.pm, undefined);
+});

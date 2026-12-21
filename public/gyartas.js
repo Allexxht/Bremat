@@ -269,6 +269,22 @@ export function gyOp(src, op, { now = new Date() } = {}) {
       while (g.ev.length && g.ev[g.ev.length - 1].at === e.at && g.ev[g.ev.length - 1].pc) g.ev.pop();
       break;
     }
+    case 'pc_time': {   // { i, by: { ele, heg, uto, jav } percben } – utólag beírt idő (dec. 21., Alex); üres = vissza a mértre
+      const n = Math.min(gyPieces(g), PC_MAX), i = Number(op.i);
+      if (!Number.isInteger(i) || i < 0 || i >= n) fail('Nincs ilyen darab');
+      const by = {};
+      for (const k of WORK_KEYS) {
+        const v = op.by?.[k];
+        if (v === undefined || v === null || v === '') continue;
+        const m = Number(v);
+        if (!Number.isFinite(m) || m < 0 || m > 24 * 60) fail('Az idő 0 és 1440 perc között lehet');
+        if (m > 0) by[k] = Math.round(m * 60000);
+      }
+      g.pm = { ...(g.pm || {}) };
+      if (Object.keys(by).length) g.pm[i] = by; else delete g.pm[i];
+      if (!Object.keys(g.pm).length) delete g.pm;
+      break;
+    }
     case 'steps': {   // { on: ['ele','heg','uto','meo'] } – lépések ennél a gyártásnál
       open();
       const on = GY_STEPS.filter((k) => Array.isArray(op.on) && op.on.includes(k));
@@ -397,16 +413,23 @@ export function gyPcStats(g, now = Date.now(), office = []) {
       for (const x of act) by.get(x.i)[x.k] += len / act.size;
     }
   }
+  // utólag beírt idő (g.pm): felülírja a mértet
+  const pm = g.pm || {};
+  for (const k of Object.keys(pm)) {
+    const i = Number(k);
+    by.set(i, { ele: 0, heg: 0, uto: 0, jav: 0, ...pm[k] });
+    if (!info.has(i)) { const c = (g.pc || {})[i]; info.set(i, { from: null, done: c?.k === 'kesz' ? ms(c.at) : g.done_at ? end : null }); }
+  }
   const pcs = [];
-  for (const i of [...per.keys()].sort((p, q) => p - q)) {
+  for (const i of [...by.keys()].sort((p, q) => p - q)) {
     const b2 = by.get(i), work = b2.ele + b2.heg + b2.uto + b2.jav, { from, done } = info.get(i);
-    if (work || done) pcs.push({ i, by: b2, work, from, done, lead: done ? done - from : null });
+    if (work || done) pcs.push({ i, by: b2, work, from, done, lead: done && from ? done - from : null, ...(pm[i] ? { kezi: true } : {}) });
   }
   const agg = (f) => { const v = pcs.map(f).filter((x) => x > 0); return v.length ? { avg: v.reduce((x, y) => x + y, 0) / v.length, min: Math.min(...v), max: Math.max(...v), n: v.length } : null; };
   const sum = Object.fromEntries([...WORK_KEYS.map((k) => [k, agg((x) => x.by[k])]), ['work', agg((x) => x.work)], ['lead', agg((x) => x.lead || 0)]]);
-  const dn = pcs.filter((x) => x.done);
+  const dn = pcs.filter((x) => x.done && x.work > 0);   // a nem mért (0 p) kész darab nem húzza le az átlagot
   const total = pcs.reduce((x, y) => x + y.work, 0);
-  return { pcs, sum, done: dn.length, total, per: dn.length ? dn.reduce((x, y) => x + y.work, 0) / dn.length : 0 };
+  return { pcs, sum, done: pcs.filter((x) => x.done).length, measured: dn.length, total, per: dn.length ? dn.reduce((x, y) => x + y.work, 0) / dn.length : 0 };
 }
 
 /**

@@ -838,6 +838,9 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
 - **Darabonkénti idő 2. változat** (`gyPcStats(g, now, office)`): egyszerre dolgozó darabok OSZTOZNAK az időn (összeg =
   valódi munkaidő); nem számít a szünet, az **éjjel (18–6)** és a **hétvége** (`NIGHT`, `freeWins` – a gyártás
   `gyStats`-ában is), és a gépnél töltött idő. Ez javította a „12 ó 00 p” hibát (bent felejtett darab egész éjjel futott).
+- **Idő utólag** (Alex, dec. 21.: „az első darabnál nem mértem”): az Idő oszlopban ceruza → lépésenként perc (a bekapcsolt
+  munka-lépések + Javítás). `gyOp` `pc_time {i, by: {ele,heg,uto,jav} perc}` → `g.pm[i]` (ms); felülírja a mértet
+  („kézi” jelzés), üres = vissza a mértre. Az Idő / darab átlagba csak a 0-nál több idejű kész darab számít.
 
 ## Robot napló (2026. december 9., Alex kérése)
 
