@@ -1,7 +1,7 @@
 // Gyártás kísérő tesztjei (public/gyartas.js + /api/kozpont gy_*):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError, gyPieces, gyItemsText, gyPcs, gyPcStats, gyPcNext, gySteps } from '../public/gyartas.js';
+import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError, gyPieces, gyItemsText, gyPcs, gyPcStats, gyPcNext, gySteps, gyPaused, gyLiveMs } from '../public/gyartas.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -252,4 +252,29 @@ test('utólag beírt darab idő: felülírja a mértet, üres = vissza', () => {
   assert.throws(() => op(g, { type: 'pc_time', i: 5, by: { heg: 1 } }, '06:30'), GyError);
   g = op(g, { type: 'pc_time', i: 0, by: {} }, '06:31');
   assert.equal(g.pm, undefined);
+});
+
+test('Szünet gomb: az idő áll, Folytatás vagy darab-gomb zárja; élő óra', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 2 }, { now: T('06:00'), newId: () => 'm9' });
+  g = op(g, { type: 'pc', i: [0], k: 'heg' }, '06:00');   // 07:00 Budapest
+  g = op(g, { type: 'pause' }, '06:10');
+  assert.ok(gyPaused(g));
+  assert.equal(op(g, { type: 'pause' }, '06:12'), g);   // már áll
+  // szünet közben áll az óra és a darab ideje
+  assert.equal(gyLiveMs(g, g.pc[0].at, T('06:30').getTime()), 10 * 60000);
+  assert.equal(gyPcStats(g, T('06:30').getTime()).pcs[0].by.heg, 10 * 60000);
+  g = op(g, { type: 'resume' }, '06:30');
+  assert.equal(gyPaused(g), null);
+  assert.equal(gyPcStats(g, T('06:40').getTime()).pcs[0].by.heg, 20 * 60000);
+  assert.equal(gyStats(g, [], T('06:40').getTime()).by.heg, 20 * 60000);
+  // darab-gomb szünet közben: a szünet magától véget ér
+  g = op(g, { type: 'pause' }, '06:40');
+  g = op(g, { type: 'pc', i: [0], k: 'kesz' }, '06:50');
+  assert.equal(gyPaused(g), null);
+  assert.equal(g.pz.length, 2);
+  assert.equal(gyPcStats(g, T('07:00').getTime()).pcs[0].by.heg, 20 * 60000);
+  // véletlen szünet törölhető
+  g = op(g, { type: 'pause_del', i: 1 }, '07:00');
+  assert.equal(gyPcStats(g, T('07:00').getTime()).pcs[0].by.heg, 30 * 60000);
+  assert.throws(() => op(g, { type: 'pause_del', i: 5 }, '07:00'), GyError);
 });

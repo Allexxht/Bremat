@@ -849,6 +849,11 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
 - **Idő utólag** (Alex, dec. 21.: „az első darabnál nem mértem”): az Idő oszlopban ceruza → lépésenként perc (a bekapcsolt
   munka-lépések + Javítás). `gyOp` `pc_time {i, by: {ele,heg,uto,jav} perc}` → `g.pm[i]` (ms); felülírja a mértet
   („kézi” jelzés), üres = vissza a mértre. Az Idő / darab átlagba csak a 0-nál több idejű kész darab számít.
+- **Szünet + élő óra** (Alex, dec. 21.: „szünet lehetőség, telón lássam, mennyi ideje megy”): felül sáv (telefonon
+  ragad): lépésenként élő óra (a legrégebben benne álló darab óta, `gyLiveMs`: mínusz műszak szünet, éjjel, hétvége,
+  kézi szünet; a gépnél töltött időt nem vonja, hogy ne ugráljon), soronként „most 4:05”. Szünet gomb → `gyOp`
+  `pause` / `resume` / `pause_del {i}`, `g.pz = [{from, to}]`; bármelyik darab-gomb és a lezárás is zárja.
+  A kézi szünet kiesik a `gyPcStats` és a `gyStats` idejéből. Részletekben a szünetek listája (törölhető).
 
 ## Robot napló (2026. december 9., Alex kérése)
 
