@@ -83,7 +83,18 @@ export function gyPcNext(g, k) {
   const pos = GY_STEPS.indexOf(k);
   return GY_STEPS.slice(pos + 1).find((x) => st.includes(x)) || 'kesz';
 }
-const PC_MAX = 500, PCL_MAX = 3000;
+const PC_MAX = 500, PCL_MAX = 3000, PZ_MAX = 300;
+// Kézi szünet (2026. dec. 21., Alex): a „Szünet” gombbal az egész gyártás áll, az idő nem megy,
+// amíg a „Folytatás”-t (vagy bármelyik darab gombját) nem nyomja. g.pz = [{ from, to }], a nyitottnak nincs to-ja.
+/** A nyitott (most tartó) szünet, vagy null */
+export const gyPaused = (g) => { const l = g?.pz || []; const p = l[l.length - 1]; return p && !p.to ? p : null; };
+const pzWins = (g, end) => (g.pz || []).map((p) => [ms(p.from), p.to ? ms(p.to) : end]).filter(([a, b]) => b > a);
+function closePause(g, at) {
+  if (!gyPaused(g)) return;
+  const l = g.pz.slice(), p = l[l.length - 1];
+  l[l.length - 1] = { from: p.from, to: new Date(Math.max(ms(at), ms(p.from))).toISOString() };
+  g.pz = l;
+}
 /** A darabok listája: [{ i, no, label, k, at }] – részenként a program neve + sorszám a programon belül */
 export function gyPcs(g) {
   const out = [], pc = g.pc || {}, total = Math.min(gyPieces(g), PC_MAX);
@@ -134,6 +145,7 @@ function pcSync(g, at, prefer) {
   const ks = gyPcs({ ...g, done_at: null }).map((x) => x.k);
   if (ks.length && ks.every((k) => k === 'kesz')) {
     if (!g.done_at) { g.done_at = at; insertEv(g.ev, { k: 'off', at, info: 'Lezárva', pc: 1 }); }
+    closePause(g, at);
     return;
   }
   const work = WORK_KEYS.filter((k) => ks.includes(k)), last = gyNow(g);
@@ -229,6 +241,7 @@ export function gyOp(src, op, { now = new Date() } = {}) {
         byTo.get(to).push(i);
       }
       if (!byTo.size) return src;
+      closePause(g, at);   // szünet közben nyomott darab-gomb: a munka folytatódik
       const text = str(op.text, 1000);
       for (const [to, is] of byTo) {
         // Napló a darabonkénti időhöz + visszavonáshoz: pv = előző állapotok
@@ -307,6 +320,28 @@ export function gyOp(src, op, { now = new Date() } = {}) {
       if (moved.size) pcSync(g, at, null);
       break;
     }
+    case 'pause': {   // { at? } – Szünet: az egész gyártás áll
+      open();
+      if (gyPaused(g)) return src;
+      if ((g.pz || []).length >= PZ_MAX) fail('Túl sok szünet');
+      const at = new Date(atOf(op.at, now, g)).toISOString();
+      const last = (g.pz || [])[(g.pz || []).length - 1];
+      if (last && ms(at) < ms(last.to)) fail('A szünet nem kezdődhet az előző vége előtt');
+      g.pz = [...(g.pz || []), { from: at }];
+      break;
+    }
+    case 'resume': {   // { at? } – Folytatás
+      if (!gyPaused(g)) return src;
+      closePause(g, new Date(atOf(op.at, now, g)).toISOString());
+      break;
+    }
+    case 'pause_del': {   // { i } – véletlen szünet törlése
+      const i = Number(op.i);
+      if (!(g.pz || [])[i]) fail('Nincs ilyen szünet');
+      g.pz = g.pz.filter((_, j) => j !== i);
+      if (!g.pz.length) delete g.pz;
+      break;
+    }
     case 'items': {   // { items, mode?, n? }
       const it = normItems(op.items, op.mode, op.n);
       g.items = it.items;
@@ -357,6 +392,15 @@ function weekendWins(a, b) {
   return out;
 }
 const freeWins = (a, b) => [...breakWins(a, b), ...breakWins(a, b, NIGHT), ...weekendWins(a, b)].sort((p, q) => p[0] - q[0]);
+/**
+ * Élő óra (dec. 21., Alex: „lássam telón, mennyi ideje megy”): from óta eltelt idő ms-ban,
+ * mínusz a műszak szünetei, az éjjel, a hétvége és a kézi szünet (a gépnél töltött időt itt nem vonjuk,
+ * hogy az óra ne ugráljon vissza). Szünet alatt áll.
+ */
+export function gyLiveMs(g, from, now = Date.now()) {
+  const t = ms(from); if (!(now > t)) return 0;
+  return cut(t, now, [...freeWins(t, now), ...pzWins(g, now)]).reduce((s, [p, q]) => s + q - p, 0);
+}
 /** [from, to] mínusz a lyukak → darabok */
 function cut(from, to, holes) {
   let parts = [[from, to]];
@@ -371,7 +415,7 @@ function cut(from, to, holes) {
 /**
  * Darabonkénti idő a darab-naplóból (g.pcl). 2. változat (dec. 21.): ha egyszerre több darab van munkában,
  * az idő köztük OSZLIK (pl. 2 darab 20 percig hegesztés → 10–10 perc), így a darabok összege = a valódi munkaidő.
- * Nem számít: Vár, MEO, Kész, a kihagyott lépés, a szünetek, az éjjel (18–6), és ha megadod, a gépnél töltött idő.
+ * Nem számít: Vár, MEO, Kész, a kihagyott lépés, a szünetek (műszak + kézi Szünet gomb), az éjjel (18–6), és ha megadod, a gépnél töltött idő.
  * Visszaad: pcs: [{ i, by: {ele,heg,uto,jav}, work, from, done, lead }], sum: { ele, heg, uto, jav, work, lead } →
  *  { avg, min, max, n }, done (kész darab), total (összes munkaidő), per (átlag idő / kész darab, ms vagy 0)
  */
@@ -398,7 +442,7 @@ export function gyPcStats(g, now = Date.now(), office = []) {
   const by = new Map([...per.keys()].map((i) => [i, { ele: 0, heg: 0, uto: 0, jav: 0 }]));
   if (iv.length) {
     const a = Math.min(...iv.map((x) => x.from)), b = Math.max(...iv.map((x) => x.to));
-    const holes = [...freeWins(a, b), ...(office || []).filter((o) => o.to - o.from >= OFFICE_MIN).map((o) => [o.from, o.to])];
+    const holes = [...freeWins(a, b), ...pzWins(g, end), ...(office || []).filter((o) => o.to - o.from >= OFFICE_MIN).map((o) => [o.from, o.to])];
     const pts = [...new Set([...iv.flatMap((x) => [x.from, x.to]), ...holes.flat().filter((t) => t > a && t < b)])].sort((p, q) => p - q);
     // söprés: minden kis szeletben az éppen munkában lévő darabok osztoznak
     const starts = iv.slice().sort((p, q) => p.from - q.from);
@@ -451,7 +495,7 @@ export function gyStats(g, office = [], now = Date.now()) {
     const ph = GY_PHASES[e.k] || GY_PHASES.off;
     let cnt = 0, offMs = 0, brkMs = 0;
     if (ph.n) {
-      const brk = freeWins(from, to);
+      const brk = [...freeWins(from, to), ...pzWins(g, g.done_at ? ms(g.done_at) : now)];
       const a = cut(from, to, offs);
       const b = a.flatMap(([f, t]) => cut(f, t, brk));
       cnt = b.reduce((s, [f, t]) => s + t - f, 0);
