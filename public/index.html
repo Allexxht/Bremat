@@ -884,7 +884,7 @@ a:hover > .ms.lc, button:hover > .ms.lc, .pcard[open] .ico .ms { font-variation-
 }
 /* Olvasói nézet: kis jelzés alul, és ami írna, az nem látszik (a szerver amúgy is elutasítja) */
 html.ro body::after { content: 'Olvasói nézet'; position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sans, system-ui); letter-spacing: .02em; background: rgba(20, 24, 32, .72); color: #fff; }
-html.ro #gyNew, html.ro [data-grp], html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
+html.ro #gyNew, html.ro .gy-act, html.ro [data-grp], html.ro .tm-run button, html.ro [data-pn], html.ro .rp-pn.none, html.ro .rp-psg, html.ro .gy-ctl,
 html.ro [data-a="info-edit"], html.ro [data-a="t-edit"], html.ro [data-a="t-del"], html.ro [data-a="del"],
 html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { display: none !important; }   /* teszt indítás / szakasz / vége (dec. 7.) */
 /* ---------- Robot napló (#/robot, 2026. dec. 9.) ---------- */
@@ -1023,6 +1023,69 @@ html.ro [data-pt], html.ro [data-ph], html.ro .pt-phb, html.ro .pt-pick { displa
 .gy-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin: 8px 0; }
 .gy-legend i, .gy-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .gy-scroll { overflow-x: auto; }
+/* Futó gyártás 2. változat (2026. dec. 21., Alex: „A” – darab-lista): minden sor megmondja, mit nyomj */
+.gy-page { display: flex; flex-direction: column; gap: 14px; }
+.gy-page > .card { margin: 0; }
+.gy-kpi4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gy-kpi4 > div { padding: 14px 16px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--glass-line); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gy-kpi4 span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.gy-kpi4 b { font: 700 clamp(22px, 3vw, 30px)/1.15 var(--display); white-space: nowrap; }
+.gy-kpi4 small { font-size: 12px; color: var(--muted); }
+.gy-kpi4 .gy-kpi-main { border-color: color-mix(in srgb, var(--gy-acc, #9bab12) 60%, transparent); background: color-mix(in srgb, var(--gy-acc, #9bab12) 14%, var(--glass-strong)); }
+.gy-kpi4 .gy-kpi-main b { font-size: clamp(28px, 4vw, 38px); color: var(--gy-acc-t, var(--text)); }
+html.tabla { --gy-acc: #c8d63a; --gy-acc-t: #c8d63a; }
+@media (max-width: 700px) { .gy-kpi4 { grid-template-columns: 1fr 1fr; gap: 8px; } }
+.gy-now { margin: 0 0 10px; font-size: 15px; }
+.gy-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gy-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--hover); color: var(--text); font: 600 14px var(--body); cursor: pointer; }
+.gy-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.gy-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 2px 4px; border: 0; background: none; color: var(--text); font: 13.5px var(--body); text-decoration: underline; cursor: pointer; }
+.gy-link svg { width: 15px; height: 15px; }
+.gy-chips .gy-link { margin-left: auto; }
+.gy-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; }
+.gy-step { min-height: 38px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--c); background: transparent; color: var(--text); font: 600 14px var(--body); cursor: pointer; }
+.gy-step[aria-pressed="true"] { background: var(--c); color: #fff; }
+.gy-steps small { font-size: 13px; }
+.gy-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; border: 2px solid var(--gy-acc, #9bab12); background: color-mix(in srgb, var(--gy-acc, #9bab12) 12%, var(--glass-strong)); }
+.gy-batch .btn { min-height: 44px; }
+.btn.gy-fixb { border-color: #e8631c; color: var(--text); background: color-mix(in srgb, #e8631c 14%, transparent); }
+.gy-rows { display: flex; flex-direction: column; gap: 8px; }
+.gy-rh, .gy-r { display: grid; grid-template-columns: 44px 52px minmax(0, 1fr) 104px 250px; gap: 12px; align-items: center; }
+.gy-rh { padding: 0 14px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.gy-rl { margin: 8px 4px 0; font: 700 14px var(--body); color: var(--muted); overflow-wrap: anywhere; }
+.gy-r { padding: 10px 14px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--glass-line); }
+.gy-r.sel { border-color: var(--gy-acc, #9bab12); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gy-acc, #9bab12) 50%, transparent); }
+.gy-r.kesz { opacity: .82; }
+.gy-box { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--text); font: 700 20px var(--body); cursor: pointer; }
+.gy-box[aria-pressed="true"] { background: var(--gy-acc, #9bab12); border-color: var(--gy-acc, #9bab12); color: #22270a; }
+.gy-box-x { border: 0; cursor: default; }
+.gy-no { font: 700 22px var(--display); }
+.gy-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.gy-sp { padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.gy-sp.done { border-color: color-mix(in srgb, var(--c) 55%, transparent); color: var(--text); }
+.gy-sp.cur { background: var(--c); border-color: var(--c); color: #fff; font-weight: 700; }
+.gy-sp.kesz { background: #1e9a4e; border-color: #1e9a4e; color: #fff; font-weight: 700; }
+.gy-time { font-weight: 700; font-size: 15px; }
+.gy-acts { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.gy-acts .gy-go { min-height: 46px; justify-content: center; font-size: 15px; }
+.gy-small { display: flex; justify-content: center; gap: 12px; }
+.gy-fixl { color: #e8631c; }
+html[data-theme="dark"] .gy-fixl { color: #ffb98c; }
+.gy-nact { text-align: center; }
+.gy-meono { display: flex; flex-direction: column; gap: 6px; }
+.gy-meono input { min-height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass-strong); color: var(--text); font: inherit; }
+.gy-more summary { cursor: pointer; font: 600 16px var(--display); min-height: 32px; }
+.gy-more[open] summary { margin-bottom: 8px; }
+@media (max-width: 860px) {
+  .gy-rh { display: none; }
+  .gy-r { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "box no time" "dots dots dots" "act act act"; gap: 8px 10px; }
+  .gy-r > .gy-box { grid-area: box; } .gy-r > .gy-no { grid-area: no; } .gy-r > .gy-time { grid-area: time; }
+  .gy-r > .gy-dots { grid-area: dots; } .gy-r > .gy-acts { grid-area: act; }
+  .gy-r.kesz > .gy-acts { display: none; }
+  .gy-acts .gy-go { min-height: 50px; font-size: 16px; }
+  .gy-sp { font-size: 12px; padding: 3px 8px; }
+  .gy-chips .gy-link { margin-left: 0; }
+}
 /* Termék adatlap (#/termek, 2026. dec. 17.): bal oldalt a termékek, jobbra egy termék minden adata */
 .tk-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
 .tk-list h2 { margin: 2px 4px 10px; font: 600 21px var(--display); }
@@ -1497,7 +1560,7 @@ html.tabla .pt-ph-now { background: color-mix(in srgb, var(--c) 22%, transparent
 
 <script type="module">
 import { STATES, STATE, PSTATES, pstateOf, COLORS, MARKS, TKINDS, stateOf, usedCustoms, countedParts, syncProduct, applyOp, visibleParts, summary, latestOf, openPoints, notesByVersion, dtpsLink, runningOf, entryMs, timeOf, timeSum, timeByVersion, testRun, runStats, kindOf, PHASES, PHASE_DTPS, EST_KEYS, phaseNow, phaseList, runClock, runName, testParts, groupOf, COMMON_TAG } from '/programteszt.js';
-import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice, gyIsTermek, GY_PC, gyPcs, gyPcStats } from '/gyartas.js';
+import { GY_PHASES, GY_STATES, WORK_KEYS, gyNew, gyOp, gyState, gyNow, gyStats, gyPieces, gyItemsText, gyByProduct, mergeOffice, gyIsTermek, GY_PC, gyPcs, gyPcStats, GY_STEPS, gySteps, gyPcNext } from '/gyartas.js';
 import { RB_KINDS, DAY_STATES, rbPeriods, rbDays, rbStats, rbPieces, finGis, progMatch, errsForProduct, localMs, rbForGy, wearSince, giAuto, rbSplit, rbEvidence, rbLong, rbApplyAdj } from '/robot.js';
 import { PART_BY_KEY } from '/tasks.js';
 import { repPeriod, repPrevCut, repNaplo, repGy, repRobot, repValk, repPt, repPtHide, repHighlights, repValkLines, repPtLines, repDur, repDelta, shortDay, REP_TEXT_MAX } from '/jelentes.js';
@@ -1857,7 +1920,11 @@ function demoGy(pts) {
     });
   }
   let r = mk('dg-run', 3 * H, 5, 'a lakatos reggel szólt');
-  r = run(r, [[95 * M, { type: 'phase', k: 'ele', info: 'köszörülés, anyag hozás' }], [70 * M, { type: 'phase', k: 'heg' }]]);
+  // darabonként (dec. 21.): 2 kész, 1 utómunkán, 2 hegesztésen, 1 javításon (MEO nem jó), 1 előkészületen, a többi vár
+  const pcN = (i, k, ago, x = {}) => [ago * M, { type: 'pc', i, k, ...x }];
+  r = run(r, [pcN([0, 1], 'next', 170), pcN([0, 1], 'next', 160), pcN([5], 'next', 150), pcN([0, 1], 'next', 130), pcN([5], 'next', 125),
+    pcN([5], 'next', 112), pcN([0, 1, 5], 'next', 100), pcN([0], 'next', 90), pcN([5], 'jav', 88, { text: 'sarokvarrat nem teljes' }), pcN([1], 'next', 85),
+    pcN([2, 3, 4], 'next', 80), pcN([2, 3, 4], 'next', 65), pcN([2], 'next', 40), pcN([6], 'next', 12)]);
   list.push(r, mk('dg-wait', 40 * M, 6, 'holnap délelőtt'));
   return list.reverse();
 }
@@ -3528,7 +3595,7 @@ const gyPcCount = (g) => { const m = {}; for (const x of gyPcs(g)) m[x.k] = (m[x
 const gyPcText = (g) => (Object.keys(g.pc || {}).length && !g.done_at ? gyPcCount(g).map((x) => `${GY_PC[x.k].t} ${x.n}`).join(' · ') : '');
 // Darabonkénti idő a darab-naplóból (dec. 18.): átlag / leggyorsabb / leglassabb
 function gyPcStatHtml(g) {
-  const ps = gyPcStats(g, Date.now());
+  const ps = gyPcStats(g, Date.now(), gyOffice(g.id));
   if (!ps.pcs.length) return '';
   const rows = [...['heg', 'ele', 'uto', 'jav'].map((k) => [GY_PHASES[k].t, ps.sum[k], GY_PHASES[k].c]), ['Munka összesen', ps.sum.work, null], ['Átfutás (első lépéstől a Készig)', ps.sum.lead, null]].filter((r) => r[1]);
   if (!rows.length) return '';
@@ -3633,7 +3700,7 @@ let gyPoll = null;
 
 async function renderGyOne(id) {
   const app = $('#app');
-  app.innerHTML = `<div class="page" style="max-width:900px"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div>`;
+  app.innerHTML = `<div class="page" style="max-width:1100px"><div class="card glass"><div class="skeleton" style="width:60%"></div></div></div>`;
   let { items } = gyCache && id !== 'most' ? gyCache : await gyLoad();
   if (id === 'most') {   // QR a robotnál: a futó gyártás (ha több van, a lista)
     const live = items.filter((g) => ['run', 'meo'].includes(gyState(g)));
@@ -3643,35 +3710,67 @@ async function renderGyOne(id) {
   }
   let g = items.find((x) => x.id === id);
   if (!g) { app.innerHTML = `<div class="page" style="max-width:900px"><a class="backlink" href="#/gyartas"><i data-lucide="arrow-left"></i>Gyártás</a><div class="card glass"><p class="muted" style="margin:0">Nincs ilyen gyártás.</p></div></div>`; icons(); return; }
-  let note = '', meoNo = false, edit = -1, delAsk = false, busy = false, infoEdit = false, first = true;
-  const sel = new Set();   // kijelölt darabok (sorszám)
-  const pcsHtml = () => {
-    const list = gyPcs(g);
-    if (!list.length) return '';
-    const btn = (x) => `<button type="button" class="gy-pc" data-a="pc-sel" data-i="${x.i}" aria-pressed="${sel.has(x.i)}" style="--c:${GY_PC[x.k].c}" title="${esc(`${x.label ? x.label + ' · ' : ''}${x.no}. darab – ${GY_PC[x.k].t}${x.at ? ' ' + hhmm(x.at) + ' óta' : ''}`)}"><b>${x.no}</b><small>${GY_PC[x.k].t}</small></button>`;
-    const labels = [...new Set(list.map((x) => x.label))];
-    const grid = labels.length > 1 ? labels.map((l) => `<div class="gy-pcg"><h3>${esc(l || 'Darab')}</h3><div class="gy-pcgrid">${list.filter((x) => x.label === l).map(btn).join('')}</div></div>`).join('')
-      : `<div class="gy-pcgrid">${list.map(btn).join('')}</div>`;
-    const all = sel.size === list.length;
-    return `<div class="gy-pch"><h2>Darabok</h2><span class="gy-pcsum">${gyPcCount(g).map((x) => `<span style="--c:${GY_PC[x.k].c}"><i></i>${GY_PC[x.k].t} <b>${x.n}</b></span>`).join('')}</span>
-        <button class="btn" type="button" data-a="pc-all">${all ? 'Kijelölés ki' : 'Mind kijelöl'}</button></div>
-      <div class="gy-pcact">${sel.size ? `<b>${sel.size} darab →</b>${Object.entries(GY_PC).map(([k, x]) => `<button type="button" class="gy-pcb" data-a="pc-set" data-pk="${k}" style="--c:${x.c}">${x.t}</button>`).join('')}`
-        : '<span class="muted">Koppints a darabra (akár többre is), utána válaszd, hol tart. Amit egy darabbal csinálsz, az lesz a gyártás szakasza is.</span>'}</div>
-      ${grid}`;
-  };
-  const drawPcs = () => { const el = $('#gyPcs'); if (el) { el.innerHTML = pcsHtml(); icons(); } };
+  // 2. változat (2026. dec. 21., Alex: „A” – darab-lista): nincs külön szakasz-gomb; minden darab sora
+  // megmondja, mi a következő lépés. A gyártás szakasza a darabokból jön (gyartas.js pcSync).
+  let edit = -1, delAsk = false, busy = false, infoEdit = false, first = true, more = false;
+  const sel = new Set(), meoNo = new Set();   // kijelölt darabok; MEO „nem jó” szöveg nyitva
+  const stepT = (k) => (k === 'meo' ? 'MEO' : GY_PC[k].t);
+  const pcName = (x) => `${x.label ? x.label + ' ' : ''}${x.no}.`;
   const save = (n) => { g = n; gyCache.items = gyCache.items.map((x) => (x.id === n.id ? n : x)); };
+  const goT = (k) => {
+    const nx = gyPcNext(g, k), end = nx === 'kesz' ? ' – darab kész' : ` → ${stepT(nx)}`;
+    return k === 'wait' ? `Indul: ${stepT(nx)}` : k === 'meo' ? 'MEO jó – darab kész' : k === 'jav' ? `Javítás kész${end}` : `Kész${end}`;
+  };
   const draw = () => {
-    const now = Date.now(), st = gyStats(g, gyOffice(g.id), now), s = gyState(g), e = gyNow(g);
-    const bigBtn = (k) => `<button type="button" class="gy-big${e && e.k === k && s === 'run' ? ' on' : ''}" data-k="${k}" style="--c:${gyC(k)}"><b>${GY_PHASES[k].t}</b><small>${e && e.k === k && s === 'run' ? `● megy · ${hhmm(e.at)} óta` : GY_PHASES[k].s}</small></button>`;
+    const now = Date.now(), office = gyOffice(g.id), st = gyStats(g, office, now), s = gyState(g), ps = gyPcStats(g, now, office);
+    const list = gyPcs(g), steps = gySteps(g), byI = new Map(ps.pcs.map((x) => [x.i, x])), open = s !== 'done';
+    for (const i of [...sel]) if (!list[i] || list[i].k === 'kesz') sel.delete(i);
+    const cnt = {}; for (const x of list) cnt[x.k] = (cnt[x.k] || 0) + 1;
+    const done = cnt.kesz || 0, left = list.length - done;
+    // régi (darabok nélküli) gyártás: a gyártás szakaszaiból
+    if (!(g.pcl || []).length && st.total) Object.assign(ps, { total: st.total, per: s === 'done' ? st.perPiece : 0, done: s === 'done' ? list.length : 0 });
+    const kpis = `<div class="gy-kpi4">
+        <div class="gy-kpi-main"><span>Idő / darab</span><b>${ps.per ? gyMin(ps.per) : '–'}</b><small>${ps.done ? `${ps.done} kész darab átlaga` : 'az első kész darab után'}</small></div>
+        <div><span>Kész</span><b>${done} / ${list.length}</b></div>
+        <div><span>Eddig összesen</span><b>${gyMin(ps.total)}</b></div>
+        <div><span>Hátra (becslés)</span><b>${ps.per && left ? '~' + gyMin(ps.per * left) : '–'}</b></div></div>`;
+    const work = ['ele', 'heg', 'uto', 'jav', 'meo'].filter((k) => cnt[k]);
+    const nos = (k) => { const l = list.filter((x) => x.k === k).map(pcName); return l.length > 6 ? `${l.slice(0, 6).join(' ')} +${l.length - 6}` : l.join(' '); };
+    const nowTxt = work.length ? work.map((k) => `<b>${stepT(k)}</b> (${esc(nos(k))})`).join(' · ') : s === 'done' ? 'lezárva, minden darab kész.' : 'még egy darab sem indult.';
+    const chips = Object.keys(GY_PC).filter((k) => cnt[k] && (open || k !== 'kesz')).map((k) => `<button type="button" class="gy-chip" data-a="grp" data-k="${k}" style="--c:${GY_PC[k].c}" title="Kijelöli ezeket a darabokat"><i></i>${GY_PC[k].t} <b>${cnt[k]}</b></button>`).join('');
+    const undo = open && (g.pcl || []).length ? `<button type="button" class="gy-link gy-act" data-a="undo"><i data-lucide="undo-2"></i>Utolsó lépés visszavonása</button>` : '';
+    const stepsHtml = open ? `<div class="gy-steps gy-act"><b>Lépések ennél a gyártásnál:</b>${GY_STEPS.map((k) => { const on = steps.includes(k); return `<button type="button" class="gy-step" data-a="step" data-k="${k}" aria-pressed="${on}" style="--c:${GY_PC[k].c}">${on ? '✓' : '–'} ${GY_PHASES[k] && k !== 'meo' ? GY_PHASES[k].t : 'MEO'}</button>`; }).join('')}<small class="muted">Kikapcsolva = kihagyja (pl. ha a MEO nem nézi át).</small></div>` : '';
+    // kijelölés sáv
+    const selL = list.filter((x) => sel.has(x.i));
+    const same = selL.length && selL.every((x) => x.k === selL[0].k) ? selL[0].k : null;
+    const batch = open && selL.length ? `<div class="gy-batch gy-act"><b>${selL.length} darab kijelölve:</b>
+        <button type="button" class="btn primary" data-a="go-sel">${same ? goT(same) : 'Következő lépés'}</button>
+        ${same !== 'wait' && same !== 'jav' ? `<button type="button" class="btn" data-a="skip-sel">Lépés kihagyása</button>` : ''}
+        <button type="button" class="btn gy-fixb" data-a="fix-sel">${same === 'meo' ? 'Nem jó → Javítás' : 'Javítás kell'}</button>
+        <button type="button" class="gy-link" data-a="clr">Kijelölés ki</button></div>` : '';
+    const row = (x) => {
+      const k = x.k, idx = steps.indexOf(k), pt = byI.get(x.i), on = sel.has(x.i);
+      const dots = steps.map((sk, j) => { const d = k === 'kesz' || (idx >= 0 && j < idx) || (k === 'jav' && sk !== 'meo'); const c = j === idx; return `<span class="gy-sp${c ? ' cur' : d ? ' done' : ''}" style="--c:${GY_PC[sk].c}">${d ? '✓ ' : ''}${stepT(sk)}</span>`; }).join('')
+        + (k === 'jav' ? `<span class="gy-sp cur" style="--c:${GY_PC.jav.c}">Javítás most</span>` : idx < 0 && GY_STEPS.includes(k) ? `<span class="gy-sp cur" style="--c:${GY_PC[k].c}">${stepT(k)}</span>` : '') + (k === 'kesz' ? `<span class="gy-sp kesz">Kész</span>` : '');
+      const time = k === 'kesz' ? (pt?.work ? gyMin(pt.work) : '–') : pt?.work >= 30000 ? `eddig ${gyMin(pt.work)}` : '–';
+      const act = !open || k === 'kesz' ? '<span class="muted gy-nact">–</span>' : meoNo.has(x.i)
+        ? `<div class="gy-meono"><input type="text" data-meot="${x.i}" maxlength="300" placeholder="Mi a hiba? (nem kötelező)" aria-label="Mi a hiba?"><div class="gy-row"><button type="button" class="btn gy-fixb" data-a="fix-save" data-i="${x.i}">Vissza javításra</button><button type="button" class="gy-link" data-a="fix-cancel" data-i="${x.i}">Mégse</button></div></div>`
+        : `<button type="button" class="btn primary gy-go" data-a="go" data-i="${x.i}">${goT(k)}</button>
+          <span class="gy-small">${['ele', 'heg', 'uto', 'meo'].includes(k) ? `<button type="button" class="gy-link" data-a="skip" data-i="${x.i}" title="A lépés kimarad, az ideje nem számít">Kihagy</button>` : ''}${k === 'uto' || k === 'meo' ? `<button type="button" class="gy-link gy-fixl" data-a="fix" data-i="${x.i}">${k === 'meo' ? 'Nem jó → Javítás' : 'Javítás kell'}</button>` : ''}</span>`;
+      return `<div class="gy-r${on ? ' sel' : ''}${k === 'kesz' ? ' kesz' : ''}">
+        ${open && k !== 'kesz' ? `<button type="button" class="gy-box gy-act" data-a="sel" data-i="${x.i}" aria-pressed="${on}" aria-label="${esc(pcName(x))} darab kijelölése">${on ? '✓' : ''}</button>` : '<span class="gy-box gy-box-x"></span>'}
+        <b class="gy-no">${x.no}.</b><div class="gy-dots">${dots}</div><span class="gy-time n">${time}</span><div class="gy-acts gy-act">${act}</div></div>`;
+    };
+    const labels = [...new Set(list.map((x) => x.label))];
+    const rows = `<div class="gy-rh" aria-hidden="true"><span></span><span>Darab</span><span>Hol tart?</span><span>Idő</span><span>Mit nyomj?</span></div>`
+      + (labels.length > 1 ? labels.map((l) => `<h3 class="gy-rl">${esc(l || 'Darab')}</h3>${list.filter((x) => x.label === l).map(row).join('')}`).join('') : list.map(row).join(''));
     const tl = (() => {
       if (!st.segs.length) return '';
       const a = st.segs[0].from, z = st.segs[st.segs.length - 1].to, W = Math.max(1, z - a);
       return `<div class="gy-tl" aria-hidden="true">${st.segs.map((x) => `<i style="left:${((x.from - a) / W) * 100}%;width:${((x.to - x.from) / W) * 100}%;background:${gyC(x.k)}${GY_PHASES[x.k]?.n ? '' : ';opacity:.35'}" title="${esc(GY_PHASES[x.k]?.t || '')} ${hhmm(new Date(x.from).toISOString())}–${hhmm(new Date(x.to).toISOString())}"></i>`).join('')}</div>
         <div class="gy-tlx muted"><span>${hhmm(new Date(a).toISOString())}</span><span>${s === 'done' ? hhmm(g.done_at) : 'most'}</span></div>`;
     })();
-    const pct = st.total ? Math.round((st.by.jav / st.total) * 100) : 0;
-    app.innerHTML = `<div class="page${first ? '' : ' gy-static'}" style="max-width:900px">
+    app.innerHTML = `<div class="page gy-page${first ? '' : ' gy-static'}" style="max-width:1100px">
       <a class="backlink" href="#/gyartas"><i data-lucide="arrow-left"></i>Gyártás</a>
       <div class="card glass gy-head">
         <div class="gy-ch"><h1>${esc(g.sku)} <span>${esc(g.name || '')}</span></h1>${gyStateTag(g)}</div>
@@ -3679,32 +3778,31 @@ async function renderGyOne(id) {
         ${infoEdit ? `<div class="gy-row"><input type="text" id="gyInfoE" maxlength="300" value="${esc(g.info)}" aria-label="Infó"><button class="btn" type="button" data-a="info-save">Mentés</button></div>`
           : `<button type="button" class="gy-info" data-a="info-edit"><i data-lucide="pencil"></i>${g.info ? esc(g.info) : '<span class="muted">+ infó</span>'}</button>`}
       </div>
-      ${s === 'done' ? '' : `<div class="card glass gy-ctl">
-        <div class="gy-bigs">${WORK_KEYS.map(bigBtn).join('')}</div>
-        <input type="text" id="gyNote" maxlength="300" placeholder="+ infó a szakaszhoz (nem kötelező) – pl. köszörülés, anyag hozás" value="${esc(note)}">
-        ${s === 'meo' ? `<div class="gy-meo"><p><b>MEO-nál</b> ${hhmm(e.at)} óta (nem számít időnek). Mit mondott?</p>
-            ${meoNo ? `<textarea id="gyMeoT" rows="2" placeholder="Mi a hiba? (pl. 2 db 0611 L sarokvarrat)"></textarea><div class="gy-row"><button class="btn gy-bad" type="button" data-a="meo-no-save">Nem jó – vissza javításra</button><button class="btn" type="button" data-a="meo-cancel">Mégse</button></div>`
-              : `<div class="gy-row"><button class="gy-big gy-ok" type="button" data-a="meo-ok" style="--c:#1e9a4e"><b>✓ Jó – lezárom</b></button><button class="gy-big" type="button" data-a="meo-no" style="--c:#c8102e"><b>✗ Nem jó</b><small>vissza javításra</small></button></div>`}</div>`
-          : `<div class="gy-row"><button class="gy-big gy-meob" type="button" data-k="meo" style="--c:#1e9a4e"><b>Átadom MEO-nak</b><small>a várakozás nem számít</small></button><button class="btn" type="button" data-k="off" title="Szünet, vár – nem számít">${e && e.k === 'off' ? '● ' : ''}Áll</button></div>`}
-      </div>`}
-      ${s !== 'done' && gyPieces(g) > 1 ? `<div class="card glass gy-pcs" id="gyPcs">${pcsHtml()}</div>` : ''}
-      <div class="card glass">
-        <h2>Összesítő</h2>
-        <div class="gy-kpis"><div><span>Robotnál</span><b>${gyMin(st.total)}</b></div><div><span>Idő / db</span><b>${st.pieces ? gyMin(st.perPiece) : '–'}</b></div><div><span>Javítás</span><b>${pct}%</b>${st.jav.length > 1 ? `<small>${st.jav.length} kör</small>` : ''}</div><div><span>MEO kör</span><b>${st.meoRounds}</b></div></div>
+      ${kpis}
+      <div class="card glass gy-nowc">
+        <p class="gy-now"><b>Most megy:</b> ${nowTxt} ${open ? '<span class="muted">– ezt nem kell külön nyomni, a darabokból jön.</span>' : ''}</p>
+        <div class="gy-chips">${chips}${open && chips ? '<small class="muted gy-act">← koppints: kijelöli azokat a darabokat</small>' : ''}${undo}</div>
+      </div>
+      ${stepsHtml}
+      ${batch}
+      <div class="gy-rows">${rows}</div>
+      <details class="card glass gy-more"${more ? ' open' : ''}><summary>Részletek <span class="muted">(idősáv, szakaszok, darabonként, robot adat, MEO)</span></summary>
+        <div class="gy-kpis"><div><span>Robotnál (gyártás)</span><b>${gyMin(st.total)}</b></div><div><span>Javítás</span><b>${st.total ? Math.round((st.by.jav / st.total) * 100) : 0}%</b></div><div><span>MEO döntés</span><b>${st.meoRounds}</b></div></div>
         ${tl}
         <div class="gy-legend">${Object.entries(GY_PHASES).map(([k, x]) => `<span><i style="background:${x.c}"></i>${x.t}: <b>${x.n ? gyMin(st.by[k]) : 'nem számít'}</b></span>`).join('')}</div>
         ${st.segs.length ? `<div class="gy-scroll"><table class="gy-tb"><thead><tr><th>Szakasz</th><th>Mikor</th><th class="r">Számít</th><th class="r">Kiesett</th><th></th></tr></thead><tbody>
           ${st.segs.map((x) => `<tr><td><i class="gy-dot" style="background:${gyC(x.k)}"></i>${GY_PHASES[x.k]?.t || x.k}${x.info ? `<small>${esc(x.info)}</small>` : ''}${x.src === 'teendoim' ? '<small>Teendőim</small>' : ''}</td>
             <td class="n">${edit === x.i ? `<input type="time" id="gyT" value="${hhmm(new Date(x.from).toISOString())}" aria-label="Kezdés"> <button class="btn" type="button" data-a="t-save" data-i="${x.i}">OK</button>` : `${hhmm(new Date(x.from).toISOString())}–${hhmm(new Date(x.to).toISOString())}`}</td>
-            <td class="n r">${GY_PHASES[x.k]?.n ? gyMin(x.ms) : '–'}</td><td class="n r muted">${[x.office >= 60000 ? `gép ${gyMin(x.office)}` : '', x.brk >= 60000 ? `szünet ${gyMin(x.brk)}` : ''].filter(Boolean).join(' · ') || ''}</td>
-            <td class="n r">${x.info === 'Lezárva' ? '' : `<button class="icon-btn" type="button" data-a="t-edit" data-i="${x.i}" aria-label="Kezdés javítása"><i data-lucide="pencil"></i></button><button class="icon-btn" type="button" data-a="t-del" data-i="${x.i}" aria-label="Szakasz törlése"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
-        </tbody></table></div>` : '<p class="muted" style="margin:8px 0 0">Még nem indult. Nyomd meg az első szakaszt, amikor kimész a robothoz.</p>'}
+            <td class="n r">${GY_PHASES[x.k]?.n ? gyMin(x.ms) : '–'}</td><td class="n r muted">${[x.office >= 60000 ? `gép ${gyMin(x.office)}` : '', x.brk >= 60000 ? `szünet/éjjel ${gyMin(x.brk)}` : ''].filter(Boolean).join(' · ') || ''}</td>
+            <td class="n r">${x.info === 'Lezárva' ? '' : `<button class="icon-btn gy-act" type="button" data-a="t-edit" data-i="${x.i}" aria-label="Kezdés javítása"><i data-lucide="pencil"></i></button><button class="icon-btn gy-act" type="button" data-a="t-del" data-i="${x.i}" aria-label="Szakasz törlése"><i data-lucide="x"></i></button>`}</td></tr>`).join('')}
+        </tbody></table></div>` : '<p class="muted" style="margin:8px 0 0">Még nem indult. Nyomd meg egy darab „Indul” gombját, amikor kimész a robothoz.</p>'}
         ${gyPcStatHtml(g)}
         ${rbGyHtml(g)}
-        ${(g.meo || []).length ? `<h2 style="margin-top:14px">MEO</h2>${g.meo.map((m, i) => `<p class="gy-meol"><b style="color:${m.ok ? 'var(--ok)' : 'var(--bad)'}">${m.ok ? '✓' : '✗'} ${i + 1}. kör · ${hhmm(m.at)} – ${m.ok ? 'jó' : 'nem jó'}</b>${m.text ? ` · ${esc(m.text)}` : ''}</p>`).join('')}` : ''}
-      </div>
-      <div class="gy-row gy-end">${s === 'done' ? `<button class="btn" type="button" data-a="reopen"><i data-lucide="rotate-ccw"></i>Újranyitás</button>` : ''}
-        ${delAsk ? `<button class="btn gy-bad" type="button" data-a="del-yes">Biztosan törlöm</button><button class="btn" type="button" data-a="del-no">Mégse</button>` : `<button class="btn" type="button" data-a="del"><i data-lucide="trash-2"></i>Gyártás törlése</button>`}</div>
+        ${(g.meo || []).length ? `<h2 style="margin-top:14px">MEO</h2>${g.meo.map((m, i) => `<p class="gy-meol"><b style="color:${m.ok ? 'var(--ok)' : 'var(--bad)'}">${m.ok ? '✓' : '✗'} ${i + 1}. · ${hhmm(m.at)} – ${m.ok ? 'jó' : 'nem jó'}</b>${(m.i || []).length ? ` · ${esc(m.i.map((j) => pcName(list[j] || { no: j + 1 })).join(' '))}` : ''}${m.text ? ` · ${esc(m.text)}` : ''}</p>`).join('')}` : ''}
+      </details>
+      <p class="muted gy-foot">Nincs külön „Áll” gomb: a szünet, az éjjel és a gépnél töltött idő magától kiesik (Teendőim). A „Kihagy” lépés ideje nem számít.</p>
+      <div class="gy-row gy-end">${s === 'done' ? `<button class="btn gy-act" type="button" data-a="reopen"><i data-lucide="rotate-ccw"></i>Újranyitás</button>` : ''}
+        ${delAsk ? `<button class="btn gy-bad" type="button" data-a="del-yes">Biztosan törlöm</button><button class="btn" type="button" data-a="del-no">Mégse</button>` : `<button class="btn gy-act" type="button" data-a="del"><i data-lucide="trash-2"></i>Gyártás törlése</button>`}</div>
     </div>`;
     icons(); first = false;
   };
@@ -3714,42 +3812,49 @@ async function renderGyOne(id) {
     if (busy) return; busy = true;
     const prev = g;
     try { save(gyOp(g, op, { now: new Date() })); } catch (er) { busy = false; toast(er.message); return; }
-    note = ''; meoNo = false; edit = -1; draw(); if (msg) toast(msg);
+    edit = -1; sel.clear(); draw(); if (msg) toast(msg);
     try { save(await guarded(() => api.gyOp(g.id, op))); draw(); }
     catch (er) { save(prev); draw(); if (!(er instanceof AccessError)) toast(`Nem ment el: ${er.message}`); } finally { busy = false; }
   };
-  app.addEventListener('input', (e) => { if (e.target.id === 'gyNote') note = e.target.value; });
+  const nameOf = (is) => (is.length === 1 ? `${pcName(gyPcs(g)[is[0]])} darab` : `${is.length} darab`);
+  app.addEventListener('toggle', (e) => { if (e.target.classList?.contains('gy-more')) more = e.target.open; }, true);
   app.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    const k = b.dataset.k, a = b.dataset.a;
-    if (k) {   // a gomb azonnal átvált, a küldés a háttérben
-      if (gyNow(g)?.k === k && gyState(g) === 'run' && !note) return;
-      return send({ type: 'phase', k, ...(note.trim() ? { info: note.trim() } : {}) }, `${GY_PHASES[k].t}`);
+    const a = b.dataset.a, i = Number(b.dataset.i);
+    if (a === 'sel') { if (sel.has(i)) sel.delete(i); else sel.add(i); draw(); return; }
+    if (a === 'grp') { sel.clear(); for (const x of gyPcs(g)) if (x.k === b.dataset.k && x.k !== 'kesz') sel.add(x.i); draw(); return; }
+    if (a === 'clr') { sel.clear(); draw(); return; }
+    if (a === 'go' || a === 'skip') {
+      const k = gyPcs(g)[i].k, nx = gyPcNext(g, k);
+      return send({ type: 'pc', i: [i], k: 'next', ...(a === 'skip' ? { skip: true } : {}) }, `${nameOf([i])} → ${GY_PC[nx].t}${a === 'skip' ? ' (lépés kihagyva)' : ''}`);
     }
-    if (a === 'pc-sel') { const i = Number(b.dataset.i); if (sel.has(i)) sel.delete(i); else sel.add(i); drawPcs(); return; }
-    if (a === 'pc-all') { const n = gyPcs(g).length; if (sel.size === n) sel.clear(); else for (let i = 0; i < n; i++) sel.add(i); drawPcs(); return; }
-    if (a === 'pc-set') {
-      const k = b.dataset.pk, i = [...sel]; if (!i.length) return;
-      sel.clear();
-      return send({ type: 'pc', i, k }, `${i.length} darab → ${GY_PC[k].t}`);
+    if (a === 'fix') {
+      if (gyPcs(g)[i].k === 'meo') { meoNo.add(i); draw(); $(`[data-meot="${i}"]`)?.focus(); return; }
+      return send({ type: 'pc', i: [i], k: 'jav' }, `${nameOf([i])} → Javítás`);
     }
-    if (a === 'meo-ok') return send({ type: 'meo', ok: true }, 'Lezárva. Szép munka!');
-    if (a === 'meo-no') { meoNo = true; draw(); $('#gyMeoT')?.focus(); return; }
-    if (a === 'meo-cancel') { meoNo = false; draw(); return; }
-    if (a === 'meo-no-save') return send({ type: 'meo', ok: false, text: $('#gyMeoT').value }, 'Vissza javításra. Nyomd a Javítást, ha nekiállsz.');
+    if (a === 'fix-save') { const t = $(`[data-meot="${i}"]`)?.value || ''; meoNo.delete(i); return send({ type: 'pc', i: [i], k: 'jav', text: t }, `${nameOf([i])} → vissza javításra`); }
+    if (a === 'fix-cancel') { meoNo.delete(i); draw(); return; }
+    if (a === 'go-sel' || a === 'skip-sel') { const is = [...sel]; return send({ type: 'pc', i: is, k: 'next', ...(a === 'skip-sel' ? { skip: true } : {}) }, `${nameOf(is)} → következő lépés${a === 'skip-sel' ? ' (kihagyva)' : ''}`); }
+    if (a === 'fix-sel') { const is = [...sel]; return send({ type: 'pc', i: is, k: 'jav' }, `${nameOf(is)} → Javítás`); }
+    if (a === 'step') {
+      const k = b.dataset.k, cur = gySteps(g), on = cur.includes(k) ? cur.filter((x) => x !== k) : GY_STEPS.filter((x) => x === k || cur.includes(x));
+      if (!on.length) return toast('Legalább egy lépés kell.');
+      return send({ type: 'steps', on }, `${k === 'meo' ? 'MEO' : GY_PHASES[k].t} ${on.includes(k) ? 'visszakapcsolva' : 'kihagyva ennél a gyártásnál'}`);
+    }
+    if (a === 'undo') return send({ type: 'pc_undo' }, 'Visszavonva.');
     if (a === 'reopen') return send({ type: 'reopen' }, 'Újranyitva.');
     if (a === 'info-edit') { infoEdit = true; draw(); $('#gyInfoE')?.focus(); return; }
     if (a === 'info-save') { infoEdit = false; return send({ type: 'info', text: $('#gyInfoE').value }, 'Elmentve.'); }
-    if (a === 't-edit') { edit = Number(b.dataset.i); draw(); return; }
+    if (a === 't-edit') { edit = i; draw(); return; }
     if (a === 't-save') {
-      const i = Number(b.dataset.i), [h, m] = ($('#gyT').value || '').split(':').map(Number);
+      const [h, m] = ($('#gyT').value || '').split(':').map(Number);
       if (!Number.isFinite(h)) return;
       const old = new Date(g.ev[i].at), ymd = ymdFmt.format(old);
       const off = old.getTime() - Date.parse(`${ymd}T${hhmm(g.ev[i].at)}:00Z`);   // Budapest eltolás (+ a másodpercek)
       const at = new Date(Date.parse(`${ymd}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`) + off);
       return send({ type: 'ev_move', i, at: at.toISOString() }, 'Idő javítva.');
     }
-    if (a === 't-del') return send({ type: 'ev_delete', i: Number(b.dataset.i) }, 'Szakasz törölve.');
+    if (a === 't-del') return send({ type: 'ev_delete', i }, 'Szakasz törölve.');
     if (a === 'del') { delAsk = true; draw(); return; }
     if (a === 'del-no') { delAsk = false; draw(); return; }
     if (a === 'del-yes') {
@@ -3758,11 +3863,11 @@ async function renderGyOne(id) {
     }
   });
   draw();
-  rbLoad().then(() => { if (location.hash === `#/gyartas/${g.id}` && !busy && edit < 0 && !meoNo && !infoEdit && !delAsk) draw(); }).catch(() => {});
+  rbLoad().then(() => { if (location.hash === `#/gyartas/${g.id}` && !busy && edit < 0 && !meoNo.size && !infoEdit && !delAsk) draw(); }).catch(() => {});
   // ha a telefonon (vagy a Teendőimből) váltott, itt is látszik; a perc-számok frissülnek
   clearInterval(gyPoll);
   gyPoll = setInterval(async () => {
-    if (document.hidden || busy || edit >= 0 || meoNo || infoEdit || delAsk || document.activeElement?.id === 'gyNote') return;
+    if (document.hidden || busy || edit >= 0 || meoNo.size || infoEdit || delAsk || document.activeElement?.matches?.('input, textarea')) return;
     try { const r = await api.gyList(); gyCache = r; const n = r.items.find((x) => x.id === g.id); if (n) { g = n; draw(); } } catch { /* később */ }
   }, 20000);
   window.addEventListener('hashchange', () => clearInterval(gyPoll), { once: true });

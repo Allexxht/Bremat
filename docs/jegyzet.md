@@ -825,6 +825,19 @@ Három fajta (`TKINDS`): **prog** = programozás az irodában (a Teendőim méri
   Javítás / Kész): darab(ok) kijelöl → állapot gomb. `gyOp` `pc {i: [sorszám], k}` → `g.pc[i] = {k, at}`, napló `g.pcl`.
   Munka-állapotba léptetés a gyártás szakaszát is átváltja (MEO-nál nem). A gyártás összideje és idő/db változatlan;
   plusz `gyPcStats`: darabonként átlag / leggyorsabb / leglassabb szakaszonként + átfutás, a szünetek nélkül.
+- **Futó gyártás 2. változat – darab-lista** (Alex, 2026. dec. 21.: „nem user friendly, nem tudom, mit nyomjak”;
+  makett: https://claude.ai/artifact/VgTa73iZMZusg6H4xwRd7d, Alex az „A”-t választotta). A 4 szakasz-gomb, az „Áll” és
+  a külön Darabok rács KI. Minden darab egy sor: lépés-pöttyök (`GY_STEPS` ele/heg/uto/meo, a Javítás kitérő) + EGY
+  gomb a következő lépéssel („Kész → Utómunka”, `gyPcNext`), alatta „Kihagy” (`skip`: a lépés ideje nem számít) és
+  „Javítás kell” / MEO-nál „Nem jó → Javítás” (szöveggel). Kijelölés (négyzet vagy a „Most megy” csipek) → közös sáv.
+  „Lépések ennél a gyártásnál” kapcsolók (`steps` op, `g.steps`; pl. MEO ki, ha nem nézi át – a benne álló darab
+  továbblép). „Utolsó lépés visszavonása” (`pc_undo`, a `pcl` bejegyzés `pv` = előző állapot). A gyártás szakasza a
+  darabokból jön (`pcSync`): munkában lévő darab → az a szakasz; csak MEO-nál → MEO-nál; minden kész → lezárva.
+  MEO döntés darabonként a `g.meo`-ba (`i`). Felül: Idő / darab (kész darabok átlaga), Kész, Eddig összesen, Hátra.
+  Idősáv, szakasz-tábla, darabonként, robot adat, MEO a „Részletek” alatt (csukva).
+- **Darabonkénti idő 2. változat** (`gyPcStats(g, now, office)`): egyszerre dolgozó darabok OSZTOZNAK az időn (összeg =
+  valódi munkaidő); nem számít a szünet, az **éjjel (18–6)** és a **hétvége** (`NIGHT`, `freeWins` – a gyártás
+  `gyStats`-ában is), és a gépnél töltött idő. Ez javította a „12 ó 00 p” hibát (bent felejtett darab egész éjjel futott).
 
 ## Robot napló (2026. december 9., Alex kérése)
 

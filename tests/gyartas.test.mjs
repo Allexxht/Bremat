@@ -1,7 +1,7 @@
 // Gyártás kísérő tesztjei (public/gyartas.js + /api/kozpont gy_*):  npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError, gyPieces, gyItemsText, gyPcs, gyPcStats } from '../public/gyartas.js';
+import { gyNew, gyOp, gyState, gyStats, mergeOffice, breakWins, gyByProduct, GyError, gyPieces, gyItemsText, gyPcs, gyPcStats, gyPcNext, gySteps } from '../public/gyartas.js';
 import { handle } from '../lib/kozpont-core.mjs';
 import { memoryStore } from '../lib/km-core.mjs';
 
@@ -145,16 +145,77 @@ test('darabonként: egy darab lép, a gyártás szakasza követi; napló → dar
   g = op(g, { type: 'pc', i: [1], k: 'kesz' }, '07:00');   // 07:20–08:00 Budapest, benne 8:00 szünet kezdete → nincs levonás
   const s = gyPcStats(g, T('07:00').getTime());
   assert.equal(s.done, 2);
+  // 07:20–07:30 két darab dolgozik egyszerre → a 10 perc kettéoszlik (dec. 21.)
   assert.equal(s.sum.heg.min, 20 * 60000);
-  assert.equal(s.sum.heg.max, 40 * 60000);
-  assert.equal(s.sum.uto.avg, 10 * 60000);
+  assert.equal(s.sum.heg.max, 35 * 60000);
+  assert.equal(s.sum.uto.avg, 5 * 60000);
   assert.equal(s.sum.lead.min, 30 * 60000);
+  assert.equal(s.total, 60 * 60000);   // a darabok összege = a valódi munkaidő (07:00–08:00)
+  assert.equal(s.per, 30 * 60000);
   assert.throws(() => op(g, { type: 'pc', i: [9], k: 'heg' }, '07:00'), GyError);
   assert.throws(() => op(g, { type: 'pc', i: [2], k: 'xx' }, '07:00'), GyError);
-  // MEO-nál a darab léptetése nem váltja a gyártás szakaszát
-  g = op(g, { type: 'phase', k: 'meo' }, '07:05');
+  // a gyártás szakasza a darabokból jön: ha a harmadik javításra megy, az a szakasz
   g = op(g, { type: 'pc', i: [2], k: 'jav' }, '07:06');
+  assert.equal(g.ev.at(-1).k, 'jav');
+});
+
+test('darab út: Kész → következő lépés, kihagyott lépés, MEO döntés, lezárás, visszavonás', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 2 }, { now: T('06:00'), newId: () => 'm4' });
+  assert.deepEqual(gySteps(g), ['ele', 'heg', 'uto', 'meo']);
+  assert.equal(gyPcNext(g, 'wait'), 'ele');
+  assert.equal(gyPcNext(g, 'jav'), 'meo');
+  g = op(g, { type: 'pc', i: [0, 1], k: 'next' }, '06:00');
+  assert.deepEqual(gyPcs(g).map((x) => x.k), ['ele', 'ele']);
+  g = op(g, { type: 'pc', i: [0, 1], k: 'next' }, '06:10');
+  g = op(g, { type: 'pc', i: [0], k: 'next', skip: true }, '06:30');   // 0. darab hegesztés kihagyva
+  assert.equal(gyPcStats(g, T('06:30').getTime()).pcs[0].by.heg, 0);
+  g = op(g, { type: 'pc', i: [1], k: 'next' }, '06:30');
+  g = op(g, { type: 'pc', i: [0, 1], k: 'next' }, '06:40');
+  assert.deepEqual(gyPcs(g).map((x) => x.k), ['meo', 'meo']);
   assert.equal(gyState(g), 'meo');
+  g = op(g, { type: 'pc', i: [1], k: 'jav', text: 'sarokvarrat' }, '06:45');   // MEO: nem jó
+  assert.equal(g.meo.at(-1).ok, false);
+  assert.equal(g.ev.at(-1).k, 'jav');
+  g = op(g, { type: 'pc', i: [0], k: 'next' }, '06:46');   // MEO jó → kész
+  assert.equal(g.meo.at(-1).ok, true);
+  assert.equal(gyPcNext(g, 'jav'), 'meo');
+  g = op(g, { type: 'pc', i: [1], k: 'next' }, '06:50');   // javítás kész → MEO
+  g = op(g, { type: 'pc', i: [1], k: 'next' }, '06:55');   // MEO jó → kész → minden kész: lezárva
+  assert.equal(gyState(g), 'done');
+  g = op(g, { type: 'pc_undo' }, '06:56');
+  assert.equal(gyState(g), 'meo');
+  assert.deepEqual(gyPcs(g).map((x) => x.k), ['kesz', 'meo']);
+  assert.equal(g.meo.filter((m) => m.ok).length, 1);
+});
+
+test('lépések ki/be: a MEO kihagyható, a benne álló darab továbblép', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 2 }, { now: T('06:00'), newId: () => 'm5' });
+  g = op(g, { type: 'pc', i: [0], k: 'meo' }, '06:00');
+  g = op(g, { type: 'pc', i: [1], k: 'uto' }, '06:00');
+  g = op(g, { type: 'steps', on: ['ele', 'heg', 'uto'] }, '06:10');
+  assert.deepEqual(gySteps(g), ['ele', 'heg', 'uto']);
+  assert.deepEqual(gyPcs(g).map((x) => x.k), ['kesz', 'uto']);
+  assert.equal(gyPcNext(g, 'uto'), 'kesz');
+  assert.equal(gyPcNext(g, 'jav'), 'kesz');
+  assert.throws(() => op(g, { type: 'steps', on: [] }, '06:10'), GyError);
+  // visszavonás: a lépések is visszaállnak
+  const u = op(g, { type: 'pc_undo' }, '06:15');
+  assert.deepEqual(gySteps(u), ['ele', 'heg', 'uto', 'meo']);
+  assert.deepEqual(gyPcs(u).map((x) => x.k), ['meo', 'uto']);
+  g = op(g, { type: 'pc', i: [1], k: 'next' }, '06:20');
+  assert.equal(gyState(g), 'done');
+});
+
+test('éjjel nem számít: a bent felejtett darab nem fut 12 órát', () => {
+  let g = gyNew(MIX, { items: progs, mode: 'termek', n: 1 }, { now: T('06:00'), newId: () => 'm6' });
+  g = op(g, { type: 'pc', i: [0], k: 'heg' }, '13:00');   // 14:00 Budapest
+  const s = gyPcStats(g, T('13:00').getTime() + 20 * 3600000);   // másnap 10:00
+  // 14:00–18:00 (4 ó) + 06:00–10:00 (4 ó), mínusz a reggeli 8:00 szünet (15 p)
+  assert.equal(s.pcs[0].by.heg, (8 * 60 - 15) * 60000);
+  // hétvége sem számít: péntek 14:00 → hétfő 07:00 Budapest = 4 ó + 1 ó
+  let h = gyNew(MIX, { items: progs, mode: 'termek', n: 1 }, { now: new Date('2026-12-04T13:00:00Z'), newId: () => 'm7' });
+  h = gyOp(h, { type: 'pc', i: [0], k: 'uto' }, { now: new Date('2026-12-04T13:00:00Z') });
+  assert.equal(gyPcStats(h, Date.parse('2026-12-07T06:00:00Z')).pcs[0].by.uto, 5 * 3600000);
 });
 
 test('darabonként: a szünet kiesik a darab idejéből', () => {
