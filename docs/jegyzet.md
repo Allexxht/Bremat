@@ -535,6 +535,14 @@ oldal saját Netlify Blobs tárolójában vannak. Új külső szolgáltatást cs
 - **Mappa feltöltés, cella kép (13:40):** „Mappa feltöltése” gomb (`webkitdirectory`) és mappák behúzása (bejárja, almappákat `/api/mkdir` `exist: true`-val hoz létre); ütközésnél egyszer kérdez. A cellának `img: {r, p}`.
 - **3. cella adapter nélkül, cella kép gomb (2026. november 6., Alex):** a 3. cellában Siegmund asztal van, oda nem jön adapter: a cella `direct: true` (alapból a `c3`, a cella oldalán átkapcsolható), a jig oldalán egyből „Termékek ezen a jigen” (a termék `jigs[]`-ben). A kezdőlap cella-kártyáin kamera gomb → kép választása / feltöltése.
 
+## Új verzió a telefonon (2026. december 21., Alex kérése)
+A kezdőképernyőre tett oldal (főleg iPhone) a régi lapot a memóriában tartja; élesítés után fehér lap jött,
+újra ki kellett tenni. A `public/fejlec.js` (minden oldal tölti) ezért a lap saját fájljainak (oldal, `/*.js`,
+`/*.css`) ETag-jét megjegyzi, és ha ≥ 1 perc után visszatérsz az oldalra, újra megkérdezi (`cache: 'no-cache'`,
+304). Változott → újratölt; ha épp egy mezőben gépelsz, csak egy „Új verzió – Frissítés” gomb jön (felül).
+Látható lapon 15 percenként csak a gomb. A helyi Központban (47801) nem fut. A Cloudflare alapból
+`max-age=0, must-revalidate` + ETag-et küld, a `_headers`-hez nem kellett nyúlni.
+
 ## Önfrissítés (2026. november 11., Alex kérése)
 - Cél: Alexnek ne kelljen minden változásnál zipet letölteni és kicsomagolni. Egyszer még kézzel
   telepít (`Teendoim-es-BrematKozpont.zip`), utána a Teendőim magától frissül.

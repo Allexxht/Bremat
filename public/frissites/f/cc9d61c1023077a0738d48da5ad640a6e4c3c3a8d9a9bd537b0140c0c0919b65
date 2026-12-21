@@ -108,5 +108,10 @@ html[data-theme="dark"] :is(.bh, .pb) {
   .bh-ico { width: 40px; height: 40px; } .bh-ico .ms { font-size: 22px; }
   .pb-t b { font-size: 19px; }
 }
+/* Új verzió gomb (fejlec.js, 2026-12-21): ha a lap alatt új kód ment élesbe */
+.bh-upd { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); white-space: nowrap; transform: translateX(-50%); z-index: 9999;
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 600 15px/1 Manrope, system-ui, sans-serif; color: #1a1f0a; background: #c8f03c; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
+.bh-upd .ms { font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .bh-in { animation: none; } .bh-logo b { transition: none; } }
-@media print { .bh { display: none !important; } }
+@media print { .bh, .bh-upd { display: none !important; } }

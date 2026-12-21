@@ -27,3 +27,12 @@ test('fejlec.js: BREMAT felirat (haza visz), utána a kereső; Központ gomb nin
 test('a helyi Központ is megkapja a fejlécet (önfrissítés)', () => {
   for (const f of ['fejlec.css', 'fejlec.js']) assert.ok(FILES.some(([to, from]) => to === `BrematKozpont/web/${f}` && from === `public/${f}`), f);
 });
+
+test('fejlec.js: új verzió figyelés – visszatéréskor újratölt, gépelés közben csak gomb; helyin nem (2026-12-21)', () => {
+  const s = read('public/fejlec.js');
+  assert.match(s, /if \(!HELYI && window\.fetch/, 'a helyi Központban nem fut');
+  assert.match(s, /visibilitychange/);
+  assert.match(s, /cache: 'no-cache'/, 'ETag-et kérdez, a böngésző 304-et kap');
+  assert.match(s, /if \(auto && !busy\(\)\) location\.reload\(\); else banner\(\);/);
+  assert.match(read('public/fejlec.css'), /\.bh-upd \{/);
+});
