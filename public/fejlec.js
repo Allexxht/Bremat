@@ -88,6 +88,49 @@
   // Ctrl+K: a kereső (minden oldalon)
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const q = document.getElementById('bhQ'); if (q) { e.preventDefault(); q.focus(); q.select(); } } });
 
+  // ÚJ VERZIÓ – MAGÁTÓL FRISSÜL (2026. dec. 21., Alex: „ne kelljen mindig újra kirakni a home screenre”).
+  // A telefonos kezdőképernyő-ikon a régi lapot a memóriában tartja; egy élesítés után a régi kód az új
+  // adattal fehér lapot adhat. Ezért: a lap saját fájljainak (oldal + /*.js, /*.css) ETag-jét megjegyezzük,
+  // és ha az oldalra visszatérsz (≥ 1 perc után), újra megnézzük. Változott → újratölt (ha épp nem gépelsz;
+  // akkor csak egy „Új verzió – Frissítés” gomb jön). Látható lapon 15 percenként csak a gomb jön.
+  // A helyi Központ (47801) a Teendőimmel frissül, ott nem kell.
+  if (!HELYI && window.fetch && window.performance && performance.getEntriesByType) {
+    const own = () => [...new Set([location.pathname, ...performance.getEntriesByType('resource')
+      .map((e) => e.name).filter((u) => u.startsWith(location.origin + '/'))
+      .map((u) => new URL(u).pathname).filter((p) => /\.(js|css)$/.test(p) && !p.startsWith('/api/'))])];
+    const etag = (p) => fetch(p, { cache: 'no-cache', credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.headers.get('etag') || '' : '')).catch(() => '');
+    const snap = async () => { const o = {}; await Promise.all(own().map(async (p) => { o[p] = await etag(p); })); return o; };
+    const busy = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+    const banner = () => {
+      if (document.getElementById('bhUpd')) return;
+      const b = document.createElement('button');
+      b.id = 'bhUpd'; b.type = 'button'; b.className = 'bh-upd';
+      b.innerHTML = '<span class="ms" aria-hidden="true">refresh</span>Új verzió – Frissítés';
+      b.addEventListener('click', () => location.reload());
+      document.body.appendChild(b);
+    };
+    let base = null, checking = false, hiddenAt = 0;
+    const check = async (auto) => {
+      if (!base || checking || !navigator.onLine) return;
+      checking = true;
+      try {
+        const now = await snap();
+        const changed = Object.keys(now).some((p) => base[p] && now[p] && base[p] !== now[p]);
+        for (const p in now) if (!base[p]) base[p] = now[p];           // később betöltött fájl: csak megjegyezzük
+        if (changed) { if (auto && !busy()) location.reload(); else banner(); }
+      } finally { checking = false; }
+    };
+    addEventListener('load', () => setTimeout(async () => { base = await snap(); }, 2000));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60e3) check(true);
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) check(true); });
+    setInterval(() => { if (!document.hidden) check(false); }, 15 * 60e3);
+    window.BH_UPD = { check, snap };
+  }
+
   window.BH = { home: HOME, web: WEB, pages: PAGES, wire, claim() { claimed = true; }, redraw() {} };
   document.addEventListener('DOMContentLoaded', () => { if (!claimed) wire(); });
 })();
